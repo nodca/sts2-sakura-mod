@@ -48,7 +48,7 @@
   "SAKURA_MOD_RELIC_CLASSIC_COMPASS_RELIC.description": "战斗开始时，从{Cards}张随机库洛牌中选择至多{ChoiceLimit}张，加入你的[gold]手牌[/gold]和牌组，其本回合耗能为{CombatCost}。\n若选择了牌，将{VoidCount}张虚空加入你的[gold]弃牌堆[/gold]。",
   "SAKURA_MOD_RELIC_CLASSIC_COMPASS_RELIC.flavor": "指针先于小樱说出名字，指向下一张牌。",
   "SAKURA_MOD_RELIC_CLASSIC_GEM_BROOCH_RELIC.title": "宝石胸针",
-  "SAKURA_MOD_RELIC_CLASSIC_GEM_BROOCH_RELIC.description": "移除牌组中重复的库洛牌剑与盾，然后升级保留的牌。",
+  "SAKURA_MOD_RELIC_CLASSIC_GEM_BROOCH_RELIC.description": "移除牌组中重复的库洛牌剑与盾各至多{Cards}张。",
   "SAKURA_MOD_RELIC_CLASSIC_GEM_BROOCH_RELIC.flavor": "剑牌散落时的形态，闪烁着足以支配佩戴者意志的光芒。",
   "SAKURA_MOD_RELIC_CLASSIC_TOMOYOS_HEART_RELIC.title": "知世的心意",
   "SAKURA_MOD_RELIC_CLASSIC_TOMOYOS_HEART_RELIC.description": "每消耗{Trigger}张牌，抽{Cards}张牌。",

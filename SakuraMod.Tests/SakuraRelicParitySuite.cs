@@ -97,7 +97,7 @@ public sealed class SakuraRelicParitySuite
     }
 
     [Fact]
-    public void GemBroochKeepsTheFirstSwordAndShieldAndRemovesLaterCopies()
+    public void GemBroochRemovesAtMostOneDuplicateSwordAndShieldPreferringUnupgraded()
     {
         var firstSword = new ClowSword();
         var secondSword = new ClowSword();
@@ -109,17 +109,41 @@ public sealed class SakuraRelicParitySuite
             [firstSword, firstShield, secondSword, secondShield, thirdShield]);
 
         RegressionTestHarness.Require(
-            plan.RetainedCards.SequenceEqual([firstSword, firstShield])
-            && plan.Duplicates.SequenceEqual([secondSword, secondShield, thirdShield]),
-            "Expected Gem Brooch to preserve stable deck order while retaining one Clow Sword and one Clow Shield.");
+            plan.RetainedCards.SequenceEqual([firstSword, firstShield, secondShield])
+            && plan.Duplicates.SequenceEqual([secondSword, thirdShield]),
+            "Expected Gem Brooch to remove at most one duplicate Clow Sword and one duplicate Clow Shield while preserving retained order.");
 
         var emptyPlan = ClassicGemBroochRelic.BuildDeckPlan([]);
-        var swordOnlyPlan = ClassicGemBroochRelic.BuildDeckPlan([firstSword, secondSword]);
+        var singleCopyPlan = ClassicGemBroochRelic.BuildDeckPlan([firstSword, firstShield]);
         RegressionTestHarness.Require(
             emptyPlan.RetainedCards.Count == 0
             && emptyPlan.Duplicates.Count == 0
-            && swordOnlyPlan.RetainedCards.SequenceEqual([firstSword])
-            && swordOnlyPlan.Duplicates.SequenceEqual([secondSword]),
-            "Expected Gem Brooch to handle missing card identities without null placeholders.");
+            && singleCopyPlan.RetainedCards.SequenceEqual([firstSword, firstShield])
+            && singleCopyPlan.Duplicates.Count == 0,
+            "Expected Gem Brooch not to remove non-duplicate cards or fail on empty decks.");
+
+        var unupgradedSword = RegressionTestHarness.MutableForCostTest(new ClowSword());
+        var upgradedSword = RegressionTestHarness.MutableForCostTest(new ClowSword());
+        upgradedSword.UpgradeInternal();
+
+        var upgradedShield = RegressionTestHarness.MutableForCostTest(new ClowShield());
+        upgradedShield.UpgradeInternal();
+        var unupgradedShield = RegressionTestHarness.MutableForCostTest(new ClowShield());
+
+        var preferUnupgradedPlan = ClassicGemBroochRelic.BuildDeckPlan(
+            [unupgradedSword, upgradedSword, upgradedShield, unupgradedShield]);
+        RegressionTestHarness.Require(
+            preferUnupgradedPlan.RetainedCards.SequenceEqual([upgradedSword, upgradedShield])
+            && preferUnupgradedPlan.Duplicates.SequenceEqual([unupgradedSword, unupgradedShield]),
+            "Expected Gem Brooch to prefer removing unupgraded duplicate Sword and Shield copies.");
+
+        var upgradedSword2 = RegressionTestHarness.MutableForCostTest(new ClowSword());
+        upgradedSword2.UpgradeInternal();
+        var allUpgradedPlan = ClassicGemBroochRelic.BuildDeckPlan([upgradedSword, upgradedSword2]);
+        RegressionTestHarness.Require(
+            allUpgradedPlan.RetainedCards.SequenceEqual([upgradedSword])
+            && allUpgradedPlan.Duplicates.SequenceEqual([upgradedSword2])
+            && new ClassicGemBroochRelic().DynamicVars.Cards.IntValue == 1,
+            "Expected Gem Brooch to fall back to removing an upgraded duplicate when all copies are upgraded and expose Cards=1.");
     }
 }

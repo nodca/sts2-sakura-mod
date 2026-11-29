@@ -35,9 +35,6 @@ internal static class SakuraTelemetry
     private const string DisplayName = "SakuraMod";
     private const string ConsentDescriptionKey = "SAKURAMOD-TELEMETRY_CONSENT.description";
     private const string ConsentDescriptionFallback = "Sends your completed Standard- and Dread-mode Kinomoto Sakura run history in solo and multiplayer games, your card choices and their definitions, aggregate card draw counts, an opaque run key, exact ascension and party size, SakuraMod version, and loaded gameplay Mod ids/versions for balance diagnostics. Multiplayer reports contain only your player data and join the same balance statistics. SakuraMod adds no card-play data, card text, local path, or personal identifier.";
-    internal const string BalanceContextEventName = "balance_run.context";
-    internal const string CardRewardOfferedEventName = "card_reward.offered";
-    internal const string CardRewardTakenEventName = "card_reward.taken";
     internal const string RunHistoryEventName = "run_history.completed";
     internal const string RunSavedDataKey = "balance_run_v1";
 
@@ -107,7 +104,6 @@ internal static class SakuraTelemetry
             ApplicantId,
             new GodotInstallTokenStore(),
             HttpClientTelemetryTransport.Shared,
-            new FileTelemetryQuarantineStore(static () => Godot.ProjectSettings.GlobalizePath(FileTelemetryQuarantineStore.UserPath)),
             static message => MainFile.Logger.Warn(message));
 
     internal static bool ShouldCaptureBalanceTelemetry(TelemetryCaptureContext context)

@@ -48,7 +48,7 @@
   "SAKURA_MOD_RELIC_CLASSIC_COMPASS_RELIC.description": "戦闘開始時、ランダムな[gold]クロウカード[/gold]{Cards}枚から最大{ChoiceLimit}枚を選び、[gold]手札[/gold]とデッキに加える。このターン、それらのコストは{CombatCost}になる。\n1枚以上選んだ場合、[gold]虚無[/gold]{VoidCount}枚を[gold]捨て札[/gold]に加える。",
   "SAKURA_MOD_RELIC_CLASSIC_COMPASS_RELIC.flavor": "さくらが名前を知るよりも先に、針は次のカードを指し示す。",
   "SAKURA_MOD_RELIC_CLASSIC_GEM_BROOCH_RELIC.title": "宝石のブローチ",
-  "SAKURA_MOD_RELIC_CLASSIC_GEM_BROOCH_RELIC.description": "デッキから重複しているクロウカードの「ソード」と「シールド」を削除し、残ったカードを[gold]アップグレード[/gold]する。",
+  "SAKURA_MOD_RELIC_CLASSIC_GEM_BROOCH_RELIC.description": "デッキから重複しているクロウカードの「ソード」と「シールド」をそれぞれ最大{Cards}枚削除する。",
   "SAKURA_MOD_RELIC_CLASSIC_GEM_BROOCH_RELIC.flavor": "ソードが散ったときの姿。身に着ける者の心を呑み込むほどの光を放つ。",
   "SAKURA_MOD_RELIC_CLASSIC_TOMOYOS_HEART_RELIC.title": "知世の想い",
   "SAKURA_MOD_RELIC_CLASSIC_TOMOYOS_HEART_RELIC.description": "カードを{Trigger}枚[gold]廃棄[/gold]するたび、カードを{Cards}枚引く。",

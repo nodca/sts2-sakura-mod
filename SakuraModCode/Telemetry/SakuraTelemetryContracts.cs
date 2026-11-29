@@ -113,12 +113,17 @@ internal static class SakuraTelemetryCardClassifier
             return false;
         }
 
+        // Vanilla cards report their canonical definition: some instances vary
+        // (MadScience takes its type from Tinker Time), and the receiver keys
+        // card metadata by version, not by instance. The upgrade level stays
+        // the instance's own.
+        var definition = owner == "vanilla" ? card.CanonicalInstance : card;
         info = new SakuraTelemetryCardInfo(
             card.Id.Entry,
             card.CurrentUpgradeLevel,
-            card.Rarity.ToString(),
-            card.Type.ToString(),
-            BaseCostBucket(card),
+            definition.Rarity.ToString(),
+            definition.Type.ToString(),
+            BaseCostBucket(definition),
             category,
             owner);
         return true;

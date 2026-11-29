@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
@@ -17,7 +16,7 @@ internal interface ITelemetryHttpTransport
         CancellationToken cancellationToken);
 }
 
-internal readonly record struct TelemetryHttpResult(int StatusCode, string? Body, string? TransportError, TimeSpan? RetryAfter = null)
+internal readonly record struct TelemetryHttpResult(int StatusCode, string? Body, string? TransportError)
 {
     public bool IsSuccess => TransportError is null && StatusCode is >= 200 and < 300;
 }
@@ -38,10 +37,13 @@ internal interface IInstallTokenStore
 
 /// <summary>
 /// Sends ritsulib.telemetry.batch.v1 payloads with the server-issued install
-/// token, a request timestamp, and a single-use nonce instead of the shared
-/// public write credential. The wire contract (JSON fields, casing, consent
+/// token instead of the shared public write credential. The wire contract (JSON fields, casing, consent
 /// gating upstream of the adapter) matches the bundled HttpJsonTelemetryAdapter;
 /// registration failures preserve their status and never fall back to shared batch credentials.
+/// Field limits and timestamp windows are enforced by the receiver, which filters
+/// invalid events with 202; only a singleton the receiver still rejects with 413 is
+/// dropped here so it cannot block the queue. Failed sends are not retried here:
+/// RitsuLib keeps the queue and retries it with its own persistent backoff.
 /// </summary>
 internal sealed class InstallTokenHttpTelemetryAdapter(
     string endpoint,
@@ -49,22 +51,13 @@ internal sealed class InstallTokenHttpTelemetryAdapter(
     string applicantId,
     IInstallTokenStore tokenStore,
     ITelemetryHttpTransport transport,
-    ITelemetryQuarantineStore quarantine,
-    Action<string> reportDiagnostic,
-    Func<TimeSpan, CancellationToken, Task>? delay = null) : ITelemetryAdapter
+    Action<string> reportDiagnostic) : ITelemetryAdapter
 {
     internal const int MaxBatchBytes = 900_000;
     internal const int MaxBatchEvents = 500;
-    internal const int MaxPayloadBytes = 512 * 1024;
-    internal const int MaxPropertiesBytes = 64 * 1024;
-    internal const int MaxRawEventBytes = 1024 * 1024;
-    internal const int MaxAttempts = 3;
-    internal const int MaxRetryAfterSeconds = 120;
     internal const string BatchSchema = "ritsulib.telemetry.batch.v1";
     internal const string InstallSchema = "ritsulib.telemetry.install.v1";
     internal const string AuthorizationHeaderName = "Authorization";
-    internal const string TimestampHeaderName = "X-RitsuLib-Timestamp";
-    internal const string NonceHeaderName = "X-RitsuLib-Nonce";
     internal const int InstallTokenHexLength = 64;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -80,18 +73,16 @@ internal sealed class InstallTokenHttpTelemetryAdapter(
     private readonly string _applicantId = applicantId ?? throw new ArgumentNullException(nameof(applicantId));
     private readonly IInstallTokenStore _tokenStore = tokenStore ?? throw new ArgumentNullException(nameof(tokenStore));
     private readonly ITelemetryHttpTransport _transport = transport ?? throw new ArgumentNullException(nameof(transport));
-    private readonly ITelemetryQuarantineStore _quarantine = quarantine ?? throw new ArgumentNullException(nameof(quarantine));
     private readonly Action<string> _reportDiagnostic = reportDiagnostic ?? throw new ArgumentNullException(nameof(reportDiagnostic));
-    private readonly Func<TimeSpan, CancellationToken, Task> _delay = delay ?? Task.Delay;
-    private long _batches, _events, _attempts, _retries, _succeeded, _failed, _quarantined;
+    private long _batches, _events, _attempts, _succeeded, _failed, _dropped;
 
     internal TelemetrySendStats Stats => new(
         Interlocked.Read(ref _batches), Interlocked.Read(ref _events), Interlocked.Read(ref _attempts),
-        Interlocked.Read(ref _retries), Interlocked.Read(ref _succeeded), Interlocked.Read(ref _failed),
-        Interlocked.Read(ref _quarantined));
+        Interlocked.Read(ref _succeeded), Interlocked.Read(ref _failed),
+        Interlocked.Read(ref _dropped));
 
     internal readonly record struct TelemetrySendStats(
-        long Batches, long Events, long Attempts, long Retries, long Succeeded, long Failed, long Quarantined);
+        long Batches, long Events, long Attempts, long Succeeded, long Failed, long Dropped);
 
     public string AdapterId => "install_token_http";
 
@@ -112,29 +103,12 @@ internal sealed class InstallTokenHttpTelemetryAdapter(
         var batch = new List<byte[]>();
         var emptyBytes = Encoding.UTF8.GetByteCount(SerializeBatch(applicant.ApplicantId, batch));
         var batchBytes = emptyBytes;
-        var expiryCutoff = DateTimeOffset.UtcNow.AddDays(-90);
         foreach (var envelope in events)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var json = JsonSerializer.SerializeToUtf8Bytes(envelope, JsonOptions);
-            var singleBody = SerializeBatch(applicant.ApplicantId, [json]);
-            try
-            {
-                if (_quarantine.Contains(singleBody))
-                {
-                    Interlocked.Increment(ref _quarantined);
-                    continue;
-                }
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
-            {
-                return QuarantineFailure(exception);
-            }
-            var rejected = envelope.TimestampUtc < expiryCutoff
-                ? "event_timestamp_expired"
-                : OversizeReason(json);
             var addedBytes = json.Length + (batch.Count == 0 ? 0 : 1);
-            if (batch.Count > 0 && (rejected is not null || batchBytes + addedBytes > MaxBatchBytes || batch.Count == MaxBatchEvents))
+            if (batch.Count > 0 && (batchBytes + addedBytes > MaxBatchBytes || batch.Count == MaxBatchEvents))
             {
                 var sent = await SendBatchAsync(applicant.ApplicantId, batch, cancellationToken).ConfigureAwait(false);
                 if (!sent.Success)
@@ -144,13 +118,6 @@ internal sealed class InstallTokenHttpTelemetryAdapter(
                 addedBytes = json.Length;
             }
 
-            if (rejected is not null)
-            {
-                var saved = Quarantine(singleBody, rejected, cancellationToken);
-                if (!saved.Success)
-                    return saved;
-                continue;
-            }
             batch.Add(json);
             batchBytes += addedBytes;
         }
@@ -164,27 +131,25 @@ internal sealed class InstallTokenHttpTelemetryAdapter(
         string applicantId, IReadOnlyList<byte[]> events, CancellationToken cancellationToken)
     {
         var body = SerializeBatch(applicantId, events);
-        TelemetryHttpResult result;
-        for (var attempt = 1; ; attempt++)
+        cancellationToken.ThrowIfCancellationRequested();
+        Interlocked.Increment(ref _attempts);
+        var result = await SendAuthenticatedAsync(body, cancellationToken).ConfigureAwait(false);
+        if (result.IsSuccess)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            Interlocked.Increment(ref _attempts);
-            result = await SendAuthenticatedAsync(body, cancellationToken).ConfigureAwait(false);
-            if (result.IsSuccess)
-            {
-                Interlocked.Increment(ref _succeeded);
-                return TelemetrySendResult.Ok();
-            }
-            if (attempt >= MaxAttempts || !IsTransient(result))
-                break;
-            Interlocked.Increment(ref _retries);
-            await _delay(RetryDelay(result, attempt), cancellationToken).ConfigureAwait(false);
+            Interlocked.Increment(ref _succeeded);
+            return TelemetrySendResult.Ok();
         }
 
         if (result.TransportError is null && result.StatusCode == 413)
         {
             if (events.Count == 1)
-                return Quarantine(body, "receiver_http_413", cancellationToken);
+            {
+                // The receiver cannot accept this event at any batch size; keeping it
+                // would block every later event behind it.
+                Interlocked.Increment(ref _dropped);
+                _reportDiagnostic($"Telemetry event dropped after receiver 413 ({Encoding.UTF8.GetByteCount(body)} bytes).");
+                return TelemetrySendResult.Ok();
+            }
 
             // A proxy/receiver may have a lower body limit. Preserve event order
             // and narrow a rejected batch down before isolating any event.
@@ -200,53 +165,6 @@ internal sealed class InstallTokenHttpTelemetryAdapter(
         Interlocked.Increment(ref _failed);
         return ToSendResult(result);
     }
-
-    private TelemetrySendResult Quarantine(string body, string reason, CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        try
-        {
-            _quarantine.Save(body, reason);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
-        {
-            return QuarantineFailure(exception);
-        }
-        Interlocked.Increment(ref _quarantined);
-        _reportDiagnostic($"Telemetry event quarantined ({reason}, {Encoding.UTF8.GetByteCount(body)} bytes); excluded from upload, original saved locally.");
-        // RitsuLib only acknowledges the whole prefix. Success here means durable
-        // local custody, not HTTP acceptance; the separate counter preserves that distinction.
-        return TelemetrySendResult.Ok();
-    }
-
-    private TelemetrySendResult QuarantineFailure(Exception exception)
-    {
-        Interlocked.Increment(ref _failed);
-        _reportDiagnostic($"Telemetry quarantine failed; original queue retained: {exception.Message}");
-        return TelemetrySendResult.Fail($"telemetry quarantine failed: {exception.Message}");
-    }
-
-    private static string? OversizeReason(byte[] json)
-    {
-        if (json.Length > MaxRawEventBytes)
-            return "event_json_too_large";
-        using var document = JsonDocument.Parse(json);
-        foreach (var (name, limit) in new[] { ("payload", MaxPayloadBytes), ("properties", MaxPropertiesBytes) })
-        {
-            if (document.RootElement.TryGetProperty(name, out var value)
-                && Encoding.UTF8.GetByteCount(value.GetRawText()) > limit)
-                return $"{name}_too_large";
-        }
-        return null;
-    }
-
-    internal static bool IsTransient(TelemetryHttpResult result) =>
-        result.TransportError is not null || result.StatusCode is 429 or 500 or 502 or 503 or 504;
-
-    internal static TimeSpan RetryDelay(TelemetryHttpResult result, int attempt) =>
-        result.RetryAfter is { } retryAfter
-            ? TimeSpan.FromSeconds(Math.Clamp(retryAfter.TotalSeconds, 0, MaxRetryAfterSeconds))
-            : TimeSpan.FromMilliseconds(250 * (1 << (attempt - 1)));
 
     private async Task<TelemetryHttpResult> SendAuthenticatedAsync(string body, CancellationToken cancellationToken)
     {
@@ -293,9 +211,7 @@ internal sealed class InstallTokenHttpTelemetryAdapter(
     {
         var headers = new Dictionary<string, string>
         {
-            [AuthorizationHeaderName] = $"Bearer {token}",
-            [TimestampHeaderName] = DateTimeOffset.UtcNow.ToString("o", CultureInfo.InvariantCulture),
-            [NonceHeaderName] = Guid.NewGuid().ToString("N")
+            [AuthorizationHeaderName] = $"Bearer {token}"
         };
         return await _transport.PostAsync(_batchEndpoint, headers, body, cancellationToken).ConfigureAwait(false);
     }
@@ -345,13 +261,9 @@ internal sealed class InstallTokenHttpTelemetryAdapter(
         return true;
     }
 
-    // Only the final RitsuLib-facing result is text; retry decisions use the HTTP result.
+    // RitsuLib only sees text; do not parse it for delivery decisions.
     private static TelemetrySendResult ToSendResult(TelemetryHttpResult result) =>
-        result.TransportError is not null
-            ? TelemetrySendResult.Fail(result.TransportError)
-            : TelemetrySendResult.Fail(result.RetryAfter is { } retryAfter
-                ? $"telemetry endpoint returned {result.StatusCode} retry-after={(long)Math.Round(retryAfter.TotalSeconds)}s"
-                : $"telemetry endpoint returned {result.StatusCode}");
+        TelemetrySendResult.Fail(result.TransportError ?? $"telemetry endpoint returned {result.StatusCode}");
 }
 
 /// <summary>Shared HttpClient transport used in production.</summary>
@@ -380,10 +292,7 @@ internal sealed class HttpClientTelemetryTransport : ITelemetryHttpTransport
             var body = response.Content is null
                 ? null
                 : await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-            // The receiver only sends integer-second Retry-After values; the
-            // HTTP-date form leaves Delta null and is ignored.
-            var retryAfter = response.Headers.RetryAfter?.Delta;
-            return new TelemetryHttpResult((int)response.StatusCode, body, null, retryAfter);
+            return new TelemetryHttpResult((int)response.StatusCode, body, null);
         }
         catch (HttpRequestException exception)
         {

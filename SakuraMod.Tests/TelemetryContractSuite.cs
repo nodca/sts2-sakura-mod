@@ -227,27 +227,6 @@ public sealed class TelemetryContractSuite
                 new RunEndedEvent(nonSakuraRun, IsVictory: true, IsAbandoned: false, DateTimeOffset.UnixEpoch))),
             "Expected the capture filter to reject non-Sakura run-history events.");
         RegressionTestHarness.Require(
-            !runHistoryRequest.CaptureFilter!(new TelemetryCaptureContext(
-                SakuraTelemetry.BalanceContextEventName,
-                SakuraTelemetry.RunHistoryRequestId,
-                TelemetryDataCategory.RunHistory,
-                "applicant")),
-            "Expected the capture filter to reject the retired standalone context event.");
-        RegressionTestHarness.Require(
-            !runHistoryRequest.CaptureFilter!(new TelemetryCaptureContext(
-                SakuraTelemetry.CardRewardOfferedEventName,
-                SakuraTelemetry.RunHistoryRequestId,
-                TelemetryDataCategory.RunHistory,
-                "applicant")),
-            "Expected the capture filter to reject the retired card reward offered event.");
-        RegressionTestHarness.Require(
-            !runHistoryRequest.CaptureFilter!(new TelemetryCaptureContext(
-                SakuraTelemetry.CardRewardTakenEventName,
-                SakuraTelemetry.RunHistoryRequestId,
-                TelemetryDataCategory.RunHistory,
-                "applicant")),
-            "Expected the capture filter to reject the retired card reward taken event.");
-        RegressionTestHarness.Require(
             runHistoryRequest.CaptureFilter!(new TelemetryCaptureContext(
                 SakuraTelemetryCoverage.SessionStartedEventName,
                 SakuraTelemetry.RunHistoryRequestId,
