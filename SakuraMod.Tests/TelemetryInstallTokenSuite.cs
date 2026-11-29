@@ -1,7 +1,6 @@
 using System.Linq;
 using SakuraMod.SakuraModCode.Telemetry;
 using STS2RitsuLib.Telemetry;
-using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -33,7 +32,7 @@ public sealed class TelemetryInstallTokenSuite
         transport.Respond["batch"] = new TelemetryHttpResult(202, null, null);
         var store = new MemoryTokenStore();
         var adapter = new InstallTokenHttpTelemetryAdapter(
-            "https://example.test/v1/ritsulib/batch", "legacy-cred", "SakuraMod", store, transport, new MemoryQuarantine(), _ => { }, (_, _) => Task.CompletedTask);
+            "https://example.test/v1/ritsulib/batch", "legacy-cred", "SakuraMod", store, transport, _ => { });
 
         var result = await adapter.SendAsync(Applicant, [SampleEnvelope()], TestContext.Current.CancellationToken);
 
@@ -51,10 +50,8 @@ public sealed class TelemetryInstallTokenSuite
             send.Url == "https://example.test/v1/ritsulib/batch"
             && send.Headers[InstallTokenHttpTelemetryAdapter.AuthorizationHeaderName] == $"Bearer {ValidToken("7a")}",
             "Expected the batch send to authenticate with the issued install token.");
-        RegressionTestHarness.Require(
-            DateTimeOffset.TryParse(send.Headers[InstallTokenHttpTelemetryAdapter.TimestampHeaderName], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out _)
-            && send.Headers[InstallTokenHttpTelemetryAdapter.NonceHeaderName].Length >= 16,
-            "Expected the batch send to carry a parseable timestamp and a sufficiently long nonce.");
+        RegressionTestHarness.Require(send.Headers.Count == 1,
+            "Expected the batch send to carry only the Authorization header.");
         RegressionTestHarness.Require(store.Saved == ValidToken("7a"),
             "Expected the issued install token to be persisted for later sends.");
     }
@@ -66,17 +63,13 @@ public sealed class TelemetryInstallTokenSuite
         transport.Respond["batch"] = new TelemetryHttpResult(202, null, null);
         var store = new MemoryTokenStore { Saved = ValidToken("11") };
         var adapter = new InstallTokenHttpTelemetryAdapter(
-            "https://example.test/v1/ritsulib/batch", "legacy-cred", "SakuraMod", store, transport, new MemoryQuarantine(), _ => { }, (_, _) => Task.CompletedTask);
+            "https://example.test/v1/ritsulib/batch", "legacy-cred", "SakuraMod", store, transport, _ => { });
 
         await adapter.SendAsync(Applicant, [SampleEnvelope()], TestContext.Current.CancellationToken);
         await adapter.SendAsync(Applicant, [SampleEnvelope()], TestContext.Current.CancellationToken);
 
         RegressionTestHarness.Require(transport.Requests.Count == 2,
             $"Expected both sends to reuse the stored token, got {transport.Requests.Count} requests.");
-        var firstNonce = transport.Requests[0].Headers[InstallTokenHttpTelemetryAdapter.NonceHeaderName];
-        var secondNonce = transport.Requests[1].Headers[InstallTokenHttpTelemetryAdapter.NonceHeaderName];
-        RegressionTestHarness.Require(firstNonce != secondNonce,
-            "Expected each batch send to use a fresh single-use nonce.");
     }
 
     [Fact]
@@ -88,7 +81,7 @@ public sealed class TelemetryInstallTokenSuite
         transport.BatchStatuses.Enqueue(401);
         var store = new MemoryTokenStore { Saved = ValidToken("42") };
         var adapter = new InstallTokenHttpTelemetryAdapter(
-            "https://example.test/v1/ritsulib/batch", "legacy-cred", "SakuraMod", store, transport, new MemoryQuarantine(), _ => { }, (_, _) => Task.CompletedTask);
+            "https://example.test/v1/ritsulib/batch", "legacy-cred", "SakuraMod", store, transport, _ => { });
 
         var result = await adapter.SendAsync(Applicant, [SampleEnvelope()], TestContext.Current.CancellationToken);
 
@@ -107,7 +100,7 @@ public sealed class TelemetryInstallTokenSuite
     {
         var transport = new FakeTransport();
         var adapter = new InstallTokenHttpTelemetryAdapter(
-            "https://example.test/v1/ritsulib/batch", "bootstrap-cred", "SakuraMod", new MemoryTokenStore(), transport, new MemoryQuarantine(), _ => { });
+            "https://example.test/v1/ritsulib/batch", "bootstrap-cred", "SakuraMod", new MemoryTokenStore(), transport, _ => { });
         var result = await adapter.SendAsync(Applicant, [SampleEnvelope()], TestContext.Current.CancellationToken);
         RegressionTestHarness.Require(!result.Success, "Registration failure must preserve queued telemetry.");
         RegressionTestHarness.Require(transport.Requests.All(request => !request.Url.EndsWith("/batch")), "Never send a shared-credential batch.");
@@ -120,15 +113,16 @@ public sealed class TelemetryInstallTokenSuite
         transport.Respond["batch"] = new TelemetryHttpResult(429, null, null);
         var store = new MemoryTokenStore { Saved = ValidToken("55") };
         var adapter = new InstallTokenHttpTelemetryAdapter(
-            "https://example.test/v1/ritsulib/batch", "legacy-cred", "SakuraMod", store, transport, new MemoryQuarantine(), _ => { }, (_, _) => Task.CompletedTask);
+            "https://example.test/v1/ritsulib/batch", "legacy-cred", "SakuraMod", store, transport, _ => { });
 
         var result = await adapter.SendAsync(Applicant, [SampleEnvelope()], TestContext.Current.CancellationToken);
 
         RegressionTestHarness.Require(
             !result.Success && result.ErrorMessage!.Contains("429", StringComparison.OrdinalIgnoreCase),
             "Expected a rate-limited send to surface a retryable failure carrying the status code.");
-        RegressionTestHarness.Require(transport.Requests.Count == 3,
-            $"Expected the rate-limited token path not to fall back to the legacy credential, got {transport.Requests.Count} requests.");
+        RegressionTestHarness.Require(transport.Requests.Count == 1
+            && transport.Requests[0].Headers[InstallTokenHttpTelemetryAdapter.AuthorizationHeaderName] == $"Bearer {ValidToken("55")}",
+            $"Expected one token-authenticated attempt without legacy fallback, got {transport.Requests.Count} requests.");
     }
 
     [Fact]
@@ -137,7 +131,7 @@ public sealed class TelemetryInstallTokenSuite
         var transport = new FakeTransport();
         transport.Respond["batch"] = new TelemetryHttpResult(202, null, null);
         var adapter = new InstallTokenHttpTelemetryAdapter(
-            "https://example.test/v1/ritsulib/batch", "legacy-cred", "SakuraMod", new MemoryTokenStore { Saved = ValidToken("ab") }, transport, new MemoryQuarantine(), _ => { });
+            "https://example.test/v1/ritsulib/batch", "legacy-cred", "SakuraMod", new MemoryTokenStore { Saved = ValidToken("ab") }, transport, _ => { });
 
         var envelope = SampleEnvelope();
         await adapter.SendAsync(Applicant, [envelope], TestContext.Current.CancellationToken);
@@ -169,89 +163,24 @@ public sealed class TelemetryInstallTokenSuite
     }
 
     [Fact]
-    public void TransientClassificationUsesStructuredHttpResult()
-    {
-        var cases = new (int Status, bool Transient)[]
-        {
-            (429, true), (500, true), (502, true), (503, true), (504, true),
-            (400, false), (401, false), (403, false), (413, false), (0, false)
-        };
-        foreach (var (status, transient) in cases)
-        {
-            Assert.Equal(transient, InstallTokenHttpTelemetryAdapter.IsTransient(new(status, "unrelated 500", null)));
-        }
-    }
-
-    [Fact]
-    public void RetryDelayHonorsRetryAfterWithClamp()
-    {
-        var cases = new (TimeSpan? RetryAfter, int Attempt, TimeSpan Expected)[]
-        {
-            (null, 1, TimeSpan.FromMilliseconds(250)),
-            (null, 2, TimeSpan.FromMilliseconds(500)),
-            (null, 3, TimeSpan.FromSeconds(1)),
-            (TimeSpan.FromSeconds(45), 1, TimeSpan.FromSeconds(45)),
-            (TimeSpan.FromSeconds(1), 2, TimeSpan.FromSeconds(1)),
-            (TimeSpan.FromSeconds(300), 1, TimeSpan.FromSeconds(InstallTokenHttpTelemetryAdapter.MaxRetryAfterSeconds)),
-            (TimeSpan.FromSeconds(500), 3, TimeSpan.FromSeconds(InstallTokenHttpTelemetryAdapter.MaxRetryAfterSeconds)),
-            (TimeSpan.FromSeconds(-1), 1, TimeSpan.Zero),
-        };
-        foreach (var (retryAfter, attempt, expected) in cases)
-        {
-            var failure = new TelemetryHttpResult(429, null, null, retryAfter);
-            var delay = InstallTokenHttpTelemetryAdapter.RetryDelay(failure, attempt);
-            RegressionTestHarness.Require(delay == expected,
-                $"Expected retry delay {expected} for attempt {attempt} with retry-after {retryAfter}, got {delay}.");
-        }
-    }
-
-    [Fact]
-    public void TransportFailureDoesNotDependOnMessageFormat()
-    {
-        Assert.True(InstallTokenHttpTelemetryAdapter.IsTransient(new(0, null, "arbitrary transport failure")));
-    }
-
-    [Fact]
-    public async Task CancellationDuringRetryStopsTheSendWithoutAcknowledgement()
+    public async Task RegistrationFailureSurfacesStatus()
     {
         var transport = new FakeTransport();
-        transport.Respond["batch"] = new TelemetryHttpResult(429, null, null, TimeSpan.FromSeconds(60));
-        var store = new MemoryTokenStore { Saved = ValidToken("66") };
-        var adapter = new InstallTokenHttpTelemetryAdapter(
-            "https://example.test/v1/ritsulib/batch", "legacy-cred", "SakuraMod", store, transport, new MemoryQuarantine(), _ => { });
-
-        using var cancellation = new CancellationTokenSource();
-        var sending = adapter.SendAsync(Applicant, [SampleEnvelope()], cancellation.Token);
-        cancellation.Cancel();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await sending);
-        Assert.Single(transport.Requests);
-    }
-
-    [Fact]
-    public async Task RegistrationFailureCarriesRetryAfter()
-    {
-        var transport = new FakeTransport();
-        transport.Respond["install"] = new TelemetryHttpResult(429, null, null, TimeSpan.FromSeconds(1));
+        transport.Respond["install"] = new TelemetryHttpResult(429, null, null);
         var store = new MemoryTokenStore();
         var adapter = new InstallTokenHttpTelemetryAdapter(
-            "https://example.test/v1/ritsulib/batch", "legacy-cred", "SakuraMod", store, transport, new MemoryQuarantine(), _ => { }, (_, _) => Task.CompletedTask);
+            "https://example.test/v1/ritsulib/batch", "legacy-cred", "SakuraMod", store, transport, _ => { });
 
         var result = await adapter.SendAsync(Applicant, [SampleEnvelope()], TestContext.Current.CancellationToken);
 
         RegressionTestHarness.Require(!result.Success, "Expected the registration failure to surface the receiver's rate-limit verdict.");
         RegressionTestHarness.Require(
-            result.ErrorMessage == "telemetry endpoint returned 429 retry-after=1s",
-            $"Expected the registration failure to carry the Retry-After contract, got {result.ErrorMessage}.");
+            result.ErrorMessage == "telemetry endpoint returned 429",
+            $"Expected the registration failure to carry its status, got {result.ErrorMessage}.");
     }
 
     private static string ValidToken(string seed) =>
         new string(seed[0], 32) + new string(seed[1], 32);
-
-    private sealed class MemoryQuarantine : ITelemetryQuarantineStore
-    {
-        public bool Contains(string batchJson) => false;
-        public void Save(string batchJson, string reason) => throw new IOException("Unexpected quarantine in authentication test.");
-    }
 
     private sealed class FakeTransport : ITelemetryHttpTransport
     {

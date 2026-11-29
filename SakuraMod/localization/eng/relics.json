@@ -48,7 +48,7 @@
   "SAKURA_MOD_RELIC_CLASSIC_COMPASS_RELIC.description": "At the start of combat, choose up to {ChoiceLimit} of {Cards} random Clow Cards. Add them into your [gold]Hand[/gold] and deck; they cost {CombatCost} this turn.\nIf you chose any, add {VoidCount} Void into your [gold]Discard Pile[/gold].",
   "SAKURA_MOD_RELIC_CLASSIC_COMPASS_RELIC.flavor": "The needle points toward a card before Sakura knows its name.",
   "SAKURA_MOD_RELIC_CLASSIC_GEM_BROOCH_RELIC.title": "Gem Brooch",
-  "SAKURA_MOD_RELIC_CLASSIC_GEM_BROOCH_RELIC.description": "Remove duplicate Clow Sword and Clow Shield cards from your deck, then upgrade the retained cards.",
+  "SAKURA_MOD_RELIC_CLASSIC_GEM_BROOCH_RELIC.description": "Remove up to {Cards} duplicate Clow Sword and {Cards} duplicate Clow Shield from your deck.",
   "SAKURA_MOD_RELIC_CLASSIC_GEM_BROOCH_RELIC.flavor": "The scattered shape of Sword, gleaming with a will that can overwhelm its wearer.",
   "SAKURA_MOD_RELIC_CLASSIC_TOMOYOS_HEART_RELIC.title": "Tomoyo's Heart",
   "SAKURA_MOD_RELIC_CLASSIC_TOMOYOS_HEART_RELIC.description": "Every {Trigger} cards you exhaust, draw {Cards} card.",

@@ -1,6 +1,9 @@
+using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Cards;
 using SakuraMod.SakuraModCode.Cards;
 using SakuraMod.SakuraModCode.Character;
 using SakuraMod.SakuraModCode.Telemetry;
@@ -64,6 +67,23 @@ public sealed class TelemetryReportSuite
         Assert.True(SakuraTelemetryCardClassifier.TryClassify(card, out var definition));
         Assert.Equal("clow", definition.Category);
         Assert.Equal("SakuraMod", definition.Owner);
+    }
+
+    [Fact]
+    public void VanillaCardsReportCanonicalDefinitionInsteadOfInstanceState()
+    {
+        var canonical = new MadScience();
+        // ToMutable resolves the canonical instance through ModelDb unless it is already set.
+        typeof(CardModel).GetField("_canonicalInstance", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(canonical, canonical);
+        var instance = (MadScience)canonical.ToMutable();
+        instance.TinkerTimeType = CardType.Skill;
+        Assert.Equal(CardType.Skill, instance.Type);
+
+        Assert.True(SakuraTelemetryCardClassifier.TryClassify(instance, out var definition));
+        Assert.Equal("vanilla", definition.Owner);
+        Assert.Equal(canonical.Type.ToString(), definition.Type);
+        Assert.Equal(canonical.Rarity.ToString(), definition.Rarity);
     }
 
     private static BalanceRunIdentity Identity()

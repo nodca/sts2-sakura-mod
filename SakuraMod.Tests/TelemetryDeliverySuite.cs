@@ -20,43 +20,8 @@ public sealed class TelemetryDeliverySuite
         Payload = new JsonObject { ["value"] = value }
     };
 
-    private static InstallTokenHttpTelemetryAdapter Adapter(Transport transport, ITelemetryQuarantineStore? quarantine = null) =>
-        new("https://example.test/batch", "legacy", "SakuraMod", new Tokens(), transport, quarantine ?? new MemoryQuarantine(), _ => { }, (_, _) => Task.CompletedTask);
-
-    [Fact]
-    public async Task ExpiredEventIsPreservedWhileValidSiblingsUploadInOrder()
-    {
-        var transport = new Transport();
-        var quarantine = new MemoryQuarantine();
-        var expired = Envelope("expired", timestamp: DateTimeOffset.UtcNow.AddDays(-91));
-        var recent = Envelope("recent", timestamp: DateTimeOffset.UtcNow.AddDays(-89));
-        var adapter = Adapter(transport, quarantine);
-
-        Assert.True((await adapter.SendAsync(Applicant, [recent, expired, Envelope("after")], TestContext.Current.CancellationToken)).Success);
-        Assert.Equal(["recent", "after"], transport.Bodies.SelectMany(EventNames));
-        var saved = Assert.Single(quarantine.Records);
-        Assert.Equal("event_timestamp_expired", saved.Value);
-        Assert.Equal(expired.TimestampUtc, JsonNode.Parse(saved.Key)!["events"]![0]!["timestampUtc"]!.GetValue<DateTimeOffset>());
-        Assert.Equal(1, adapter.Stats.Quarantined);
-    }
-
-    [Fact]
-    public async Task FailedExpiredEventPreservationKeepsQueueRetryable()
-    {
-        var transport = new Transport();
-        var quarantine = new MemoryQuarantine { FailSave = true };
-        var expired = Envelope("expired", timestamp: DateTimeOffset.UtcNow.AddDays(-91));
-        var events = new[] { expired, Envelope("after") };
-        var adapter = Adapter(transport, quarantine);
-
-        Assert.False((await adapter.SendAsync(Applicant, events, TestContext.Current.CancellationToken)).Success);
-        Assert.Empty(transport.Bodies);
-        Assert.Empty(quarantine.Records);
-        quarantine.FailSave = false;
-        Assert.True((await adapter.SendAsync(Applicant, events, TestContext.Current.CancellationToken)).Success);
-        Assert.Equal(["after"], transport.Bodies.SelectMany(EventNames));
-        Assert.Single(quarantine.Records);
-    }
+    private static InstallTokenHttpTelemetryAdapter Adapter(Transport transport, List<string>? diagnostics = null) =>
+        new("https://example.test/batch", "legacy", "SakuraMod", new Tokens(), transport, message => diagnostics?.Add(message));
 
     [Fact]
     public async Task BatchesBoundActualEscapedUtf8BytesAndPreserveOrder()
@@ -78,109 +43,53 @@ public sealed class TelemetryDeliverySuite
         Assert.Equal([500, 1], transport.Bodies.Select(body => EventNames(body).Length));
     }
 
-    [Theory]
-    [InlineData("payload_too_large", 600_000)]
-    [InlineData("event_json_too_large", 1_100_000)]
-    public async Task OversizeEventIsPreservedWhileAdjacentEventsUpload(string reason, int length)
+    [Fact]
+    public async Task ReceiverFieldLimitsAreNotCheckedLocally()
     {
         var transport = new Transport();
-        var quarantine = new MemoryQuarantine();
-        var oversized = Envelope("oversized", new string('x', length));
-        var adapter = Adapter(transport, quarantine);
-        var result = await adapter.SendAsync(Applicant, [Envelope("before"), oversized, Envelope("after")], TestContext.Current.CancellationToken);
-        Assert.True(result.Success);
-        Assert.Equal(["before", "after"], transport.Bodies.SelectMany(EventNames));
-        var saved = Assert.Single(quarantine.Records);
-        Assert.Equal(reason, saved.Value);
-        Assert.Equal(oversized.Payload!["value"]!.GetValue<string>(), JsonNode.Parse(saved.Key)!["events"]![0]!["payload"]!["value"]!.GetValue<string>());
-        Assert.Equal(1, adapter.Stats.Quarantined);
-        Assert.Equal(2, adapter.Stats.Succeeded);
+        var expired = Envelope("expired", timestamp: DateTimeOffset.UtcNow.AddDays(-91));
+        var oversized = Envelope("oversized", new string('x', 600_000));
+        var adapter = Adapter(transport);
+        Assert.True((await adapter.SendAsync(Applicant, [Envelope("before"), expired, oversized, Envelope("after")], TestContext.Current.CancellationToken)).Success);
+        Assert.Equal(["before", "expired", "oversized", "after"], transport.Bodies.SelectMany(EventNames));
+        Assert.Equal(0, adapter.Stats.Dropped);
     }
 
     [Fact]
-    public async Task OversizedPropertiesAreQuarantinedWithoutSending()
-    {
-        var transport = new Transport();
-        var quarantine = new MemoryQuarantine();
-        var envelope = Envelope("properties");
-        envelope.Properties["oversized"] = new string('x', InstallTokenHttpTelemetryAdapter.MaxPropertiesBytes);
-        Assert.True((await Adapter(transport, quarantine).SendAsync(Applicant, [envelope], TestContext.Current.CancellationToken)).Success);
-        Assert.Equal("properties_too_large", Assert.Single(quarantine.Records).Value);
-        Assert.Empty(transport.Bodies);
-    }
-
-    [Fact]
-    public async Task Receiver413SplitsAndQuarantinesOnlyRejectedSingleton()
+    public async Task Receiver413SplitsAndDropsOnlyRejectedSingleton()
     {
         var transport = new Transport { Respond = body => EventNames(body).Contains("rejected") ? new(413, null, null) : new(202, null, null) };
-        var quarantine = new MemoryQuarantine();
-        Assert.True((await Adapter(transport, quarantine).SendAsync(Applicant,
+        var diagnostics = new List<string>();
+        var adapter = Adapter(transport, diagnostics);
+        Assert.True((await adapter.SendAsync(Applicant,
             [Envelope("before"), Envelope("rejected"), Envelope("after")], TestContext.Current.CancellationToken)).Success);
-        Assert.Equal("receiver_http_413", Assert.Single(quarantine.Records).Value);
         Assert.Equal(["before", "after"], transport.Bodies.Where(body => !EventNames(body).Contains("rejected")).SelectMany(EventNames));
         Assert.Equal(5, transport.Bodies.Count);
+        Assert.Equal(1, adapter.Stats.Dropped);
+        Assert.Contains(diagnostics, message => message.Contains("413"));
     }
 
     [Fact]
-    public async Task LowerReceiverBodyLimitSplitsWithoutQuarantiningValidEvents()
+    public async Task LowerReceiverBodyLimitSplitsWithoutDroppingValidEvents()
     {
         var transport = new Transport { Respond = body => EventNames(body).Length > 1 ? new(413, null, null) : new(202, null, null) };
-        var quarantine = new MemoryQuarantine();
-        Assert.True((await Adapter(transport, quarantine).SendAsync(Applicant, [Envelope("a"), Envelope("b")], TestContext.Current.CancellationToken)).Success);
+        var adapter = Adapter(transport);
+        Assert.True((await adapter.SendAsync(Applicant, [Envelope("a"), Envelope("b")], TestContext.Current.CancellationToken)).Success);
         Assert.Equal(3, transport.Bodies.Count);
-        Assert.Empty(quarantine.Records);
-    }
-
-    [Fact]
-    public async Task FailedQuarantineKeepsOriginalQueueRetryable()
-    {
-        var transport = new Transport();
-        var quarantine = new MemoryQuarantine { FailSave = true };
-        var adapter = Adapter(transport, quarantine);
-        var events = new[] { Envelope("before"), Envelope("oversized", new string('x', 600_000)), Envelope("after") };
-        Assert.False((await adapter.SendAsync(Applicant, events, TestContext.Current.CancellationToken)).Success);
-        Assert.Empty(quarantine.Records);
-        Assert.Equal(["before"], transport.Bodies.SelectMany(EventNames));
-        quarantine.FailSave = false;
-        Assert.True((await adapter.SendAsync(Applicant, events, TestContext.Current.CancellationToken)).Success);
-        Assert.Equal(["before", "before", "after"], transport.Bodies.SelectMany(EventNames));
-        Assert.Single(quarantine.Records);
-    }
-
-    [Fact]
-    public async Task Quarantined413IsNotResentWhenQueueRetriesAfterRestart()
-    {
-        var directory = Directory.CreateTempSubdirectory("sakura-quarantine-");
-        try
-        {
-            var transport = new Transport { Respond = body => EventNames(body).Contains("rejected") ? new(413, null, null) : new(403, null, null) };
-            var events = new[] { Envelope("rejected"), Envelope("after") };
-            Assert.False((await Adapter(transport, new FileTelemetryQuarantineStore(() => directory.FullName))
-                .SendAsync(Applicant, events, TestContext.Current.CancellationToken)).Success);
-            var recovered = new Transport();
-            Assert.True((await Adapter(recovered, new FileTelemetryQuarantineStore(() => directory.FullName))
-                .SendAsync(Applicant, events, TestContext.Current.CancellationToken)).Success);
-            Assert.Equal(["after"], recovered.Bodies.SelectMany(EventNames));
-            var file = Assert.Single(directory.GetFiles("*.json"));
-            using var saved = JsonDocument.Parse(File.ReadAllText(file.FullName));
-            Assert.Equal("receiver_http_413", saved.RootElement.GetProperty("reason").GetString());
-            Assert.Equal("rejected", saved.RootElement.GetProperty("batch").GetProperty("events")[0].GetProperty("eventName").GetString());
-            Assert.Empty(directory.GetFiles("*.tmp"));
-        }
-        finally { directory.Delete(recursive: true); }
+        Assert.Equal(0, adapter.Stats.Dropped);
     }
 
     [Theory]
     [InlineData(400)]
     [InlineData(403)]
     [InlineData(404)]
-    public async Task OtherRejectionsRemainFailuresWithoutQuarantine(int status)
+    public async Task OtherRejectionsRemainFailuresWithoutDropping(int status)
     {
         var transport = new Transport { Respond = _ => new(status, null, null) };
-        var quarantine = new MemoryQuarantine();
-        Assert.False((await Adapter(transport, quarantine).SendAsync(Applicant, [Envelope("a")], TestContext.Current.CancellationToken)).Success);
+        var adapter = Adapter(transport);
+        Assert.False((await adapter.SendAsync(Applicant, [Envelope("a")], TestContext.Current.CancellationToken)).Success);
         Assert.Single(transport.Bodies);
-        Assert.Empty(quarantine.Records);
+        Assert.Equal(0, adapter.Stats.Dropped);
     }
 
     [Theory]
@@ -190,41 +99,18 @@ public sealed class TelemetryDeliverySuite
     [InlineData(503)]
     [InlineData(504)]
     [InlineData(0)]
-    public async Task TransientFailuresRetrySameBodyWithFreshNonce(int status)
+    public async Task TransientFailuresAreLeftToRitsuLibQueueRetry(int status)
     {
         var transport = new Transport();
-        transport.Results.Enqueue(new(status, null, status == 0 ? "arbitrary network failure" : null, TimeSpan.Zero));
+        transport.Results.Enqueue(new(status, null, status == 0 ? "arbitrary network failure" : null));
         var adapter = Adapter(transport);
-        Assert.True((await adapter.SendAsync(Applicant, [Envelope("a")], TestContext.Current.CancellationToken)).Success);
-        Assert.Equal(2, transport.Bodies.Count);
+        var events = new[] { Envelope("a"), Envelope("b") };
+        Assert.False((await adapter.SendAsync(Applicant, events, TestContext.Current.CancellationToken)).Success);
+        Assert.Single(transport.Bodies);
+        Assert.Equal(1, adapter.Stats.Failed);
+        Assert.True((await adapter.SendAsync(Applicant, events, TestContext.Current.CancellationToken)).Success);
         Assert.Equal(transport.Bodies[0], transport.Bodies[1]);
-        Assert.NotEqual(transport.Headers[0]["X-RitsuLib-Nonce"], transport.Headers[1]["X-RitsuLib-Nonce"]);
-        Assert.All(transport.Headers, headers => Assert.Equal($"Bearer {Token}", headers["Authorization"]));
-        Assert.Equal(1, adapter.Stats.Retries);
-    }
-
-    [Fact]
-    public void QuarantineDeduplicatesChecksCapacityAndDetectsCorruption()
-    {
-        var directory = Directory.CreateTempSubdirectory("sakura-quarantine-");
-        try
-        {
-            var store = new FileTelemetryQuarantineStore(() => directory.FullName);
-            const string body = "{\"events\":[{\"payload\":\"original\"}]}";
-            store.Save(body, "payload_too_large");
-            store.Save(body, "payload_too_large");
-            Assert.True(store.Contains(body));
-            var record = Assert.Single(directory.GetFiles("*.json"));
-            if (!OperatingSystem.IsWindows())
-                Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(record.FullName));
-            using (var full = File.Create(Path.Combine(directory.FullName, "full.tmp")))
-                full.SetLength(FileTelemetryQuarantineStore.MaxStorageBytes);
-            Assert.Throws<IOException>(() => store.Save("{\"events\":[{}]}", "receiver_http_413"));
-            Assert.True(store.Contains(body));
-            File.WriteAllText(record.FullName, "{}");
-            Assert.Throws<IOException>(() => store.Save(body, "payload_too_large"));
-        }
-        finally { directory.Delete(recursive: true); }
+        Assert.All(transport.Headers, headers => Assert.Equal([$"Authorization"], headers.Keys));
     }
 
     private static string[] EventNames(string body) =>
@@ -243,18 +129,6 @@ public sealed class TelemetryDeliverySuite
             Bodies.Add(body);
             Headers.Add(headers);
             return Task.FromResult(Results.Count > 0 ? Results.Dequeue() : Respond(body));
-        }
-    }
-
-    private sealed class MemoryQuarantine : ITelemetryQuarantineStore
-    {
-        internal Dictionary<string, string> Records { get; } = new();
-        internal bool FailSave { get; set; }
-        public bool Contains(string batchJson) => Records.ContainsKey(batchJson);
-        public void Save(string batchJson, string reason)
-        {
-            if (FailSave) throw new IOException("disk unavailable");
-            Records.TryAdd(batchJson, reason);
         }
     }
 

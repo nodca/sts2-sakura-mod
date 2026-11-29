@@ -28,9 +28,13 @@ namespace SakuraMod.SakuraModCode.Relics;
 
 public class ClassicGemBroochRelic : SakuraRelicModel
 {
+    private const int MaxRemovalsPerIdentity = 1;
+
     protected override string IconFileName => "gem_brooch.png";
     public override RelicRarity Rarity => RelicRarity.Shop;
     public override bool HasUponPickupEffect => true;
+
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(MaxRemovalsPerIdentity)];
 
     public override async Task AfterObtained()
     {
@@ -38,9 +42,6 @@ public class ClassicGemBroochRelic : SakuraRelicModel
 
         foreach (var duplicate in plan.Duplicates)
             await CardPileCmd.RemoveFromDeck(duplicate);
-
-        foreach (var retained in plan.RetainedCards.Where(static card => card.IsUpgradable))
-            CardCmd.Upgrade(retained);
     }
 
     internal static SakuraGemBroochDeckPlan BuildDeckPlan(IEnumerable<CardModel> deckCards)
@@ -61,13 +62,25 @@ public class ClassicGemBroochRelic : SakuraRelicModel
         List<CardModel> duplicates)
         where TCard : CardModel
     {
-        using var enumerator = cards.GetEnumerator();
-        if (!enumerator.MoveNext())
+        var matching = cards.ToList();
+        if (matching.Count == 0)
             return;
 
-        retainedCards.Add(enumerator.Current);
-        while (enumerator.MoveNext())
-            duplicates.Add(enumerator.Current);
+        if (matching.Count == 1)
+        {
+            retainedCards.Add(matching[0]);
+            return;
+        }
+
+        var minUpgradeLevel = matching.Min(static card => card.CurrentUpgradeLevel);
+        var duplicateToRemove = matching.Last(card => card.CurrentUpgradeLevel == minUpgradeLevel);
+        duplicates.Add(duplicateToRemove);
+
+        foreach (var card in matching)
+        {
+            if (!ReferenceEquals(card, duplicateToRemove))
+                retainedCards.Add(card);
+        }
     }
 }
 
