@@ -59,7 +59,7 @@ public sealed class TelemetryContractSuite
     }
 
     [Fact]
-    public void SerializedRunFilterAcceptsOnlyStandardAndDreadKinomotoSakuraRuns()
+    public void SerializedRunFilterAcceptsOnlyStandardAndDreadSakuraAndVanillaRuns()
     {
         RegressionTestHarness.Require(
             SakuraTelemetry.SakuraCharacterEntry == "SAKURA_MOD_CHARACTER_CLASSIC_SAKURA"
@@ -68,9 +68,17 @@ public sealed class TelemetryContractSuite
             "Expected Sakura telemetry serialized character filter to accept only the registered host entry.");
         RegressionTestHarness.Require(
             !SakuraTelemetry.IsSakuraCharacterIdEntry("IRONCLAD"),
-            "Expected Sakura telemetry serialized character filter to exclude non-Sakura character ids.");
+            "Expected the Sakura character filter to exclude vanilla character ids.");
         RegressionTestHarness.Require(
-            SakuraTelemetry.IsSakuraSerializableRun(new SerializableRun
+            new[] { "IRONCLAD", "SILENT", "REGENT", "NECROBINDER", "DEFECT", "FOOL" }
+                .All(SakuraTelemetry.IsTelemetryCharacterIdEntry)
+            && SakuraTelemetry.IsTelemetryCharacterIdEntry(SakuraTelemetry.SakuraCharacterEntry)
+            && !SakuraTelemetry.IsTelemetryCharacterIdEntry("OTHER_MOD_CHARACTER")
+            && !SakuraTelemetry.IsTelemetryCharacterIdEntry("ironclad")
+            && !SakuraTelemetry.IsTelemetryCharacterIdEntry(null),
+            "Expected telemetry to admit Sakura and the listed vanilla characters only (ADR 0058).");
+        RegressionTestHarness.Require(
+            SakuraTelemetry.IsTelemetrySerializableRun(new SerializableRun
             {
                 GameMode = GameMode.Standard,
                 Players =
@@ -83,7 +91,7 @@ public sealed class TelemetryContractSuite
             }),
             "Expected Sakura telemetry run-history filter to accept serialized Kinomoto Sakura runs.");
         RegressionTestHarness.Require(
-            !SakuraTelemetry.IsSakuraSerializableRun(new SerializableRun
+            !SakuraTelemetry.IsTelemetrySerializableRun(new SerializableRun
             {
                 GameMode = GameMode.Standard,
                 Players =
@@ -96,20 +104,31 @@ public sealed class TelemetryContractSuite
             }),
             "Expected Sakura telemetry run-history filter to reject the retired Clear Sakura id.");
         RegressionTestHarness.Require(
-            !SakuraTelemetry.IsSakuraSerializableRun(new SerializableRun
+            !SakuraTelemetry.IsTelemetrySerializableRun(new SerializableRun
             {
                 GameMode = GameMode.Standard,
                 Players =
                 [
                     new SerializablePlayer
                     {
-                        CharacterId = new ModelId("CHARACTER", "IRONCLAD")
+                        CharacterId = new ModelId("CHARACTER", "OTHER_MOD_CHARACTER")
+                    }
+                ]
+            })
+            && SakuraTelemetry.IsTelemetrySerializableRun(new SerializableRun
+            {
+                GameMode = GameMode.Standard,
+                Players =
+                [
+                    new SerializablePlayer
+                    {
+                        CharacterId = new ModelId("CHARACTER", "FOOL")
                     }
                 ]
             }),
-            "Expected Sakura telemetry run-history filter to reject serialized non-Sakura runs.");
+            "Expected the run-history filter to accept vanilla runs and reject other Mod characters.");
         RegressionTestHarness.Require(
-            !SakuraTelemetry.IsSakuraSerializableRun(new SerializableRun
+            !SakuraTelemetry.IsTelemetrySerializableRun(new SerializableRun
             {
                 GameMode = GameMode.Daily,
                 Players =
@@ -120,7 +139,7 @@ public sealed class TelemetryContractSuite
                     }
                 ]
             })
-            && !SakuraTelemetry.IsSakuraSerializableRun(new SerializableRun
+            && !SakuraTelemetry.IsTelemetrySerializableRun(new SerializableRun
             {
                 GameMode = GameMode.Standard,
                 IsCustomGame = true,
@@ -142,7 +161,7 @@ public sealed class TelemetryContractSuite
         if (Enum.TryParse<GameMode>(SakuraTelemetry.DreadGameModeName, out var dread))
             RegressionTestHarness.Require(
                 SakuraTelemetry.IsTelemetryGameMode(dread)
-                && SakuraTelemetry.IsSakuraSerializableRun(new SerializableRun
+                && SakuraTelemetry.IsTelemetrySerializableRun(new SerializableRun
                 {
                     GameMode = dread,
                     Players =
@@ -172,7 +191,7 @@ public sealed class TelemetryContractSuite
                 }
             ]
         };
-        var nonSakuraRun = new SerializableRun
+        var vanillaRun = new SerializableRun
         {
             GameMode = GameMode.Standard,
             Players =
@@ -180,6 +199,17 @@ public sealed class TelemetryContractSuite
                 new SerializablePlayer
                 {
                     CharacterId = new ModelId("CHARACTER", "IRONCLAD")
+                }
+            ]
+        };
+        var otherModRun = new SerializableRun
+        {
+            GameMode = GameMode.Standard,
+            Players =
+            [
+                new SerializablePlayer
+                {
+                    CharacterId = new ModelId("CHARACTER", "OTHER_MOD_CHARACTER")
                 }
             ]
         };
@@ -208,8 +238,8 @@ public sealed class TelemetryContractSuite
             runHistoryRequest.DescriptionText is not null,
             "Expected the single authorization to include localized disclosure text.");
         RegressionTestHarness.Require(
-            runHistoryRequest.Description.Contains("Standard- and Dread-mode Kinomoto Sakura", StringComparison.Ordinal),
-            "Expected the single authorization disclosure to mention Standard- and Dread-mode Kinomoto Sakura.");
+            runHistoryRequest.Description.Contains("Standard- and Dread-mode run history for Kinomoto Sakura and the vanilla characters", StringComparison.Ordinal),
+            "Expected the single authorization disclosure to name Kinomoto Sakura and the vanilla characters.");
         RegressionTestHarness.Require(
             runHistoryRequest.CaptureFilter!(new TelemetryCaptureContext(
                 SakuraTelemetry.RunHistoryEventName,
@@ -224,8 +254,16 @@ public sealed class TelemetryContractSuite
                 SakuraTelemetry.RunHistoryRequestId,
                 TelemetryDataCategory.RunHistory,
                 "run_history",
-                new RunEndedEvent(nonSakuraRun, IsVictory: true, IsAbandoned: false, DateTimeOffset.UnixEpoch))),
-            "Expected the capture filter to reject non-Sakura run-history events.");
+                new RunEndedEvent(otherModRun, IsVictory: true, IsAbandoned: false, DateTimeOffset.UnixEpoch))),
+            "Expected the capture filter to reject other Mod characters' run-history events.");
+        RegressionTestHarness.Require(
+            runHistoryRequest.CaptureFilter!(new TelemetryCaptureContext(
+                SakuraTelemetry.RunHistoryEventName,
+                SakuraTelemetry.RunHistoryRequestId,
+                TelemetryDataCategory.RunHistory,
+                "run_history",
+                new RunEndedEvent(vanillaRun, IsVictory: true, IsAbandoned: false, DateTimeOffset.UnixEpoch))),
+            "Expected the capture filter to accept vanilla run-history events.");
         RegressionTestHarness.Require(
             runHistoryRequest.CaptureFilter!(new TelemetryCaptureContext(
                 SakuraTelemetryCoverage.SessionStartedEventName,

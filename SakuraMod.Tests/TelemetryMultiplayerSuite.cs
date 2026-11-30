@@ -14,12 +14,15 @@ public sealed class TelemetryMultiplayerSuite
     public void EligibilityFollowsTheLocalPlayerInAMixedParty()
     {
         var run = MixedRun();
-        Assert.True(SakuraTelemetry.IsSakuraSerializableRun(run, 20242));
-        Assert.False(SakuraTelemetry.IsSakuraSerializableRun(run, 10142));
-        Assert.False(SakuraTelemetry.IsSakuraSerializableRun(run, 999));
-        Assert.False(SakuraTelemetry.IsSakuraSerializableRun(run, null));
+        Assert.True(SakuraTelemetry.IsTelemetrySerializableRun(run, 20242));
+        Assert.False(SakuraTelemetry.IsTelemetrySerializableRun(run, 10142));
+        Assert.False(SakuraTelemetry.IsTelemetrySerializableRun(run, 999));
+        Assert.False(SakuraTelemetry.IsTelemetrySerializableRun(run, null));
+        run.Players[0].CharacterId = new ModelId("CHARACTER", "IRONCLAD");
+        Assert.True(SakuraTelemetry.IsTelemetrySerializableRun(run, 10142));
         run.IsCustomGame = true;
-        Assert.False(SakuraTelemetry.IsSakuraSerializableRun(run, 20242));
+        Assert.False(SakuraTelemetry.IsTelemetrySerializableRun(run, 20242));
+        Assert.False(SakuraTelemetry.IsTelemetrySerializableRun(run, 10142));
     }
 
     [Fact]
@@ -77,7 +80,7 @@ public sealed class TelemetryMultiplayerSuite
         GameMode = GameMode.Standard, Ascension = 7,
         Players =
         [
-            new SerializablePlayer { NetId = 10142, CharacterId = new ModelId("CHARACTER", "IRONCLAD"),
+            new SerializablePlayer { NetId = 10142, CharacterId = new ModelId("CHARACTER", "OTHER_MOD_CHARACTER"),
                 Deck = [new SerializableCard { Id = new ModelId("CARD", "TEAM_CARD") }] },
             new SerializablePlayer { NetId = 20242, CharacterId = new ModelId("CHARACTER", SakuraTelemetry.SakuraCharacterEntry),
                 Deck = [new SerializableCard { Id = new ModelId("CARD", "OWN_CARD") }] }
