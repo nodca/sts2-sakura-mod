@@ -34,12 +34,21 @@ internal static class SakuraTelemetry
 
     private const string DisplayName = "SakuraMod";
     private const string ConsentDescriptionKey = "SAKURAMOD-TELEMETRY_CONSENT.description";
-    private const string ConsentDescriptionFallback = "Sends your completed Standard- and Dread-mode Kinomoto Sakura run history in solo and multiplayer games, your card choices and their definitions, aggregate card draw counts, an opaque run key, exact ascension and party size, SakuraMod version, and loaded gameplay Mod ids/versions for balance diagnostics. Multiplayer reports contain only your player data and join the same balance statistics. SakuraMod adds no card-play data, card text, local path, or personal identifier.";
+    private const string ConsentDescriptionFallback = "Sends your completed Standard- and Dread-mode run history for Kinomoto Sakura and the vanilla characters in solo and multiplayer games, your card choices and their definitions, aggregate card draw counts, an opaque run key, exact ascension and party size, SakuraMod version, and loaded gameplay Mod ids/versions for balance diagnostics. Vanilla character runs serve as the balance baseline. Multiplayer reports contain only your player data and join the same balance statistics. SakuraMod adds no card-play data, card text, local path, or personal identifier.";
     internal const string RunHistoryEventName = "run_history.completed";
     internal const string RunSavedDataKey = "balance_run_v1";
 
     internal static readonly string SakuraCharacterEntry =
         ModContentRegistry.GetCompoundId(MainFile.ModId, "CHARACTER", SakuraCharacterModel.CharacterId);
+
+    // Vanilla characters report as the balance baseline (ADR 0058). These are
+    // ModelId entries, not type references, so one build covers 0.111.1 and
+    // 0.114.0 (FOOL). Other Mod characters stay excluded; a new vanilla
+    // character needs an entry here.
+    internal static readonly IReadOnlySet<string> VanillaCharacterEntries = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "IRONCLAD", "SILENT", "REGENT", "NECROBINDER", "DEFECT", "FOOL"
+    };
 
     private static RunSavedData<BalanceRunIdentity>? _runData;
     private static bool _registered;
@@ -109,7 +118,7 @@ internal static class SakuraTelemetry
     internal static bool ShouldCaptureBalanceTelemetry(TelemetryCaptureContext context)
     {
         if (context.SourceData is RunEndedEvent runEndedEvent)
-            return runEndedEvent.Run.Players.Count == 1 && IsSakuraSerializableRun(runEndedEvent.Run);
+            return runEndedEvent.Run.Players.Count == 1 && IsTelemetrySerializableRun(runEndedEvent.Run);
         if (context.SourceData is not null)
             return false;
         return context.EventName == RunHistoryEventName
@@ -118,20 +127,20 @@ internal static class SakuraTelemetry
                 or SakuraTelemetryCoverage.CoverageEventName;
     }
 
-    internal static bool IsSakuraSerializableRun(SerializableRun? run) =>
-        IsSakuraSerializableRun(run, LocalContext.NetId);
+    internal static bool IsTelemetrySerializableRun(SerializableRun? run) =>
+        IsTelemetrySerializableRun(run, LocalContext.NetId);
 
-    internal static bool IsSakuraSerializableRun(SerializableRun? run, ulong? localPlayerId) =>
+    internal static bool IsTelemetrySerializableRun(SerializableRun? run, ulong? localPlayerId) =>
         run is { Players.Count: > 0 }
         && IsTelemetryGameMode(run.GameMode)
-        && IsSakuraCharacterId((localPlayerId is { } id
+        && IsTelemetryCharacterId((localPlayerId is { } id
             ? run.Players.FirstOrDefault(player => player.NetId == id)
             : run.Players.Count == 1 ? run.Players[0] : null)?.CharacterId);
 
     internal static bool IsEligibleRun(RunState? runState) =>
         runState is { Players.Count: > 0 }
         && IsTelemetryGameMode(runState.GameMode)
-        && IsSakuraCharacterId(LocalPlayer(runState)?.Character.Id);
+        && IsTelemetryCharacterId(LocalPlayer(runState)?.Character.Id);
 
     internal const string DreadGameModeName = "Dread";
 
@@ -143,8 +152,12 @@ internal static class SakuraTelemetry
         LocalContext.NetId is { } id ? runState.Players.FirstOrDefault(player => player.NetId == id)
             : runState.Players.Count == 1 ? runState.Players[0] : null;
 
-    internal static bool IsSakuraCharacterId(ModelId? characterId) =>
-        IsSakuraCharacterIdEntry(characterId?.Entry);
+    internal static bool IsTelemetryCharacterId(ModelId? characterId) =>
+        IsTelemetryCharacterIdEntry(characterId?.Entry);
+
+    internal static bool IsTelemetryCharacterIdEntry(string? characterEntry) =>
+        IsSakuraCharacterIdEntry(characterEntry)
+        || characterEntry is not null && VanillaCharacterEntries.Contains(characterEntry);
 
     internal static bool IsSakuraCharacterIdEntry(string? characterEntry) =>
         characterEntry == SakuraCharacterEntry;
@@ -460,7 +473,7 @@ internal sealed class SakuraTelemetryRunHook : AbstractModel
     internal void CaptureMultiplayerEnd(RunEndedEvent evt)
     {
         if (!_captureBalance || _runData is null || BoundRunState.Players.Count <= 1
-            || !SakuraTelemetry.IsSakuraSerializableRun(evt.Run)) return;
+            || !SakuraTelemetry.IsTelemetrySerializableRun(evt.Run)) return;
         _runData.Usage = _usage.Snapshot();
         SakuraTelemetry.PersistRunData(BoundRunState, _runData);
         SakuraTelemetryTerminalCapture.CapturePlayerRun(evt.Run, _runData,

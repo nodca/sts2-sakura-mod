@@ -87,7 +87,7 @@ internal static class SakuraTelemetryTerminalCapture
     internal static BalanceRunIdentity? PrepareAbandon(SerializableRun run)
     {
         var client = RitsuLibFramework.GetTelemetryClient(SakuraTelemetry.ApplicantId);
-        if (!SakuraTelemetry.IsSakuraSerializableRun(run, ReportingPlayerId(run))
+        if (!SakuraTelemetry.IsTelemetrySerializableRun(run, ReportingPlayerId(run))
             || !client.IsEnabled(SakuraTelemetry.RunHistoryRequestId)
             || AttemptedAbandons.TryGetValue(run, out _))
             return null;
@@ -119,7 +119,7 @@ internal static class SakuraTelemetryTerminalCapture
         if (!RitsuLibFramework.GetTelemetryClient(SakuraTelemetry.ApplicantId).IsEnabled(SakuraTelemetry.RunHistoryRequestId))
             return;
         var report = SakuraTelemetryPlayerReport.Project(run, playerNetId);
-        if (!SakuraTelemetry.IsSakuraSerializableRun(report, report.Players[0].NetId))
+        if (!SakuraTelemetry.IsTelemetrySerializableRun(report, report.Players[0].NetId))
             return;
         WithTerminalContribution(data, () =>
             TelemetryApi.CaptureVanillaRunHistory(SakuraTelemetry.ApplicantId,
