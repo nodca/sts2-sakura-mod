@@ -151,8 +151,13 @@ public static class SakuraManifestLoop
         return choices;
     }
 
+    internal static bool IsAllowedInManifestPool(Type cardType) => cardType != typeof(Appear);
+
+    internal static IEnumerable<Type> ManifestPoolCardTypes() =>
+        SakuraTransparentCardCatalog.TransparentCardTypes.Where(IsAllowedInManifestPool);
+
     private static List<CardModel> WeightedManifestAtlasSources(Func<CardModel, bool>? predicate = null) =>
-        SakuraTransparentCardCatalog.TransparentCardTypes
+        ManifestPoolCardTypes()
             .Select(SakuraTransparentCardCatalog.CardTemplate)
             .Where(card => predicate?.Invoke(card) != false)
             .SelectMany(card => Enumerable.Repeat(card, ManifestWeight(card.Rarity)))

@@ -40,16 +40,16 @@ public class Choice() : TransparentExtraEffectCard(1, CardType.Skill, CardRarity
             return;
         }
 
-        // Both branches stay on offer even with an empty Memory pile: the Strike
-        // branch still deals its damage when Remind finds nothing.
-        var guardChoice = SakuraActions.CloneWithCurrentUpgrade<ChoiceManifestChoice>(this);
-        var strikeChoice = SakuraActions.CloneWithCurrentUpgrade<ChoiceRemindChoice>(this);
+        // Both branches stay on offer even with an empty Memory pile: the Guard
+        // branch still grants its Block when Remind finds nothing.
+        var guardChoice = SakuraActions.CloneWithCurrentUpgrade<ChoiceRemindChoice>(this);
+        var strikeChoice = SakuraActions.CloneWithCurrentUpgrade<ChoiceManifestChoice>(this);
         guardChoice.DynamicVars.Block.BaseValue = DynamicVars.Block.BaseValue;
-        guardChoice.DynamicVars["ManifestCards"].BaseValue = DynamicVars["ManifestCards"].IntValue;
+        guardChoice.DynamicVars["RemindCards"].BaseValue = DynamicVars["RemindCards"].IntValue;
         strikeChoice.DynamicVars.Damage.BaseValue = DynamicVars.Damage.BaseValue;
-        strikeChoice.DynamicVars["RemindCards"].BaseValue = DynamicVars["RemindCards"].IntValue;
+        strikeChoice.DynamicVars["ManifestCards"].BaseValue = DynamicVars["ManifestCards"].IntValue;
         var choice = await SakuraActions.SelectFromCards(this, choiceContext, [guardChoice, strikeChoice], cancelable: false);
-        if (choice is ChoiceRemindChoice)
+        if (choice is ChoiceManifestChoice)
             await Strike(choiceContext, play);
         else
             await Guard(choiceContext, play);
@@ -58,13 +58,13 @@ public class Choice() : TransparentExtraEffectCard(1, CardType.Skill, CardRarity
     private async Task Guard(PlayerChoiceContext choiceContext, CardPlay play)
     {
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block.IntValue, ValueProp.Move, play, false);
-        await SakuraManifestLoop.Manifest(this, choiceContext, DynamicVars["ManifestCards"].IntValue);
+        await Remind.RecallIntoHand(Owner, choiceContext, DynamicVars["RemindCards"].IntValue, upgradeCopies: false);
     }
 
     private async Task Strike(PlayerChoiceContext choiceContext, CardPlay play)
     {
         await DealDamageToRandomEnemies(choiceContext, play, DynamicVars.Damage.IntValue, 1);
-        await Remind.RecallIntoHand(Owner, choiceContext, DynamicVars["RemindCards"].IntValue, upgradeCopies: false);
+        await SakuraManifestLoop.Manifest(this, choiceContext, DynamicVars["ManifestCards"].IntValue);
     }
 
     protected override void OnUpgrade()

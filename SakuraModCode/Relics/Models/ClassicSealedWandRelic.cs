@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
@@ -69,6 +70,10 @@ public class ClassicSealedWandRelic : SakuraRelicModel
     protected virtual int EliteBossExtraGainAmount => DefaultEliteBossExtraGain;
     protected virtual int SealExtraGainAmount => DefaultSealExtraGain;
     protected virtual string GeneratedTurnSourceName => "Sealed Wand";
+    internal virtual bool GrantsTurnRetain => false;
+
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
+        GrantsTurnRetain ? [HoverTipFactory.FromKeyword(CardKeyword.Retain)] : [];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
@@ -193,6 +198,16 @@ public class ClassicSealedWandRelic : SakuraRelicModel
 
     protected virtual Task AddGeneratedTurnCard() =>
         SpellTurn.GrantPersistentTurn(Owner, GeneratedTurnSourceName, this);
+
+    public override bool TryModifyKeywordsInCombat(CardModel card, ISet<CardKeyword> keywords) =>
+        TryGrantTurnRetain(GrantsTurnRetain, Owner is not null && card.Owner == Owner, card, keywords);
+
+    internal static bool TryGrantTurnRetain(
+        bool grantsTurnRetain,
+        bool isOwnedByRelicOwner,
+        CardModel card,
+        ISet<CardKeyword> keywords) =>
+        grantsTurnRetain && isOwnedByRelicOwner && card is SpellTurn && keywords.Add(CardKeyword.Retain);
 
     public override Task AfterCombatEnd(CombatRoom room)
     {

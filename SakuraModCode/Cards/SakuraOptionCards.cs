@@ -49,9 +49,9 @@ public class ChoiceManifestChoice() : SakuraOptionCard(CardType.Skill)
     public override string EnglishName => "MANIFEST";
     public override IEnumerable<CardKeyword> CanonicalKeywords => [SakuraKeywords.Manifest];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new BlockVar(8, ValueProp.Move), new CardsVar("ManifestCards", 1)];
+        [new DamageVar(10, ValueProp.Move), new CardsVar("ManifestCards", 1)];
 
-    protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(3);
+    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(4);
 }
 
 public class ChoiceRemindChoice() : SakuraOptionCard(CardType.Skill)
@@ -60,9 +60,9 @@ public class ChoiceRemindChoice() : SakuraOptionCard(CardType.Skill)
     internal override IEnumerable<string> ReferencedStaticHoverTipKeys =>
         [SakuraMemoryPile.PileId, SakuraCardHoverTips.RemindTipKey];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new DamageVar(10, ValueProp.Move), new CardsVar("RemindCards", 1)];
+        [new BlockVar(8, ValueProp.Move), new CardsVar("RemindCards", 1)];
 
-    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(4);
+    protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(3);
 }
 
 public class TrueOrFalseDrawChoice() : SakuraOptionCard(CardType.Skill)

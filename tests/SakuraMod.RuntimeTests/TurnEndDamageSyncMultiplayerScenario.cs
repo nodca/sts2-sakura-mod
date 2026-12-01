@@ -33,7 +33,7 @@ internal static class TurnEndDamageSyncMultiplayerScenario
         var survivor = enemies[2];
         var turnsBeforeErase = players.ToDictionary(
             static player => player.NetId,
-            static player => player.PlayerCombatState?.Hand.Cards.Count(static card => card is SpellTurn) ?? 0);
+            static player => player.PlayerCombatState?.AllCards.Count(static card => card is SpellTurn) ?? 0);
         foreach (var player in players)
         {
             var wand = player.Relics.OfType<ClassicSealedWandRelic>().Single();
@@ -87,7 +87,10 @@ internal static class TurnEndDamageSyncMultiplayerScenario
             assertions.Equal(
                 $"sealed_wand_erase_generated_turn_{player.NetId}",
                 turnsBeforeErase[player.NetId] + 1,
-                player.PlayerCombatState?.Hand.Cards.Count(static card => card is SpellTurn) ?? 0);
+                player.PlayerCombatState?.AllCards.Count(static card => card is SpellTurn) ?? 0);
+            assertions.True(
+                $"sealed_wand_erase_generated_turn_in_hand_{player.NetId}",
+                player.PlayerCombatState?.Hand.Cards.Any(static card => card is SpellTurn) == true);
         }
         assertions.True("erase_left_combat_running", CombatManager.Instance.IsInProgress);
         assertions.True("erase_left_primary_enemies", secondEraseEnemy.IsAlive && survivor.IsAlive);
@@ -96,7 +99,7 @@ internal static class TurnEndDamageSyncMultiplayerScenario
 
         var turnsBeforeSecondErase = players.ToDictionary(
             static player => player.NetId,
-            static player => player.PlayerCombatState?.Hand.Cards.Count(static card => card is SpellTurn) ?? 0);
+            static player => player.PlayerCombatState?.AllCards.Count(static card => card is SpellTurn) ?? 0);
         foreach (var player in players)
         {
             var wand = player.Relics.OfType<ClassicSealedWandRelic>().Single();
@@ -143,7 +146,10 @@ internal static class TurnEndDamageSyncMultiplayerScenario
             assertions.Equal(
                 $"sealed_wand_second_erase_generated_one_turn_{player.NetId}",
                 turnsBeforeSecondErase[player.NetId] + 1,
-                player.PlayerCombatState?.Hand.Cards.Count(static card => card is SpellTurn) ?? 0);
+                player.PlayerCombatState?.AllCards.Count(static card => card is SpellTurn) ?? 0);
+            assertions.True(
+                $"sealed_wand_second_erase_generated_one_turn_in_hand_{player.NetId}",
+                player.PlayerCombatState?.Hand.Cards.Any(static card => card is SpellTurn) == true);
         }
         assertions.Equal("second_erase_survivor_untouched", survivorHpBeforeSecondErase, survivor.CurrentHp);
         assertions.True("second_erase_left_combat_running", CombatManager.Instance.IsInProgress && survivor.IsAlive);
