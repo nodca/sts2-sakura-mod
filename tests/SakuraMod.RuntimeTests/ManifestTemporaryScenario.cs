@@ -26,7 +26,7 @@ internal static class ManifestTemporaryScenario
 
         var choice = await CombatScenarioContext.AddGeneratedCardToHandAsync<Choice>(combat, player);
         var manifestSelector = new TestCardSelector();
-        manifestSelector.PrepareToSelect([0]);
+        manifestSelector.PrepareToSelect([1]); // Strike: damage and Manifest
         manifestSelector.PrepareToSelect([0]);
         using (RunManager.Instance.CardSelectorStack.UseSelector(player, manifestSelector))
         {
@@ -85,13 +85,13 @@ internal static class ManifestTemporaryScenario
         var durabilityBeforeManifest = EnemyDurability();
         var secondChoice = await CombatScenarioContext.AddGeneratedCardToHandAsync<Choice>(combat, player);
         var secondManifestSelector = new TestCardSelector();
-        secondManifestSelector.PrepareToSelect([0]);
+        secondManifestSelector.PrepareToSelect([1]); // Strike: damage and Manifest
         secondManifestSelector.PrepareToSelect([0]);
         using (RunManager.Instance.CardSelectorStack.UseSelector(player, secondManifestSelector))
         {
             await CombatScenarioContext.PlayCardAsync(secondChoice);
         }
-        assertions.Equal("manifest_into_hand_hits_random_enemy", 8, durabilityBeforeManifest - EnemyDurability());
+        assertions.Equal("strike_and_manifest_into_hand_hit_for_10_plus_8", 18, durabilityBeforeManifest - EnemyDurability());
 
         var forgottenTarget = await CombatScenarioContext.AddGeneratedCardToHandAsync<ClowSword>(combat, player);
         var durabilityBeforeGrant = EnemyDurability();

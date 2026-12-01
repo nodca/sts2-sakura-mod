@@ -33,7 +33,7 @@ public class ClassicTeddyBearRelic : SakuraRelicModel
     protected override string IconFileName => "teddy_bear.png";
     public override RelicRarity Rarity => RelicRarity.Common;
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(Block, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(Block, ValueProp.Unpowered)];
 
     public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay play)
     {
@@ -41,6 +41,6 @@ public class ClassicTeddyBearRelic : SakuraRelicModel
             return;
 
         Flash();
-        await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block.IntValue, ValueProp.Move, play, false);
+        await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, null);
     }
 }

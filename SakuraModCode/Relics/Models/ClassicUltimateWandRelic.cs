@@ -51,6 +51,7 @@ public class ClassicUltimateWandRelic : ClassicSealedWandRelic
     protected override int BaseChargeGainAmount => 5;
     protected override int EliteBossExtraGainAmount => 5;
     protected override string GeneratedTurnSourceName => "Ultimate Wand";
+    internal override bool GrantsTurnRetain => true;
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [

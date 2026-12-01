@@ -119,8 +119,10 @@ public sealed class CardMechanicsSuite
     public void SpellTurnLeavesCombatInsteadOfDiscardWhenPlayed()
     {
         RegressionTestHarness.Require(
-            !new SpellTurn().Keywords.Contains(CardKeyword.Exhaust),
-            "Expected Spell Turn to no longer advertise Exhaust.");
+            !new SpellTurn().Keywords.Contains(CardKeyword.Exhaust)
+            && !new SpellTurn().CanonicalKeywords.Contains(CardKeyword.Retain)
+            && !new SpellTurn().Keywords.Contains(CardKeyword.Retain),
+            "Expected Spell Turn to no longer advertise Exhaust or Retain.");
         RegressionTestHarness.Require(
             SakuraSourceCardText.KeywordTips(new SpellTurn()).Contains(SakuraKeywords.Purge),
             "Expected Spell Turn to source its Purge hover tip from the card text capability.");
@@ -466,5 +468,56 @@ public sealed class CardMechanicsSuite
             && DeclaresResultPileMethod(typeof(ClowFlower))
             && DeclaresResultPileMethod(typeof(SakuraFlower)),
             "Expected shared card-damage helpers to require CardPlay and result-location overrides to belong to the intended cards.");
+    }
+
+    [Fact]
+    public void ActionChoiceExchangeAndManifestPoolContractsHold()
+    {
+        var action = RegressionTestHarness.MutableForCostTest(new global::SakuraMod.SakuraModCode.Cards.Action());
+        var baseCost = action.EnergyCost.GetWithModifiers(CostModifiers.Local);
+        action.UpgradeInternal();
+        var upgradedCost = action.EnergyCost.GetWithModifiers(CostModifiers.Local);
+        RegressionTestHarness.Require(
+            baseCost == 1
+            && upgradedCost == 1
+            && action.DynamicVars["ExtraDraw"].IntValue == 2,
+            "Expected Action to keep cost 1 after upgrade and draw 2 on Extra Effect.");
+
+        var guardChoice = RegressionTestHarness.MutableForCostTest(new ChoiceRemindChoice());
+        var strikeChoice = RegressionTestHarness.MutableForCostTest(new ChoiceManifestChoice());
+        RegressionTestHarness.Require(
+            guardChoice.DynamicVars.Block.IntValue == 8
+            && guardChoice.DynamicVars["RemindCards"].IntValue == 1
+            && strikeChoice.DynamicVars.Damage.IntValue == 10
+            && strikeChoice.DynamicVars["ManifestCards"].IntValue == 1,
+            "Expected Choice Guard to pair Block with Remind and Strike to pair Damage with Manifest.");
+
+        guardChoice.UpgradeInternal();
+        strikeChoice.UpgradeInternal();
+        RegressionTestHarness.Require(
+            guardChoice.DynamicVars.Block.IntValue == 11
+            && strikeChoice.DynamicVars.Damage.IntValue == 14,
+            "Expected upgraded Choice option cards to preserve +3 Block and +4 Damage.");
+
+        var exchange = RegressionTestHarness.MutableForCostTest(new Exchange());
+        RegressionTestHarness.Require(
+            exchange.CanonicalKeywords.Contains(CardKeyword.Exhaust)
+            && exchange.Keywords.Contains(CardKeyword.Exhaust)
+            && exchange.EnergyCost.GetWithModifiers(CostModifiers.Local) == 0,
+            "Expected Exchange to cost 0 and Exhaust.");
+        exchange.UpgradeInternal();
+        RegressionTestHarness.Require(
+            exchange.Keywords.Contains(CardKeyword.Exhaust),
+            "Expected Exchange to remain Exhaust after upgrade.");
+
+        var manifestPool = SakuraManifestLoop.ManifestPoolCardTypes().ToHashSet();
+        RegressionTestHarness.Require(
+            SakuraTransparentCardCatalog.TransparentCardTypes.Contains(typeof(Appear))
+            && !manifestPool.Contains(typeof(Appear))
+            && !SakuraManifestLoop.IsAllowedInManifestPool(typeof(Appear))
+            && manifestPool.Contains(typeof(global::SakuraMod.SakuraModCode.Cards.Action))
+            && manifestPool.Contains(typeof(Choice))
+            && manifestPool.Contains(typeof(Exchange)),
+            "Expected Manifest pool to exclude Appear while retaining Action, Choice, and Exchange.");
     }
 }

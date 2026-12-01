@@ -135,7 +135,7 @@ internal static class ExchangePileScenario
             "extra_effect_trigger_delta",
             1,
             SakuraActions.ExtraEffectTriggerCountThisTurn(player) - triggerBefore);
-        assertions.True("exchange_result_pile", playerCombat.DiscardPile.Cards.Contains(exchange));
+        assertions.True("exchange_result_pile", playerCombat.ExhaustPile.Cards.Contains(exchange));
         assertions.Equal("selector_released", null, RunManager.Instance.CardSelectorStack.GetSelector(player));
         assertions.Equal(
             "draw_ui_count_synchronized_after_exchange",

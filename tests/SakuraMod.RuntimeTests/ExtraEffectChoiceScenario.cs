@@ -104,7 +104,7 @@ internal static class ExtraEffectChoiceScenario
         RuntimeTestHost.WriteCheckpoint(
             request,
             "extra_effect_choice_verified",
-            "Choice spent 1 energy and resolved Extra Block, Manifest, damage and Remind.");
+            "Choice spent 1 energy and resolved Extra Block, Remind, damage and Manifest.");
 
         return new Dictionary<string, object?>(StringComparer.Ordinal)
         {
@@ -117,8 +117,8 @@ internal static class ExtraEffectChoiceScenario
                     $"RuntimeFixtureAction -> PowerCmd.Apply<{nameof(ClassicMagicChargePower)}>({FixtureMagicCharge})",
                     $"Generated {nameof(Snooze)} -> Memory pile",
                     $"Generated {nameof(Choice)} -> hand",
-                    "TestCardSelector index 0 -> first Manifest atlas option",
-                    "TestCardSelector index 0 -> Remind the Snooze from Memory"
+                    "TestCardSelector index 0 -> Remind the Snooze from Memory",
+                    "TestCardSelector index 0 -> first Manifest atlas option"
                 }
             },
             ["before"] = new

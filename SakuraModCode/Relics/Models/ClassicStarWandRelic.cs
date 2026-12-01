@@ -36,6 +36,7 @@ public class ClassicStarWandRelic : ClassicSealedWandRelic
     protected override int BaseChargeGainAmount => 4;
     protected override int EliteBossExtraGainAmount => 3;
     protected override string GeneratedTurnSourceName => "Star Wand";
+    internal override bool GrantsTurnRetain => true;
 
     protected override bool IsAllowedInternal(IRunState runState) =>
         runState.Players.Any(static player => SakuraUltimateWandRecipe.FindExactSealedWand(player) is not null);

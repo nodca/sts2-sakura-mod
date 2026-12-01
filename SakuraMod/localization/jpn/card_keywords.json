@@ -10,7 +10,7 @@
   "SAKURAMOD-STABILIZE.title": "定着",
   "SAKURAMOD-STABILIZE.description": "[gold]手札[/gold]または[gold]捨て札[/gold]のカード1枚から[red]忘却[/red]を取り除く。",
   "SAKURAMOD-MANIFEST.title": "顕現",
-  "SAKURAMOD-MANIFEST.description": "ランダムなクリアカード3枚から1枚を選び、そのコピーを[gold]手札[/gold]に加える。そのコピーは[red]忘却[/red]を得る。",
+  "SAKURAMOD-MANIFEST.description": "ランダムなクリアカード3枚（[gold]顕現[/gold]を除く）から1枚を選び、そのコピーを[gold]手札[/gold]に加える。そのコピーは[red]忘却[/red]を得る。",
   "SAKURAMOD-SAKURA_CARD.title": "さくらカード",
   "SAKURAMOD-SAKURA_CARD.description": "クロウカードが変化したカード。プレイ時、[gold]虚無[/gold]1枚を[gold]山札[/gold]に混ぜて入れる。",
   "SAKURAMOD-INVISIBLE.title": "無形",

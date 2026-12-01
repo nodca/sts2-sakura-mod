@@ -39,7 +39,11 @@ public class Action() : TransparentExtraEffectCard(1, CardType.Skill, CardRarity
                 await CardPileCmd.Draw(choiceContext, DynamicVars["UnplayableDraw"].IntValue, Owner, false);
         }
 
-        var manifested = await SakuraManifestLoop.Manifest(this, choiceContext, DynamicVars.Cards.IntValue);
+        var manifested = await SakuraManifestLoop.Manifest(
+            this,
+            choiceContext,
+            DynamicVars.Cards.IntValue,
+            upgraded: IsUpgraded);
         foreach (var copy in manifested)
             copy.EnergyCost.AddThisTurnOrUntilPlayed(-1, true);
 
@@ -47,5 +51,6 @@ public class Action() : TransparentExtraEffectCard(1, CardType.Skill, CardRarity
             await CardPileCmd.Draw(choiceContext, DynamicVars["ExtraDraw"].IntValue, Owner, false);
     }
 
-    protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
+    // The upgrade makes the Manifested card arrive upgraded while keeping the cost at 1.
+    protected override void OnUpgrade() { }
 }

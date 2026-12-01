@@ -29,7 +29,6 @@ public class SpellTurn() : SpellCard(-2, CardType.Skill, CardRarity.Token, Targe
 {
     private static LocString Prompt => CardLoc<SpellTurn>("selectionPrompt");
 
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Retain];
     public override int MaxUpgradeLevel => 0;
     protected override bool IsPlayable => CardPile.GetCards(Owner, PileType.Hand).Any(SakuraSourceCardRules.IsEligibleClowForTurn);
 

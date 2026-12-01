@@ -26,7 +26,7 @@ public class Exchange() : TransparentExtraEffectCard(0, CardType.Skill, CardRari
 {
     private static LocString PileSelectionPrompt => CardLoc<Exchange>("selectionPrompt");
 
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [SakuraKeywords.Fire, SakuraKeywords.Manifest];
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [SakuraKeywords.Fire, SakuraKeywords.Manifest, CardKeyword.Exhaust];
     internal override IEnumerable<string> ReferencedStaticHoverTipKeys =>
         [SakuraCardHoverTips.TemporaryTipKey, SakuraMemoryPile.PileId, SakuraCardHoverTips.RemindTipKey];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(1), new DynamicVar("Remind", 1)];

@@ -1,4 +1,6 @@
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Relics;
+using MegaCrit.Sts2.Core.ValueProps;
 using SakuraMod.SakuraModCode.Cards;
 using SakuraMod.SakuraModCode.Relics;
 
@@ -145,5 +147,41 @@ public sealed class SakuraRelicParitySuite
             && allUpgradedPlan.Duplicates.SequenceEqual([upgradedSword2])
             && new ClassicGemBroochRelic().DynamicVars.Cards.IntValue == 1,
             "Expected Gem Brooch to fall back to removing an upgraded duplicate when all copies are upgraded and expose Cards=1.");
+    }
+
+    [Fact]
+    public void TeddyBearRelicGrantsUnpoweredBlock()
+    {
+        var blockVar = new ClassicTeddyBearRelic().DynamicVars.Block;
+        RegressionTestHarness.Require(
+            blockVar.IntValue == 2
+            && blockVar.Props == ValueProp.Unpowered
+            && !blockVar.Props.IsPoweredCardOrMonsterMoveBlock(),
+            "Expected Teddy Bear to grant unpowered relic Block so Dexterity and card-block modifiers do not apply.");
+    }
+
+    [Fact]
+    public void OnlyStarAndUltimateWandsGrantTurnRetain()
+    {
+        RegressionTestHarness.Require(
+            !new ClassicSealedWandRelic().GrantsTurnRetain
+            && new ClassicStarWandRelic().GrantsTurnRetain
+            && new ClassicUltimateWandRelic().GrantsTurnRetain,
+            "Expected only Star Wand and Sun-Moon-Star Wand to grant Retain to Turn cards.");
+
+        HashSet<CardKeyword> turnKeywords = [];
+        RegressionTestHarness.Require(
+            ClassicSealedWandRelic.TryGrantTurnRetain(true, true, new SpellTurn(), turnKeywords)
+            && turnKeywords.Contains(CardKeyword.Retain)
+            && !ClassicSealedWandRelic.TryGrantTurnRetain(true, true, new SpellTurn(), turnKeywords),
+            "Expected Star/Ultimate Wand keyword modifier to add Retain to an owned SpellTurn once.");
+
+        HashSet<CardKeyword> blockedKeywords = [];
+        RegressionTestHarness.Require(
+            !ClassicSealedWandRelic.TryGrantTurnRetain(false, true, new SpellTurn(), blockedKeywords)
+            && !ClassicSealedWandRelic.TryGrantTurnRetain(true, false, new SpellTurn(), blockedKeywords)
+            && !ClassicSealedWandRelic.TryGrantTurnRetain(true, true, new SpellRelease(), blockedKeywords)
+            && blockedKeywords.Count == 0,
+            "Expected Sealed Wand, non-owner cards, and non-Turn cards not to receive Turn Retain.");
     }
 }
