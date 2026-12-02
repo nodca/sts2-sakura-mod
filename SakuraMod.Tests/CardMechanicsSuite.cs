@@ -130,6 +130,14 @@ public sealed class CardMechanicsSuite
             SpellTurn.ResultPileFor(PileType.Discard) == PileType.None
             && SpellTurn.ResultPileFor(PileType.Exhaust) == PileType.Exhaust,
             "Expected a played Spell Turn to leave the combat while still respecting forced exhaust.");
+
+        var deckTurn = RegressionTestHarness.MutableForCostTest(new SpellTurn());
+        var handTurn = RegressionTestHarness.MutableForCostTest(new SpellTurn());
+        SpellTurn.ApplyGrantedHandTurnKeywords(handTurn);
+        RegressionTestHarness.Require(
+            !deckTurn.Keywords.Contains(CardKeyword.Retain)
+            && handTurn.Keywords.Contains(CardKeyword.Retain),
+            "Expected granted combat hand Turn copy to gain Retain while leaving the deck body without Retain.");
     }
 
     [Fact]
@@ -497,5 +505,15 @@ public sealed class CardMechanicsSuite
             && manifestPool.Contains(typeof(Choice))
             && manifestPool.Contains(typeof(Exchange)),
             "Expected Manifest pool to exclude Appear while retaining Action, Choice, and Exchange.");
+    }
+
+    [Fact]
+    public void SpellLeiDiNumericContractHolds()
+    {
+        var leiDi = new SpellLeiDi();
+        RegressionTestHarness.Require(
+            leiDi.DynamicVars.Damage.IntValue == 6
+            && leiDi.DynamicVars.Block.IntValue == 2,
+            "Expected SpellLeiDi to deal 6 damage and grant 2 Block.");
     }
 }

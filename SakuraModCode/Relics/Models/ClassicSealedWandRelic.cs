@@ -73,7 +73,7 @@ public class ClassicSealedWandRelic : SakuraRelicModel
     internal virtual bool GrantsTurnRetain => false;
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-        GrantsTurnRetain ? [HoverTipFactory.FromKeyword(CardKeyword.Retain)] : [];
+        [HoverTipFactory.FromKeyword(CardKeyword.Retain)];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [

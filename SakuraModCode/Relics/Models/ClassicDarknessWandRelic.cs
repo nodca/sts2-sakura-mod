@@ -34,7 +34,7 @@ public class ClassicDarknessWandRelic : SakuraRelicModel
     private const int EnemyStrength = 1;
 
     protected override string IconFileName => "darkness_wand.png";
-    public override RelicRarity Rarity => RelicRarity.Ancient;
+    public override RelicRarity Rarity => RelicRarity.Shop;
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [

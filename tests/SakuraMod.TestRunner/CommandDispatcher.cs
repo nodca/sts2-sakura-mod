@@ -32,7 +32,7 @@ public static class CommandDispatcher
         {
             "fast" => await ProcessRunner.RunInteractiveAsync(
                 "dotnet",
-                ["test", Path.Combine(repoRoot, "SakuraMod.sln"), "--nologo"],
+                ["test", Path.Combine(repoRoot, "SakuraMod.sln"), "--nologo", "-p:SkipSakuraPackageCopy=true"],
                 repoRoot),
             "package" => await PackageCommand.RunAsync(repoRoot),
             "runtime" => await RuntimeCommand.RunAsync(repoRoot),

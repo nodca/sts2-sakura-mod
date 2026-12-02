@@ -6,7 +6,7 @@
   "SAKURA_MOD_RELIC_CLASSIC_SEALED_BOOK_RELIC.description": "[gold]クロウカード[/gold]、[gold]さくらカード[/gold]、または[gold]クリアカード[/gold]をプレイするたび、[gold]魔力チャージ[/gold]を{ChargeGain}得る（パワーカードの場合は{PowerChargeGain}）。",
   "SAKURA_MOD_RELIC_CLASSIC_SEALED_BOOK_RELIC.flavor": "封印された頁の中で、クロウカードたちが待っている。",
   "SAKURA_MOD_RELIC_CLASSIC_SEALED_WAND_RELIC.title": "封印の杖",
-  "SAKURA_MOD_RELIC_CLASSIC_SEALED_WAND_RELIC.description": "ミニオン以外の敵が死亡するたび、チャージを{ChargeGain}得る（エリートおよびボス戦では+{EliteBossExtraGain}）。\nチャージが{TriggerThreshold}に達すると、次の自分のターン開始時にそれを消費し、[gold]転牌[/gold]を{Cards}枚、デッキと[gold]手札[/gold]に加える。\nデッキ内のさくらカードまたは転牌1枚につき、必要チャージが+{TriggerIncrease}増加する。\n次の[gold]転牌[/gold]まであと{RemainingCharge}チャージ。",
+  "SAKURA_MOD_RELIC_CLASSIC_SEALED_WAND_RELIC.description": "ミニオン以外の敵が死亡するたび、チャージを{ChargeGain}得る（エリートおよびボス戦では+{EliteBossExtraGain}）。\nチャージが{TriggerThreshold}に達すると、次の自分のターン開始時にそれを消費し、[gold]転牌[/gold]を{Cards}枚、デッキと[gold]手札[/gold]に加える（この戦闘中[gold]保留[/gold]を持つ）。\nデッキ内のさくらカードまたは転牌1枚につき、必要チャージが+{TriggerIncrease}増加する。\n次の[gold]転牌[/gold]まであと{RemainingCharge}チャージ。",
   "SAKURA_MOD_RELIC_CLASSIC_SEALED_WAND_RELIC.flavor": "鍵を象った杖が光を集め、クロウカードをさくらカードへと変える。",
   "SAKURA_MOD_RELIC_CLASSIC_STAR_WAND_RELIC.title": "星の杖",
   "SAKURA_MOD_RELIC_CLASSIC_STAR_WAND_RELIC.description": "封印の杖と入れ替わる。ミニオン以外の敵が死亡するたび、チャージを{ChargeGain}得る（エリートおよびボス戦では+{EliteBossExtraGain}）。\nチャージが{TriggerThreshold}に達すると、次の自分のターン開始時にそれを消費し、[gold]転牌[/gold]を{Cards}枚、デッキと[gold]手札[/gold]に加える。自分の[gold]転牌[/gold]は[gold]保留[/gold]を持つ。\nデッキ内のさくらカードまたは転牌1枚につき、必要チャージが+{TriggerIncrease}増加する。\nケルベロスとユエを同時に所持している場合、3つが合体して日月星の杖になる。\n次の[gold]転牌[/gold]まであと{RemainingCharge}チャージ。",
@@ -60,6 +60,6 @@
   "SAKURA_MOD_RELIC_CLASSIC_YUE_RELIC.description": "毎ターン、属性を持つクロウカードまたはさくらカードを{Trigger}枚プレイするたび、封印の本を所持していれば[gold]魔力チャージ[/gold]を{MagicCharge}得る。\n自分のターン開始時、[gold]手札[/gold]のランダムなカード{Cards}枚を[gold]アップグレード[/gold]する。\n星の杖とケルベロスを同時に所持している場合、3つが合体して日月星の杖になる。",
   "SAKURA_MOD_RELIC_CLASSIC_YUE_RELIC.flavor": "月の光は、審判を乗り越えた心にのみ応える。",
   "SAKURA_MOD_RELIC_CLASSIC_MOON_BELL_RELIC.title": "月の鈴",
-  "SAKURA_MOD_RELIC_CLASSIC_MOON_BELL_RELIC.description": "基本コストが{TriggerCost}以上のカードをプレイするたび、HPを{Heal}回復する。\n初めて死亡するとき、代わりに最大HPの{DeathPreventHealPercent}%を回復し、[gold]転牌[/gold]を[gold]手札[/gold]に加える。プレイされなかった転牌は以降の戦闘にも引き継がれる。",
+  "SAKURA_MOD_RELIC_CLASSIC_MOON_BELL_RELIC.description": "基本コストが{TriggerCost}以上のカードをプレイするたび、HPを{Heal}回復する。\n初めて死亡するとき、代わりに最大HPの{DeathPreventHealPercent}%を回復し、[gold]転牌[/gold]を1枚、デッキと[gold]手札[/gold]に加える（この戦闘中[gold]保留[/gold]を持つ）。",
   "SAKURA_MOD_RELIC_CLASSIC_MOON_BELL_RELIC.flavor": "月峰神社の鈴。何かを失う瀬戸際にだけ、澄んだ音を鳴らす。"
 }

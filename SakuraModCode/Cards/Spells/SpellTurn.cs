@@ -55,8 +55,12 @@ public class SpellTurn() : SpellCard(-2, CardType.Skill, CardRarity.Token, Targe
         // hand copy and this body are one Turn that survives until it is used.
         var handCard = combatState.CreateCard<SpellTurn>(owner);
         handCard.DeckVersion = deckCard;
+        ApplyGrantedHandTurnKeywords(handCard);
         await CardPileCmd.AddGeneratedCardToCombat(handCard, PileType.Hand, owner, CardPilePosition.Random);
     }
+
+    internal static void ApplyGrantedHandTurnKeywords(CardModel handCard) =>
+        handCard.AddKeyword(CardKeyword.Retain);
 
     internal static PileType ResultPileFor(PileType basePile) =>
         basePile == PileType.Discard ? PileType.None : basePile;

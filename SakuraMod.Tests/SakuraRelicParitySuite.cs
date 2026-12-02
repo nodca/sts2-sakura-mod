@@ -184,4 +184,16 @@ public sealed class SakuraRelicParitySuite
             && blockedKeywords.Count == 0,
             "Expected Sealed Wand, non-owner cards, and non-Turn cards not to receive Turn Retain.");
     }
+
+    [Fact]
+    public void DarknessWandRelicIsObtainableInShops()
+    {
+        var wand = new ClassicDarknessWandRelic();
+        RegressionTestHarness.Require(
+            wand.Rarity == RelicRarity.Shop
+            && wand.IsAllowedInShops
+            && SakuraRelicCatalog.AllRelicTypes().Contains(typeof(ClassicDarknessWandRelic))
+            && !SakuraRelicCatalog.RewardableRelicTypes.Contains(typeof(ClassicDarknessWandRelic)),
+            "Expected Darkness Wand to be a Shop relic outside the ordinary reward pool.");
+    }
 }

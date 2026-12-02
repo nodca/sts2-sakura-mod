@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
@@ -38,6 +39,9 @@ public class ClassicMoonBellRelic : SakuraRelicModel
     protected override string IconFileName => Used[this] ? "moon_bell_invalid.png" : "moon_bell.png";
     protected override string IconOutlineFileName => "moon_bell_outline.png";
     public override RelicRarity Rarity => RelicRarity.Rare;
+
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
+        [HoverTipFactory.FromKeyword(CardKeyword.Retain)];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [

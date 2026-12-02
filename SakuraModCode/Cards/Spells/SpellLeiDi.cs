@@ -28,7 +28,7 @@ namespace SakuraMod.SakuraModCode.Cards;
 public class SpellLeiDi() : ElementSpellCard(0, CardType.Attack, TargetType.None, SakuraElementSet.Earth)
 {
     public override bool GainsBlock => true;
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new SakuraSourceDamageVar(6, ValueProp.Move), new SakuraSourceBlockVar(3, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new SakuraSourceDamageVar(6, ValueProp.Move), new SakuraSourceBlockVar(2, ValueProp.Move)];
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play)
     {
