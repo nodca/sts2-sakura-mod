@@ -48,12 +48,12 @@ public class ClowFreeze() : ClowExtraEffectCard(2, CardType.Attack, CardRarity.U
             FreezeWeight.Medium,
             async cues =>
             {
-                await GainBlock(play, ReleasedBlock());
+                await GainBlock(play, DynamicVars["Block"].IntValue);
                 foreach (var target in PlayTargets(play))
                 {
                     cues.Shatter(target);
-                    await DealDamage(choiceContext, play, target, ReleasedDamage());
-                    await ApplyPower<SakuraFrostbitePower>(choiceContext, target, ReleasedValue("SakuraFrostbitePower"));
+                    await DealDamage(choiceContext, play, target, DynamicVars["Damage"].IntValue);
+                    await ApplyPower<SakuraFrostbitePower>(choiceContext, target, DynamicVars["SakuraFrostbitePower"].IntValue);
                 }
             });
     }
@@ -71,12 +71,12 @@ public class ClowFreeze() : ClowExtraEffectCard(2, CardType.Attack, CardRarity.U
             FreezeWeight.Heavy,
             async cues =>
             {
-                await GainBlock(play, ReleasedBlock());
+                await GainBlock(play, DynamicVars["Block"].IntValue);
                 foreach (var target in PlayTargets(play))
                 {
                     cues.Shatter(target);
-                    await DealDamage(choiceContext, play, target, ReleasedDamage());
-                    var frostbite = ReleasedValue("SakuraFrostbitePower");
+                    await DealDamage(choiceContext, play, target, DynamicVars["Damage"].IntValue);
+                    var frostbite = DynamicVars["SakuraFrostbitePower"].IntValue;
                     var existingFrostbite = target.GetPower<SakuraFrostbitePower>()?.Amount ?? 0;
                     await ApplyPower<SakuraFrostbitePower>(
                         choiceContext,
@@ -117,15 +117,15 @@ public class SakuraFreeze() : SakuraFormCard(2, CardType.Attack, TargetType.AnyE
             FreezeWeight.Heavy,
             async cues =>
             {
-                await GainBlock(play, ReleasedBlock());
+                await GainBlock(play, DynamicVars["Block"].IntValue);
                 foreach (var target in PlayTargets(play))
                 {
                     cues.Shatter(target);
-                    await DealDamage(choiceContext, play, target, ReleasedDamage());
+                    await DealDamage(choiceContext, play, target, DynamicVars["Damage"].IntValue);
                     var isEliteOrBossTarget = SakuraEnemyRules.IsEliteOrBossTarget(target);
                     var frostbite = SakuraFreezeRules.FrostbiteAmount(
-                        ReleasedValue("SakuraFrostbitePower"),
-                        ReleasedValue("ExtraFrostbite"),
+                        DynamicVars["SakuraFrostbitePower"].IntValue,
+                        DynamicVars["ExtraFrostbite"].IntValue,
                         isEliteOrBossTarget);
                     await ApplyPower<SakuraFrostbitePower>(choiceContext, target, frostbite);
                 }

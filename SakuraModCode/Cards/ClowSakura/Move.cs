@@ -33,10 +33,10 @@ public class ClowMove() : ClowExtraEffectCard(1, CardType.Skill, CardRarity.Unco
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Magic", 2)];
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play) =>
-        await AddGeneratedSpells<SpellEmptySpell>(choiceContext, ReleasedMagic());
+        await AddGeneratedSpells<SpellEmptySpell>(choiceContext, DynamicVars["Magic"].IntValue);
 
     protected override async Task PlayActivatedCard(PlayerChoiceContext choiceContext, CardPlay play) =>
-        await AddGeneratedSpells<SpellEmptySpell>(choiceContext, ReleasedMagic() + ExtraEmptySpells);
+        await AddGeneratedSpells<SpellEmptySpell>(choiceContext, DynamicVars["Magic"].IntValue + ExtraEmptySpells);
 
     protected override void OnUpgrade() => DynamicVars["Magic"].UpgradeValueBy(1);
 }
@@ -47,6 +47,6 @@ public class SakuraMove() : SakuraFormCard(0, CardType.Power, TargetType.None)
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Magic", 2)];
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play) =>
-        await ApplyPower<ClassicMovePower>(choiceContext, Owner.Creature, ReleasedMagic());
+        await ApplyPower<ClassicMovePower>(choiceContext, Owner.Creature, DynamicVars["Magic"].IntValue);
 }
 

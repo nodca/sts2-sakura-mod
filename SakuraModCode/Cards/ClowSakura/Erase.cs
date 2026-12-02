@@ -56,7 +56,7 @@ public class ClowErase() : ClowExtraEffectCard(1, CardType.Attack, CardRarity.Co
             return;
         }
 
-        await DealDamage(choiceContext, play, target, ReleasedDamage(), hitVfxNode: SakuraNativeHitFx.EraseSmoke);
+        await DealDamage(choiceContext, play, target, DynamicVars["Damage"].IntValue, hitVfxNode: SakuraNativeHitFx.EraseSmoke);
     }
 }
 
@@ -80,12 +80,12 @@ public class SakuraErase() : SakuraFormCard(1, CardType.Skill, TargetType.AnyEne
     {
         if (SakuraEnemyRules.IsEliteOrBossTarget(target))
         {
-            await CreatureCmd.LoseMaxHp(choiceContext, target, ReleasedValue("MaxHpLoss"), isFromCard: true);
+            await CreatureCmd.LoseMaxHp(choiceContext, target, DynamicVars["MaxHpLoss"].IntValue, isFromCard: true);
             return;
         }
 
         if (target.GetPower<SakuraErasePower>() is null)
-            await ApplyPower<SakuraErasePower>(choiceContext, target, ReleasedValue("Percent"));
+            await ApplyPower<SakuraErasePower>(choiceContext, target, DynamicVars["Percent"].IntValue);
     }
 }
 

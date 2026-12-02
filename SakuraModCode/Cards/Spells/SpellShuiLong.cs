@@ -33,8 +33,8 @@ public class SpellShuiLong() : ElementSpellCard(0, CardType.Attack, TargetType.N
         await SpellTalismanVfx.PlayOrResolveAsync(this, async cues =>
         {
             await cues.Release();
-            await DealDamageToEnemies(choiceContext, play, CombatState!.HittableEnemies, ReleasedDamage(), hitVfxNode: SakuraNativeHitFx.WaterSplash);
+            await DealDamageToEnemies(choiceContext, play, CombatState!.HittableEnemies, DynamicVars["Damage"].IntValue, hitVfxNode: SakuraNativeHitFx.WaterSplash);
             foreach (var enemy in CombatState!.HittableEnemies.ToList())
-                await ApplyPower<SakuraFrostbitePower>(choiceContext, enemy, ReleasedValue("SakuraFrostbitePower"));
+                await ApplyPower<SakuraFrostbitePower>(choiceContext, enemy, DynamicVars["SakuraFrostbitePower"].IntValue);
         });
 }

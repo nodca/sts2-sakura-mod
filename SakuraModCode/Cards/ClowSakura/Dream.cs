@@ -35,10 +35,10 @@ public class ClowDream() : ClowExtraEffectCard(1, CardType.Skill, CardRarity.Com
     protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(Cards), new DynamicVar("ExtraCards", ExtraCards)];
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play) =>
-        await AddDreamCards(ReleasedValue("Cards"));
+        await AddDreamCards(DynamicVars["Cards"].IntValue);
 
     protected override async Task PlayActivatedCard(PlayerChoiceContext choiceContext, CardPlay play) =>
-        await AddDreamCards(ReleasedValue("Cards") + DynamicVars["ExtraCards"].IntValue);
+        await AddDreamCards(DynamicVars["Cards"].IntValue + DynamicVars["ExtraCards"].IntValue);
 
     protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 

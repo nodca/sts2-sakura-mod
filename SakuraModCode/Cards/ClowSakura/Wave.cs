@@ -31,7 +31,7 @@ public class ClowWave() : ClowCard(1, CardType.Power, CardRarity.Uncommon, Targe
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Magic", 2)];
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play) =>
-        await ApplyPower<ClassicWavePower>(choiceContext, Owner.Creature, ReleasedMagic());
+        await ApplyPower<ClassicWavePower>(choiceContext, Owner.Creature, DynamicVars["Magic"].IntValue);
 
     protected override void OnUpgrade() => DynamicVars["Magic"].UpgradeValueBy(1);
 }

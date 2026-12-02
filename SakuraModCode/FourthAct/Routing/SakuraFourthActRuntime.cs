@@ -13,8 +13,6 @@ using MegaCrit.Sts2.Core.Nodes.Screens;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Saves.Runs;
 using MegaCrit.Sts2.Core.Rooms;
-using SakuraMod.SakuraModCode.FourthAct.Dark.Encounters;
-using SakuraMod.SakuraModCode.FourthAct.Fire.Encounters;
 
 namespace SakuraMod.SakuraModCode.FourthAct.Routing;
 
@@ -172,7 +170,7 @@ internal static class SakuraFourthActTerminalTransition
         MapCoord? currentMapCoord,
         MapCoord bossMapCoord) =>
         act is SakuraFourthAct
-        && encounter is DarkEncounter or LightEncounter
+        && FourthActRouteCatalog.IsEndpointEncounter(encounter)
         && !shouldGiveRewards
         && roomType == RoomType.Boss
         && currentActIndex == actCount - 1
@@ -278,11 +276,8 @@ internal static class SakuraFourthActRestoredTerminalTransitionPatch
         AbstractRoom? preFinishedRoom,
         ref Task __result)
     {
-        if (preFinishedRoom is not CombatRoom
-            {
-                IsPreFinished: true,
-                Encounter: DarkEncounter or LightEncounter
-            })
+        if (preFinishedRoom is not CombatRoom { IsPreFinished: true } room
+            || !FourthActRouteCatalog.IsEndpointEncounter(room.Encounter))
         {
             return;
         }

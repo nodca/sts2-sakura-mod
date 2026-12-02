@@ -1,3 +1,5 @@
+using MegaCrit.Sts2.Core.Nodes.Vfx.Utilities;
+using SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Ascension;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -9,10 +11,24 @@ using MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine;
 using SakuraMod.SakuraModCode.FourthAct.Visuals;
 using SakuraMod.SakuraModCode.FourthAct.Wind.Visuals;
 
+using Cue = SakuraMod.SakuraModCode.FourthAct.Visuals.FourthActAudioCue;
+using Fx = SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation.FourthActFxId;
+
 namespace SakuraMod.SakuraModCode.FourthAct.Wind.Models;
 
 public sealed class FlyMonster : WindMonsterTemplate
 {
+    private static readonly FourthActMove HighAttackMove = new("HIGH_ATTACK", new(FourthActElement.Wind,
+        Cue.WindAttack, Cue.SlashHit, Fx.WindGather, ImpactCycle: [Fx.WindBladeA, Fx.WindBladeB]));
+    private static readonly FourthActMove DiveMove = new("DIVE", new(FourthActElement.Wind, Cue.HeavyWindAttack,
+        Cue.HeavyHit, Fx.DiveSpiral, Fx.DiveImpact, ImpactAnchor: FourthActFxAnchor.Feet, Shake: ShakeStrength.Medium));
+    private static readonly FourthActMove TakeoffMove = new("TAKEOFF", new(FourthActElement.Wind, Cue.WindTakeoff,
+        CastFx: Fx.UpdraftLift, Charge: false, CastAnchor: FourthActFxAnchor.Feet));
+
+    internal override FourthActElement Element => FourthActElement.Wind;
+    internal override FourthActFxId? Ambient => FourthActFxId.SoarCurrents;
+    internal override IReadOnlyList<FourthActMove> Moves => [HighAttackMove, DiveMove, TakeoffMove];
+
     public const int BaseHp = 300;
     public const int ToughHp = 320;
     public const int BaseHighAttackDamage = 8;
@@ -32,9 +48,8 @@ public sealed class FlyMonster : WindMonsterTemplate
         new BuffIntent()
     ];
 
-    public override int MinInitialHp =>
-        AscensionHelper.GetValueIfAscension(AscensionLevel.ToughEnemies, ToughHp, BaseHp);
-    public override int MaxInitialHp => MinInitialHp;
+    protected override int BaseInitialHp => BaseHp;
+    protected override int ToughInitialHp => ToughHp;
 
     // The soaring currents show only while it is airborne.
     internal override float AmbientLevel => Creature.GetPower<SoarPower>() is null ? 0f : 1f;
@@ -53,11 +68,11 @@ public sealed class FlyMonster : WindMonsterTemplate
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
         var highAttack = new MoveState(
-            "HIGH_ATTACK",
+            HighAttackMove.Id,
             HighAttack,
             new MultiAttackIntent(HighAttackDamage, HighAttackHits));
-        var dive = new MoveState("DIVE", Dive, new SingleAttackIntent(() => DiveDamage));
-        var takeoff = new MoveState("TAKEOFF", Takeoff, new BuffIntent());
+        var dive = new MoveState(DiveMove.Id, Dive, new SingleAttackIntent(() => DiveDamage));
+        var takeoff = new MoveState(TakeoffMove.Id, Takeoff, new BuffIntent());
         highAttack.FollowUpState = dive;
         dive.FollowUpState = takeoff;
         takeoff.FollowUpState = highAttack;

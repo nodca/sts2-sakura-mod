@@ -55,6 +55,7 @@ using SakuraMod.SakuraModCode.FourthAct.Earth.CardState;
 using SakuraMod.SakuraModCode.FourthAct.Water.CardState;
 using SakuraMod.SakuraModCode.FourthAct.Water;
 using SakuraMod.SakuraModCode.FourthAct.Water.Encounters;
+using SakuraMod.SakuraModCode.FourthAct;
 using SakuraMod.SakuraModCode.FourthAct.Routing;
 using SakuraMod.SakuraModCode.FourthAct.Visuals;
 using SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation;
@@ -599,7 +600,7 @@ internal static class RuntimeSmokeScenario
         return scenes;
 
         void Inspect<TEncounter>(string name, string[] expectedSlots)
-            where TEncounter : WindEncounterTemplate
+            where TEncounter : FourthActEncounterTemplate
         {
             var encounter = ModelDb.Encounter<TEncounter>();
             assertions.True($"wind_{name}_has_scene", encounter.HasScene);
@@ -903,7 +904,7 @@ internal static class RuntimeSmokeScenario
                              ("afflictions", "SAKURA_MOD_AFFLICTION_SLEEPING_AFFLICTION.title")
                 };
                 foreach (var (table, key) in localizationKeys.Concat(
-                             WindEnemyCatalog.MonsterTypes.Select(static type =>
+                             FourthActRouteCatalog.MonsterTypes.Select(static type =>
                                  ("monsters", $"{ModelDb.GetId(type).Entry}.name"))))
                 {
                     var exists = LocString.Exists(table, key);

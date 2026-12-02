@@ -35,13 +35,13 @@ public class ClowJump() : ClowExtraEffectCard(1, CardType.Skill, CardRarity.Unco
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play)
     {
         await SakuraActions.CleanseDebuffs(Owner, 1);
-        await GainBlock(play, ReleasedBlock());
+        await GainBlock(play, DynamicVars["Block"].IntValue);
     }
 
     protected override async Task PlayActivatedCard(PlayerChoiceContext choiceContext, CardPlay play)
     {
         await SakuraActions.CleanseDebuffs(Owner);
-        await GainBlock(play, ReleasedBlock());
+        await GainBlock(play, DynamicVars["Block"].IntValue);
     }
 
     protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(4);
@@ -56,6 +56,6 @@ public class SakuraJump() : SakuraFormCard(1, CardType.Power, TargetType.None)
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play)
     {
         await SakuraActions.CleanseDebuffs(Owner);
-        await ApplyPower<ClassicJumpPower>(choiceContext, Owner.Creature, ReleasedMagic());
+        await ApplyPower<ClassicJumpPower>(choiceContext, Owner.Creature, DynamicVars["Magic"].IntValue);
     }
 }

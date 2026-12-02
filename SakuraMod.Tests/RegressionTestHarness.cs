@@ -63,6 +63,9 @@ internal static class RegressionTestHarness
             var entry = RegisteredModelEntry(type);
             Require(cards.ContainsKey($"{entry}.title"), $"Expected {relativePath} to localize {entry}.title.");
             Require(cards.ContainsKey($"{entry}.description"), $"Expected {relativePath} to localize {entry}.description.");
+            Require(
+                !typeof(ISakuraExtraEffectCard).IsAssignableFrom(type) || cards.ContainsKey($"{entry}.extraDescription"),
+                $"Expected {relativePath} to localize the Extra Effect line as {entry}.extraDescription.");
 
             if (!entry.StartsWith("SAKURA_MOD_CARD_", StringComparison.Ordinal))
                 continue;

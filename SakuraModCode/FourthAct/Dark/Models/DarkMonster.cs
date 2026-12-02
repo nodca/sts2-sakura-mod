@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.Nodes.Vfx.Utilities;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Ascension;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -15,10 +16,30 @@ using SakuraMod.SakuraModCode.Cards;
 using SakuraMod.SakuraModCode.FourthAct.Dark.Powers;
 using SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation;
 
+using Cue = SakuraMod.SakuraModCode.FourthAct.Visuals.FourthActAudioCue;
+using Fx = SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation.FourthActFxId;
+
 namespace SakuraMod.SakuraModCode.FourthAct.Dark.Models;
 
 public sealed class DarkMonster : FourthActMonsterTemplate
 {
+    private static readonly FourthActMove ConfinementMove = new("CONFINEMENT", new(FourthActElement.Dark, Cue.DarkBind,
+        Cue.BluntHit, Fx.ChainRing, Fx.ShadowChains, Pose: true));
+    private static readonly FourthActMove NonConfinementMove = new("NON_CONFINEMENT", new(FourthActElement.Dark,
+        Cue.DarkAttack, Cue.SlashHit, Fx.NightBladeGather, Fx.NightCrescent, Pose: true));
+    private static readonly FourthActMove UltimateMove = new("ULTIMATE", new(FourthActElement.Dark, Cue.DarkEclipse,
+        Cue.HeavyHit, Fx.EclipseOrb, Fx.EclipseCollapse, Pose: true, CastAnchor: FourthActFxAnchor.Head,
+        Shake: ShakeStrength.Strong));
+    private static readonly FourthActMove DarkTransitionMove = new("DARK_TRANSITION", new(FourthActElement.Dark,
+        Cue.DarkTransition, ImpactFx: Fx.VeilReform, Pose: true));
+
+    internal override FourthActElement Element => FourthActElement.Dark;
+    internal override FourthActFxId? Ambient => FourthActFxId.DarkVeil;
+    internal override IReadOnlyList<FourthActFxId> PowerFx => [FourthActFxId.MicroLightMote, FourthActFxId.VeilPierce,
+        FourthActFxId.DarkCorona];
+    internal override IReadOnlyList<FourthActMove> Moves => [ConfinementMove, NonConfinementMove, UltimateMove,
+        DarkTransitionMove];
+
     private MoveState? _confinement;
     private MoveState? _nonConfinement;
     private MoveState? _ultimate;
@@ -27,19 +48,18 @@ public sealed class DarkMonster : FourthActMonsterTemplate
     public bool TransitionTriggered { get; private set; }
     public int Darkness => Creature.GetPower<DarknessPower>()?.Amount ?? 1;
 
-    public override int MinInitialHp => AscensionHelper.GetValueIfAscension(AscensionLevel.ToughEnemies, DarkEnemyRules.ToughHp, DarkEnemyRules.BaseHp);
-    public override int MaxInitialHp => MinInitialHp;
+    protected override int BaseInitialHp => DarkEnemyRules.BaseHp;
+    protected override int ToughInitialHp => DarkEnemyRules.ToughHp;
     public override string? CustomVisualsPath => DarkEnemyAssets.Standee;
     public override string? HurtSfx => "event:/sfx/enemy/enemy_attacks/magi_knight/magi_knight_hurt";
     // The veil thickens and the rim brightens with each layer of Darkness.
     internal override float AmbientLevel => 0.3f + 0.7f * (DarkEnemyRules.ClampDarkness(Darkness) - 1) / (DarkEnemyRules.DarknessMaximum - 1f);
     internal override float StandeeStateGlow => DarkEnemyRules.ClampDarkness(Darkness) / (float)DarkEnemyRules.DarknessMaximum;
-    public bool IsDeadly => AscensionHelper.GetValueIfAscension(AscensionLevel.DeadlyEnemies, 1, 0) == 1;
 
     protected override IEnumerable<string> MonsterAssetPaths => DeclaredIntents().SelectMany(static intent => intent.AssetPaths)
         .Prepend(DarkEnemyAssets.Action).Prepend(DarkEnemyAssets.Standee).Distinct();
 
-    protected override NCreatureVisuals? CreateStandee() => SakuraStandeeVisuals.CreateFourthActEnemy(DarkEnemyAssets.Standee, "The Dark");
+    protected override string StandeeLabel => "The Dark";
 
     public override async Task AfterAddedToRoom()
     {
@@ -61,13 +81,13 @@ public sealed class DarkMonster : FourthActMonsterTemplate
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
         var branch = new ConditionalBranchState("DARK_BRANCH");
-        _confinement = new MoveState("CONFINEMENT", DoConfinement,
+        _confinement = new MoveState(ConfinementMove.Id, DoConfinement,
             new SingleAttackIntent(() => DarkEnemyRules.AttackDamage(DarkRegularAction.Confinement, Darkness, IsDeadly)),
             new CardDebuffIntent());
-        _nonConfinement = new MoveState("NON_CONFINEMENT", DoNonConfinement,
+        _nonConfinement = new MoveState(NonConfinementMove.Id, DoNonConfinement,
             new SingleAttackIntent(() => DarkEnemyRules.AttackDamage(DarkRegularAction.NonConfinement, Darkness, IsDeadly)),
             new DefendIntent());
-        _ultimate = new MoveState("ULTIMATE", DoUltimate,
+        _ultimate = new MoveState(UltimateMove.Id, DoUltimate,
             new SingleAttackIntent(() => DarkEnemyRules.UltimateDamage(IsDeadly)),
             new StatusIntent(1));
         _confinement.FollowUpState = branch;
@@ -130,7 +150,7 @@ public sealed class DarkMonster : FourthActMonsterTemplate
     {
         if (Creature.IsDead)
             return;
-        await PerformAsync(FourthActMovePresentationCatalog.DarkTransition,
+        await PerformAsync(DarkTransitionMove.Id,
             () => SetDarkness(new ThrowingPlayerChoiceContext(), DarkEnemyRules.DarknessReset), [Creature]);
     }
 

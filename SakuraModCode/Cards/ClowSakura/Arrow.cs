@@ -121,11 +121,11 @@ public class ClowArrow() : ClowExtraEffectCard(0, CardType.Attack, CardRarity.Co
 
         if (fixedTarget is not null)
         {
-            await DealDamage(choiceContext, play, fixedTarget, ReleasedDamage(), hitCount: count, onHit: volley.Loose);
+            await DealDamage(choiceContext, play, fixedTarget, DynamicVars["Damage"].IntValue, hitCount: count, onHit: volley.Loose);
             return;
         }
 
-        await DealDamageToRandomEnemies(choiceContext, play, ReleasedDamage(), count, onHit: volley.Loose);
+        await DealDamageToRandomEnemies(choiceContext, play, DynamicVars["Damage"].IntValue, count, onHit: volley.Loose);
     }
 
     private List<CardModel> HandWithoutSelf() =>
@@ -170,7 +170,7 @@ public class SakuraArrow() : SakuraFormCard(1, CardType.Attack, TargetType.None)
             async cues =>
             {
                 var volley = new ArrowVolley(cues);
-                await DealDamageToRandomEnemies(choiceContext, play, ReleasedDamage(), count, onHit: volley.Loose);
+                await DealDamageToRandomEnemies(choiceContext, play, DynamicVars["Damage"].IntValue, count, onHit: volley.Loose);
             });
     }
 

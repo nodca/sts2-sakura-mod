@@ -236,9 +236,11 @@ public sealed class TemporaryModifier : SakuraCardStateCapability
         ReturnsToMemory = state?[ReturnsToMemoryKey]?.GetValue<bool>() ?? true;
     }
 
+    // Cards drawn by SakuraDescriptionRegion show Forgotten as a header projected from state;
+    // every other card (e.g. a vanilla Status made Forgotten) carries it as a description line.
     protected override void ModifyDescriptionPost(Creature? target, ref string description)
     {
-        if (!description.Contains("[red]Forgotten[/red]") && !description.Contains("[red]遗忘[/red]"))
+        if (Owner is { } card && !SakuraDescriptionRegion.AppliesTo(card))
             description += SakuraStateText.TemporaryLine();
     }
 
@@ -438,129 +440,34 @@ public abstract class SakuraCardStateCapability : CardCapability, ICardDescripti
     protected virtual IEnumerable<string> HoverTipKeys(CardModel card) => [];
 }
 
+// Runtime-generated card text. Every word comes from the localization tables.
 internal static class SakuraStateText
 {
     public static string TemporaryLine() =>
-        $"\n{TemporaryLabel()}{SentenceEnding()}";
+        $"\n{new LocString("cards", "SAKURAMOD-GENERIC.forgottenLine").GetFormattedText()}";
 
     public static string TemporaryLabel() =>
-        IsSimplifiedChinese() ? "[red]遗忘[/red]" : "[red]Forgotten[/red]";
-
-    public static string ClearCardLabel() =>
-        IsSimplifiedChinese() ? "透明牌" : "Clear Card";
-
-    public static string SynchronizedLine(IReadOnlyList<string> pairedNames)
-    {
-        var names = IsSimplifiedChinese()
-            ? string.Join("、", pairedNames)
-            : string.Join(", ", pairedNames);
-        return IsSimplifiedChinese()
-            ? $"[gold]同步：[/gold]{names}。"
-            : $"[gold]Synced:[/gold] {names}.";
-    }
+        $"[red]{new LocString("static_hover_tips", $"{SakuraCardHoverTips.TemporaryTipKey}.title").GetFormattedText()}[/red]";
 
     public static string? SynchronizedLine(CardModel card)
     {
         var pairedNames = card.SynchronizedAutoPlayPairedCards()
             .Select(CardNameWithUpgrade)
             .ToList();
+        if (pairedNames.Count == 0)
+            return null;
 
-        return pairedNames.Count > 0
-            ? SynchronizedLine(pairedNames)
-            : null;
+        var separator = new LocString("cards", "SAKURAMOD-SYNCHRONIZED.cardSeparator").GetFormattedText();
+        var line = new LocString("cards", "SAKURAMOD-SYNCHRONIZED.line");
+        line.Add("Cards", string.Join(separator, pairedNames));
+        return line.GetFormattedText();
     }
 
-    public static string CardNameWithUpgrade(CardModel card)
+    private static string CardNameWithUpgrade(CardModel card)
     {
-        var title = LocalizedCardTitle(card);
+        var title = card.TitleLocString.GetFormattedText();
         return card.IsUpgraded ? $"{title}+" : title;
     }
-
-    public static IReadOnlyList<string> KnownStatusLabels { get; } =
-    [
-        "[red]遗忘[/red]",
-        "[red]Forgotten[/red]",
-        "透明牌",
-        "Clear Card"
-    ];
-
-    public static IReadOnlyList<string> KnownNonClearHeaderKeywordLabels { get; } =
-    [
-        "保留",
-        "消耗",
-        "固有",
-        "无形",
-        "Retain",
-        "Exhaust",
-        "Innate",
-        "Invisible"
-    ];
-
-    private static string SentenceEnding() =>
-        IsSimplifiedChinese() ? "。" : ".";
-
-    private static string LocalizedCardTitle(CardModel card)
-    {
-        if (LocManager.Instance is not null)
-            return card.TitleLocString.GetFormattedText();
-
-        var type = card.GetType();
-        return IsSimplifiedChinese()
-            ? ChineseCardTitle(type)
-            : EnglishCardTitle(type);
-    }
-
-    private static string ChineseCardTitle(Type type) =>
-        type.Name switch
-        {
-            nameof(Gale) => "疾风",
-            nameof(Reflect) => "反射",
-            nameof(Flight) => "飞翔",
-            nameof(Action) => "行动",
-            nameof(Appear) => "显现",
-            nameof(Aqua) => "水源",
-            nameof(Blade) => "双剑",
-            nameof(Hail) => "冰雹",
-            nameof(Lucid) => "透过",
-            nameof(Shade) => "影像",
-            nameof(Siege) => "包围",
-            nameof(Swing) => "摇动",
-            nameof(Break) => "破坏",
-            nameof(Choice) => "选择",
-            nameof(Promise) => "约定",
-            nameof(Struggle) => "争斗",
-            nameof(Blaze) => "火焰",
-            nameof(Dreaming) => "梦见",
-            nameof(Gravitation) => "引力",
-            nameof(Mirage) => "幻影",
-            nameof(Record) => "记录",
-            nameof(Exchange) => "交换",
-            nameof(Kindness) => "慈爱",
-            nameof(Labyrinth) => "迷宫",
-            nameof(Repair) => "修复",
-            nameof(Reversal) => "逆转",
-            nameof(Rewind) => "逆戻",
-            nameof(Snooze) => "打盹",
-            nameof(Spiral) => "螺旋",
-            nameof(Transfer) => "转移",
-            nameof(Blank) => "白纸",
-            nameof(Mirror) => "镜像",
-            nameof(Remind) => "想起",
-            nameof(Synchronize) => "呼应",
-            nameof(Time) => "时间",
-            nameof(TrueOrFalse) => "虚实",
-            _ => type.Name
-        };
-
-    private static string EnglishCardTitle(Type type) =>
-        type.Name switch
-        {
-            nameof(TrueOrFalse) => "True or False",
-            _ => type.Name
-        };
-
-    private static bool IsSimplifiedChinese() =>
-        LocManager.Instance?.Language == "zhs";
 }
 
 public static class SakuraCardStates

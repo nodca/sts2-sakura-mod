@@ -1,3 +1,4 @@
+using SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Ascension;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -17,25 +18,37 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using SakuraMod.SakuraModCode.Character;
 
+using Cue = SakuraMod.SakuraModCode.FourthAct.Visuals.FourthActAudioCue;
+using Fx = SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation.FourthActFxId;
+
 namespace SakuraMod.SakuraModCode.FourthAct.Water.Models;
 
 public sealed class FreezeMonster : FourthActMonsterTemplate
 {
+    private static readonly FourthActMove HeavyStrikeMove = new("HEAVY_STRIKE", new(FourthActElement.Ice,
+        Cue.FrostCast, Cue.HeavyHit, Fx.IceGather, ImpactCycle: [Fx.IceSpikeA, Fx.IceSpikeB]));
+    private static readonly FourthActMove ColdBlowMove = new("COLD_BLOW", new(FourthActElement.Ice, Cue.FrostCast,
+        Cue.BluntHit, Fx.FrostGather, Fx.FrostBlast));
+    private static readonly FourthActMove IceFormationMove = new("ICE_FORMATION", new(FourthActElement.Ice,
+        Cue.IceForm, ImpactFx: Fx.IceWall, ImpactAnchor: FourthActFxAnchor.Feet));
+
+    internal override FourthActElement Element => FourthActElement.Ice;
+    internal override FourthActFxId? Ambient => FourthActFxId.FrostMist;
+    internal override IReadOnlyList<FourthActMove> Moves => [HeavyStrikeMove, ColdBlowMove, IceFormationMove];
+
     private bool _isHeavyStriking;
 
     public const int BaseHp = 350, ToughHp = 370, HeavyDamage = 7, DeadlyHeavyDamage = 8, HeavyHits = 4;
     public const int ColdDamage = 14, DeadlyColdDamage = 16, ColdBlock = 8, IceBlock = 18, DeadlyIceBlock = 20;
-    public override int MinInitialHp => AscensionHelper.GetValueIfAscension(AscensionLevel.ToughEnemies, ToughHp, BaseHp);
-    public override int MaxInitialHp => MinInitialHp;
+    protected override int BaseInitialHp => BaseHp;
+    protected override int ToughInitialHp => ToughHp;
     public override string? CustomVisualsPath => WaterEnemyAssets.Freeze;
-    protected override IEnumerable<string> MonsterAssetPaths => [CustomVisualsPath!];
-    protected override NCreatureVisuals? CreateStandee() =>
-        SakuraStandeeVisuals.CreateFourthActEnemy(CustomVisualsPath!, "The Freeze");
+    protected override string StandeeLabel => "The Freeze";
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
-        var heavy = new MoveState("HEAVY_STRIKE", Heavy, new MultiAttackIntent(CurrentHeavyDamage, HeavyHits), new DebuffIntent());
-        var cold = new MoveState("COLD_BLOW", Cold, new SingleAttackIntent(() => CurrentColdDamage), new DefendIntent());
-        var ice = new MoveState("ICE_FORMATION", Ice, new DefendIntent(), new DebuffIntent());
+        var heavy = new MoveState(HeavyStrikeMove.Id, Heavy, new MultiAttackIntent(CurrentHeavyDamage, HeavyHits), new DebuffIntent());
+        var cold = new MoveState(ColdBlowMove.Id, Cold, new SingleAttackIntent(() => CurrentColdDamage), new DefendIntent());
+        var ice = new MoveState(IceFormationMove.Id, Ice, new DefendIntent(), new DebuffIntent());
         heavy.FollowUpState = cold; cold.FollowUpState = ice; ice.FollowUpState = heavy;
         return new MonsterMoveStateMachine([heavy, cold, ice], heavy);
     }

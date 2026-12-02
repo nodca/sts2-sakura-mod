@@ -31,10 +31,8 @@ internal sealed class SakuraSourceCardTextCapability :
 
     public IEnumerable<CardDescriptionFragment> GetDescriptionFragments(CardDescriptionContext context)
     {
-        if (context.Card is ClowExtraEffectCard card && SakuraSourceCardText.ShouldShowMagicChargeExtraDescription(card))
-            yield return new CardDescriptionFragment(SakuraSourceCardText.MagicChargeExtraDescription(card));
-
-        // Fragments sort by ascending Order; the Extra line uses the default 0, so the preview sits above it.
+        // Fragments sort by ascending Order across capabilities; the Extra line
+        // (SakuraExtraEffectTextCapability) uses the default 0, so the preview sits above it.
         if (SakuraSourceCardText.BubblesBuffDescription(context.Card, context.Target) is { } buffs)
             yield return new CardDescriptionFragment(buffs, CardDescriptionFragmentPlacement.AfterBase, -100);
     }
@@ -275,12 +273,6 @@ internal static class SakuraSourceCardText
         yield return SakuraKeywords.CostDecreasing;
         yield return SakuraKeywords.EntityLimited;
     }
-
-    internal static bool ShouldShowMagicChargeExtraDescription(ClowExtraEffectCard card) =>
-        SakuraExtraEffectTransaction.ShouldShowDescription(card);
-
-    internal static LocString MagicChargeExtraDescription(ClowExtraEffectCard card) =>
-        new("cards", $"{ModelDb.GetId(card.GetType()).Entry}.extraDescription");
 
     internal static bool ReferencesMagicChargeTip(SakuraSourceCard card) =>
         card is GrowingMagic or AnotherMe or SpellHuoShen

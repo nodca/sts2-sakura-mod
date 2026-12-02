@@ -23,8 +23,8 @@ public class ClowThunder() : ClowExtraEffectCard(3, CardType.Attack, CardRarity.
         await DealDamageToRandomEnemies(
             choiceContext,
             play,
-            ReleasedDamage(),
-            ReleasedMagic(),
+            DynamicVars["Damage"].IntValue,
+            DynamicVars["Magic"].IntValue,
             hitVfx: SakuraNativeHitFx.Lightning,
             hitSfx: SakuraNativeHitFx.LightningSfx,
             spawnHitVfxAtBase: true);
@@ -53,7 +53,7 @@ public class SakuraThunder() : SakuraFormCard(0, CardType.Attack, TargetType.Non
         await DealDamageToRandomEnemies(
             choiceContext,
             play,
-            ReleasedDamage(),
+            DynamicVars["Damage"].IntValue,
             count,
             hitVfx: SakuraNativeHitFx.Lightning,
             hitSfx: SakuraNativeHitFx.LightningSfx,

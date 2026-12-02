@@ -44,7 +44,7 @@ public class ClowSleep() : ClowExtraEffectCard(1, CardType.Skill, CardRarity.Unc
 
     private async Task ApplySleep(PlayerChoiceContext choiceContext, Creature target)
     {
-        await ApplyPower<ClassicSleepPower>(choiceContext, target, ReleasedMagic());
+        await ApplyPower<ClassicSleepPower>(choiceContext, target, DynamicVars["Magic"].IntValue);
     }
 }
 
@@ -57,6 +57,6 @@ public class SakuraSleep() : SakuraFormCard(1, CardType.Skill, TargetType.AnyEne
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play)
     {
         var target = RequiredTarget(play);
-        await ApplyPower<ClassicSleepPower>(choiceContext, target, ReleasedMagic());
+        await ApplyPower<ClassicSleepPower>(choiceContext, target, DynamicVars["Magic"].IntValue);
     }
 }

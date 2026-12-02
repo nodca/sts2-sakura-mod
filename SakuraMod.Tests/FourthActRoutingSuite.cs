@@ -346,8 +346,8 @@ public sealed class FourthActRoutingSuite
         var wrongElement = Route(SakuraElement.Water, SourceCardIdentity.Fly, SourceCardIdentity.Windy);
         var missingEndpoint = new FourthActRouteDefinition(
             SakuraElement.Wind,
-            WindEnemyCatalog.EliteEncounters,
-            WindEnemyCatalog.BossEncounter,
+            FourthActRouteCatalog.Wind.EliteCandidates,
+            FourthActRouteCatalog.Wind.ElementalBoss,
             new(FourthActEndpoint.Dark, null));
 
         Assert.True(FourthActRouteResolver.Resolve([complete]).HasCompleteRoutes);
@@ -456,8 +456,8 @@ public sealed class FourthActRoutingSuite
         {
             new FourthActRouteDefinition(
                 SakuraElement.Wind,
-                WindEnemyCatalog.EliteEncounters,
-                WindEnemyCatalog.BossEncounter,
+                FourthActRouteCatalog.Wind.EliteCandidates,
+                FourthActRouteCatalog.Wind.ElementalBoss,
                 new(FourthActEndpoint.Dark, null))
         };
         Assert.Throws<ArgumentException>(() => new SakuraFourthActMap(incomplete));

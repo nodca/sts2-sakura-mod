@@ -337,11 +337,6 @@ public abstract class TransparentCard(
         && SakuraExtraEffectTransaction.Supports(transparent)
         && SakuraExtraEffectTransaction.ShouldShowAsActive(transparent);
 
-    internal static bool ShouldShowMagicChargeExtraEffectDescription(CardModel card) =>
-        card is TransparentCard transparent
-        && SakuraTransparentCardCatalog.IsTransparentCard(transparent)
-        && SakuraExtraEffectTransaction.ShouldShowDescription(transparent);
-
     internal static bool HasMagicChargeExtraEffect(CardModel? card) =>
         card is TransparentCard transparent
         && SakuraTransparentCardCatalog.IsTransparentCard(transparent)
@@ -384,12 +379,36 @@ internal sealed class SakuraCardHoverTipCapability : CardCapability, ICardHoverT
     }
 }
 
+// The Extra Effect line of every Extra Effect card (Clow and Clear) lives in its own
+// `<id>.extraDescription` key and is shown only while the Extra Effect can resolve.
+internal sealed class SakuraExtraEffectTextCapability : CardCapability, ICardDescriptionContributor
+{
+    public static readonly string CapabilityIdValue =
+        ModContentRegistry.GetQualifiedModelCapabilityId(MainFile.ModId, "EXTRA_EFFECT_TEXT");
+
+    public override string CapabilityId => CapabilityIdValue;
+    public override bool ShouldReceiveOwnerHooks => false;
+
+    public IEnumerable<CardDescriptionFragment> GetDescriptionFragments(CardDescriptionContext context)
+    {
+        if (SakuraExtraEffectTransaction.ShouldShowDescription(context.Card))
+            yield return new CardDescriptionFragment(Description(context.Card));
+    }
+
+    internal static LocString Description(CardModel card) =>
+        new("cards", $"{ModelDb.GetId(card.GetType()).Entry}.extraDescription");
+}
+
 internal static class SakuraCardTextCapabilities
 {
-    public static void Register() =>
-        ModContentRegistry.For(MainFile.ModId)
-            .RegisterModelCapability<SakuraCardHoverTipCapability>(
-                ModelPublicEntryOptions.FromStem("REFERENCED_KEYWORD_HOVER_TIPS"));
+    public static void Register()
+    {
+        var content = ModContentRegistry.For(MainFile.ModId);
+        content.RegisterModelCapability<SakuraCardHoverTipCapability>(
+            ModelPublicEntryOptions.FromStem("REFERENCED_KEYWORD_HOVER_TIPS"));
+        content.RegisterModelCapability<SakuraExtraEffectTextCapability>(
+            ModelPublicEntryOptions.FromStem("EXTRA_EFFECT_TEXT"));
+    }
 }
 
 internal static class SakuraCardHoverTips

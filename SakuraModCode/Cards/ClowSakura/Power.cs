@@ -34,7 +34,7 @@ public class ClowPower() : ClowExtraEffectCard(2, CardType.Attack, CardRarity.Co
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        await DealDamage(choiceContext, play, RequiredTarget(play), ReleasedDamage(), hitVfx: SakuraNativeHitFx.HeavyBlunt, hitTmpSfx: SakuraNativeHitFx.HeavyTmpSfx);
+        await DealDamage(choiceContext, play, RequiredTarget(play), DynamicVars["Damage"].IntValue, hitVfx: SakuraNativeHitFx.HeavyBlunt, hitTmpSfx: SakuraNativeHitFx.HeavyTmpSfx);
         await ApplyPower<StrengthPower>(choiceContext, Owner.Creature, -1);
     }
 
@@ -53,6 +53,6 @@ public class SakuraPower() : SakuraFormCard(2, CardType.Power, TargetType.None)
     protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<StrengthPower>(8)];
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play) =>
-        await ApplyPower<StrengthPower>(choiceContext, Owner.Creature, ReleasedValue("StrengthPower"));
+        await ApplyPower<StrengthPower>(choiceContext, Owner.Creature, DynamicVars["StrengthPower"].IntValue);
 }
 

@@ -5,10 +5,10 @@ using SakuraMod.SakuraModCode.FourthAct.Visuals;
 
 namespace SakuraMod.SakuraModCode.FourthAct.Wind.Models;
 
+// Wind adds its own hurt sound and preloads each standee's action frames.
 public abstract class WindMonsterTemplate : FourthActMonsterTemplate
 {
     protected abstract string StandeePath { get; }
-    protected abstract string StandeeLabel { get; }
     protected virtual IEnumerable<string> AdditionalAssetPaths => [];
     protected abstract IEnumerable<AbstractIntent> DeclaredIntents { get; }
 
@@ -23,7 +23,4 @@ public abstract class WindMonsterTemplate : FourthActMonsterTemplate
             .Concat(AdditionalAssetPaths)
             .Prepend(StandeePath)
             .Distinct();
-
-    protected override NCreatureVisuals? CreateStandee() =>
-        SakuraStandeeVisuals.CreateFourthActEnemy(StandeePath, StandeeLabel);
 }

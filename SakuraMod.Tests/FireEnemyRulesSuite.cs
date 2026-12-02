@@ -8,14 +8,6 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 
 public sealed class FireEnemyRulesSuite
 {
-    [Fact]
-    public void FireCatalogKeepsTheAcceptedElitePoolAndEndpoint()
-    {
-        Assert.Equal([SourceCardIdentity.Sword, SourceCardIdentity.Libra], FireEnemyCatalog.EliteEncounters.Select(e => e.RewardIdentity));
-        Assert.Equal(SourceCardIdentity.Firey, FireEnemyCatalog.BossEncounter.RewardIdentity);
-        Assert.Equal(typeof(LightEncounter), FireEnemyCatalog.EndpointEncounterType);
-    }
-
     [Theory]
     [InlineData(0, false, 12)]
     [InlineData(10, false, 42)]

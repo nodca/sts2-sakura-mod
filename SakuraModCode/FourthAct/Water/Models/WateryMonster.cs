@@ -1,3 +1,5 @@
+using MegaCrit.Sts2.Core.Nodes.Vfx.Utilities;
+using SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation;
 using Godot;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Ascension;
@@ -18,19 +20,34 @@ using SakuraMod.SakuraModCode.FourthAct.Water.Intents;
 using SakuraMod.SakuraModCode.Powers;
 using SakuraMod.SakuraModCode.Character;
 
+using Cue = SakuraMod.SakuraModCode.FourthAct.Visuals.FourthActAudioCue;
+using Fx = SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation.FourthActFxId;
+
 namespace SakuraMod.SakuraModCode.FourthAct.Water.Models;
 
 public sealed class WateryMonster : FourthActMonsterTemplate
 {
+    private static readonly FourthActMove TidalDrawMove = new("TIDAL_DRAW", new(FourthActElement.Water, Cue.TidalPull,
+        Cue.BluntHit, Fx.TidalVortex, Fx.TidalDrain));
+    private static readonly FourthActMove WaterDragonMove = new("WATER_DRAGON", new(FourthActElement.Water,
+        Cue.WaterEruption, Cue.HeavyHit, Fx.DragonRise, Fx.DragonSplash, TravelFx: Fx.WaterDragon,
+        Shake: ShakeStrength.Medium));
+    private static readonly FourthActMove FloodMove = new("FLOOD", new(FourthActElement.Water, Cue.WaterStomp,
+        Cue.HeavyHit, Fx.FloodRise, Fx.FloodSurge, CastAnchor: FourthActFxAnchor.Feet,
+        ImpactAnchor: FourthActFxAnchor.Feet, Shake: ShakeStrength.Weak));
+
+    // The dragon's reservoir hit flies again through FourthActMoveFx.TravelAsync.
+    internal override FourthActElement Element => FourthActElement.Water;
+    internal override FourthActFxId? Ambient => FourthActFxId.WaterSurface;
+    internal override IReadOnlyList<FourthActMove> Moves => [TidalDrawMove, WaterDragonMove, FloodMove];
+
     public const int BaseHp = 620, ToughHp = 655;
     public const int TidalMinimum = 14, TidalMaximum = 18, DeadlyTidalMinimum = 16, DeadlyTidalMaximum = 20;
     public const int DragonDamage = 27, DeadlyDragonDamage = 30, FloodDamage = 14, DeadlyFloodDamage = 17;
-    public override int MinInitialHp => AscensionHelper.GetValueIfAscension(AscensionLevel.ToughEnemies, ToughHp, BaseHp);
-    public override int MaxInitialHp => MinInitialHp;
+    protected override int BaseInitialHp => BaseHp;
+    protected override int ToughInitialHp => ToughHp;
     public override string? CustomVisualsPath => WaterEnemyAssets.Watery;
-    protected override IEnumerable<string> MonsterAssetPaths => [CustomVisualsPath!];
-    protected override NCreatureVisuals? CreateStandee() =>
-        SakuraStandeeVisuals.CreateFourthActEnemy(CustomVisualsPath!, "The Watery");
+    protected override string StandeeLabel => "The Watery";
     public override async Task AfterAddedToRoom()
     {
         await base.AfterAddedToRoom();
@@ -39,9 +56,9 @@ public sealed class WateryMonster : FourthActMonsterTemplate
     }
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
-        var draw = new MoveState("TIDAL_DRAW", TidalDraw, new TidalDrawIntent(() => CurrentTidal, () => TidalRange), new WaterBlockStealIntent());
-        var dragon = new MoveState("WATER_DRAGON", WaterDragon, new SingleAttackIntent(() => CurrentDragon));
-        var flood = new MoveState("FLOOD", Flood, new SingleAttackIntent(() => CurrentFlood), new DefendIntent());
+        var draw = new MoveState(TidalDrawMove.Id, TidalDraw, new TidalDrawIntent(() => CurrentTidal, () => TidalRange), new WaterBlockStealIntent());
+        var dragon = new MoveState(WaterDragonMove.Id, WaterDragon, new SingleAttackIntent(() => CurrentDragon));
+        var flood = new MoveState(FloodMove.Id, Flood, new SingleAttackIntent(() => CurrentFlood), new DefendIntent());
         draw.FollowUpState = dragon; dragon.FollowUpState = flood; flood.FollowUpState = draw;
         return new MonsterMoveStateMachine([draw, dragon, flood], draw);
     }

@@ -89,7 +89,7 @@ public class SakuraRain() : SakuraFormCard(0, CardType.Skill, TargetType.None)
                     .Where(static card => card.EnergyCost.GetWithModifiers(CostModifiers.Local) > 0)
                     .ToList();
 
-                var amount = Math.Min(ReleasedMagic(), choices.Count);
+                var amount = Math.Min(DynamicVars["Magic"].IntValue, choices.Count);
                 List<CardModel> targets = [];
                 for (var i = 0; i < amount; i++)
                 {

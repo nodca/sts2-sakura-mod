@@ -35,8 +35,8 @@ public class SpellHuoShen() : ElementSpellCard(0, CardType.Attack, TargetType.An
         await SpellTalismanVfx.PlayOrResolveAsync(this, async cues =>
         {
             await cues.Release();
-            await DealDamage(choiceContext, play, target, ReleasedDamage(), hitVfxNode: SakuraNativeHitFx.FireBurst);
-            await SakuraMagicCharge.GainMagic(choiceContext, Owner, ReleasedValue("Charge"), this);
+            await DealDamage(choiceContext, play, target, DynamicVars["Damage"].IntValue, hitVfxNode: SakuraNativeHitFx.FireBurst);
+            await SakuraMagicCharge.GainMagic(choiceContext, Owner, DynamicVars["Charge"].IntValue, this);
         });
     }
 }

@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.Nodes.Vfx.Utilities;
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -30,6 +31,9 @@ using SakuraMod.SakuraModCode.FourthAct;
 using SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation;
 using Godot;
 
+using Cue = SakuraMod.SakuraModCode.FourthAct.Visuals.FourthActAudioCue;
+using Fx = SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation.FourthActFxId;
+
 namespace SakuraMod.SakuraModCode.Events;
 
 // Presented through the fourth-act template: she floats inside a sphere (the catalog's front
@@ -37,6 +41,28 @@ namespace SakuraMod.SakuraModCode.Events;
 // death lets the sphere go before she fades.
 public class ClassicTheNothingMonster : FourthActMonsterTemplate
 {
+    private static readonly FourthActMove StartVoidMove = new("START_VOID", new(FourthActElement.Nothing,
+        Cue.NothingCast, Cue.NothingSeal, Fx.NothingBoundaryExpand, Fx.NothingArcSeal, TravelFx: Fx.NothingSweep));
+    private static readonly FourthActMove ThumpMove = new("THUMP", new(FourthActElement.Nothing, Cue.NothingHeavyCast,
+        Cue.NothingErase, Fx.NothingSwell, Fx.NothingErase, Shake: ShakeStrength.Medium));
+    private static readonly FourthActMove BatterMove = new("BATTER", new(FourthActElement.Nothing, Cue.NothingCast,
+        Cue.BluntHit, Fx.NothingPulse, Shake: ShakeStrength.VeryWeak, ImpactCycle: [Fx.NothingEraseSmallA,
+        Fx.NothingEraseSmallB]));
+    private static readonly FourthActMove DestructionMove = new("DESTRUCTION", new(FourthActElement.Nothing,
+        Cue.NothingHeavyCast, Cue.NothingErase, Fx.NothingSwell, Fx.NothingErase, Shake: ShakeStrength.Medium));
+    private static readonly FourthActMove StrengthenMove = new("STRENGTHEN", new(FourthActElement.Nothing,
+        Cue.NothingIntangible, CastFx: Fx.NothingGather));
+    private static readonly FourthActMove WeakenMove = new("WEAKEN", new(FourthActElement.Nothing, Cue.NothingDebuff,
+        CastFx: Fx.NothingPeel, ImpactFx: Fx.NothingBind));
+
+    // Everything leaves her sphere: its boundary sweeps out, bulges, pulses, closes in or
+    // peels off, and what it touches on Sakura is erased flat.
+    internal override FourthActElement Element => FourthActElement.Nothing;
+    internal override FourthActFxId? Ambient => FourthActFxId.NothingSphere;
+    internal override IReadOnlyList<FourthActFxId> PowerFx => [FourthActFxId.NothingRelease];
+    internal override IReadOnlyList<FourthActMove> Moves => [StartVoidMove, ThumpMove, BatterMove, DestructionMove,
+        StrengthenMove, WeakenMove];
+
     // Radius of her sphere in creature-visual pixels; the sphere scene draws the same.
     internal const float SphereRadius = 196f;
     private const float CardImpactStrength = 0.6f;
@@ -64,8 +90,8 @@ public class ClassicTheNothingMonster : FourthActMonsterTemplate
     private const int BaseWeaken = 3;
     private const int DeadlyWeaken = 4;
 
-    public override int MinInitialHp => AscensionHelper.GetValueIfAscension(AscensionLevel.ToughEnemies, ToughHp, BaseHp);
-    public override int MaxInitialHp => MinInitialHp;
+    protected override int BaseInitialHp => BaseHp;
+    protected override int ToughInitialHp => ToughHp;
     public override string? CustomVisualsPath => "monsters/the_nothing.png".ImagePath();
     public override string? HurtSfx => null;
     internal override float StandeeStateGlow => Creature.GetPower<IntangiblePower>() is null ? 0f : 1f;
@@ -75,7 +101,7 @@ public class ClassicTheNothingMonster : FourthActMonsterTemplate
     protected override IEnumerable<string> MonsterAssetPaths =>
         GetIntentAssets().Prepend(CustomVisualsPath!).Concat(TheNothingCardTheftVfx.AssetPaths);
 
-    private int StartVoid => DeadlyValue(DeadlyStartVoid, BaseStartVoid);
+    private int StartVoidCount => DeadlyValue(DeadlyStartVoid, BaseStartVoid);
     private int ThumpDamage => DeadlyValue(DeadlyThumpDamage, BaseThumpDamage);
     private int BatterDamage => DeadlyValue(DeadlyBatterDamage, BaseBatterDamage);
     private int BatterHits => DeadlyValue(DeadlyBatterHits, BaseBatterHits);
@@ -86,8 +112,9 @@ public class ClassicTheNothingMonster : FourthActMonsterTemplate
     private int Weaken => DeadlyValue(DeadlyWeaken, BaseWeaken);
 
     // She keeps the standee's gentle idle float; the sphere stays still around her.
+    protected override string StandeeLabel => "The Nothing";
     protected override NCreatureVisuals? CreateStandee() =>
-        SakuraStandeeVisuals.Create(CustomVisualsPath!, "The Nothing", CombatVisualScale);
+        SakuraStandeeVisuals.Create(CustomVisualsPath!, StandeeLabel, CombatVisualScale);
 
     // A hit is stopped by the sphere: its surface ripples like water from the point struck, on
     // the side facing the players (harder while Intangible), and she does not flash.
@@ -104,28 +131,28 @@ public class ClassicTheNothingMonster : FourthActMonsterTemplate
 
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
-        var start = new MoveState("START_VOID", StartVoidMove, new DebuffIntent(strong: true), new StatusIntent(StartVoid))
+        var start = new MoveState(StartVoidMove.Id, StartVoid, new DebuffIntent(strong: true), new StatusIntent(StartVoidCount))
         {
             FollowUpStateId = "ATTACK_BRANCH",
             MustPerformOnceBeforeTransitioning = true
         };
-        var thump = new MoveState("THUMP", ThumpAttack, new SingleAttackIntent(() => ThumpDamage))
+        var thump = new MoveState(ThumpMove.Id, ThumpAttack, new SingleAttackIntent(() => ThumpDamage))
         {
             FollowUpStateId = "NON_ATTACK_BRANCH"
         };
-        var batter = new MoveState("BATTER", BatterAttack, new MultiAttackIntent(BatterDamage, () => BatterHits))
+        var batter = new MoveState(BatterMove.Id, BatterAttack, new MultiAttackIntent(BatterDamage, () => BatterHits))
         {
             FollowUpStateId = "NON_ATTACK_BRANCH"
         };
-        var destruction = new MoveState("DESTRUCTION", Destruction, new SingleAttackIntent(() => DestructionDamage), new CardDebuffIntent(), new StatusIntent(DestructionVoid))
+        var destruction = new MoveState(DestructionMove.Id, Destruction, new SingleAttackIntent(() => DestructionDamage), new CardDebuffIntent(), new StatusIntent(DestructionVoid))
         {
             FollowUpStateId = "ATTACK_BRANCH"
         };
-        var strengthen = new MoveState("STRENGTHEN", StrengthenSelf, new BuffIntent())
+        var strengthen = new MoveState(StrengthenMove.Id, StrengthenSelf, new BuffIntent())
         {
             FollowUpStateId = "ATTACK_BRANCH"
         };
-        var weaken = new MoveState("WEAKEN", WeakenPlayers, new DebuffIntent())
+        var weaken = new MoveState(WeakenMove.Id, WeakenPlayers, new DebuffIntent())
         {
             FollowUpStateId = "ATTACK_BRANCH"
         };
@@ -144,13 +171,13 @@ public class ClassicTheNothingMonster : FourthActMonsterTemplate
             start);
     }
 
-    private Task StartVoidMove(IReadOnlyList<Creature> targets) =>
+    private Task StartVoid(IReadOnlyList<Creature> targets) =>
         PerformAsync(async () =>
         {
             foreach (var target in targets)
             {
                 await PowerCmd.Apply<ClassicNothingMonsterPower>(new ThrowingPlayerChoiceContext(), target, 1, Creature, null, false);
-                await AddVoids(target, StartVoid);
+                await AddVoids(target, StartVoidCount);
             }
         }, targets);
 

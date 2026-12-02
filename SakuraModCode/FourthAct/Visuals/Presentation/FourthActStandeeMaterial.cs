@@ -90,7 +90,7 @@ internal sealed partial class FourthActStandeeMaterial : Node
             {
                 _monster = monster,
                 _visuals = visuals,
-                _ambientId = FourthActMovePresentationCatalog.AmbientOf(monster.GetType())
+                _ambientId = monster.Ambient
             };
             var seed = (float)GD.RandRange(0.0, 100.0);
             foreach (var sprite in sprites)

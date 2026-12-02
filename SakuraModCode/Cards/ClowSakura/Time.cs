@@ -35,13 +35,13 @@ public class ClowTime() : ClowExtraEffectCard(0, CardType.Skill, CardRarity.Rare
         ClowTimeHourglassVfx.PlayOrResolveAsync(this, Owner.Creature, async cues =>
         {
             await cues.HaltAsync();
-            await PowerCmd.Apply<ClassicTimeStasisPower>(choiceContext, Owner.Creature, ReleasedValue("ClassicTimeStasisPower"), Owner.Creature, this, false);
+            await PowerCmd.Apply<ClassicTimeStasisPower>(choiceContext, Owner.Creature, DynamicVars["ClassicTimeStasisPower"].IntValue, Owner.Creature, this, false);
         });
 
     protected override async Task PlayActivatedCard(PlayerChoiceContext choiceContext, CardPlay play)
     {
         await PlayCard(choiceContext, play);
-        await CardPileCmd.Draw(choiceContext, ReleasedValue("Cards"), Owner, false);
+        await CardPileCmd.Draw(choiceContext, DynamicVars["Cards"].IntValue, Owner, false);
     }
 
     protected override void OnUpgrade() => DynamicVars["ClassicTimeStasisPower"].UpgradeValueBy(1);
@@ -63,7 +63,7 @@ public class SakuraTime() : SakuraFormCard(1, CardType.Skill, TargetType.AllEnem
             foreach (var enemy in targets)
             {
                 await cues.ReachAsync(enemy);
-                await SakuraPowerRules.ApplyBypassingArtifact<ClassicTimePower>(choiceContext, enemy, ReleasedValue("ClassicTimePower"), Owner.Creature, this);
+                await SakuraPowerRules.ApplyBypassingArtifact<ClassicTimePower>(choiceContext, enemy, DynamicVars["ClassicTimePower"].IntValue, Owner.Creature, this);
             }
         });
         await SakuraMagicCharge.AddVoidToDiscardPile(choiceContext, Owner);

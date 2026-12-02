@@ -23,8 +23,8 @@ public class AnotherMe() :
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play)
     {
         AnotherMeBgmPlayback.TryPlay(this);
-        await SakuraMagicCharge.GainMagic(choiceContext, Owner, ReleasedMagic(), this);
-        await ApplyPower<AnotherMePower>(choiceContext, Owner.Creature, ReleasedMagic());
+        await SakuraMagicCharge.GainMagic(choiceContext, Owner, DynamicVars["Magic"].IntValue, this);
+        await ApplyPower<AnotherMePower>(choiceContext, Owner.Creature, DynamicVars["Magic"].IntValue);
     }
 
     protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);

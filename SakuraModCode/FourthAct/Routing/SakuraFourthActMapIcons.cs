@@ -3,11 +3,6 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 using MegaCrit.Sts2.Core.Runs;
-using SakuraMod.SakuraModCode.FourthAct.Dark.Encounters;
-using SakuraMod.SakuraModCode.FourthAct.Earth.Encounters;
-using SakuraMod.SakuraModCode.FourthAct.Fire.Encounters;
-using SakuraMod.SakuraModCode.FourthAct.Water.Encounters;
-using SakuraMod.SakuraModCode.FourthAct.Wind.Encounters;
 using STS2RitsuLib.Scaffolding.Content;
 
 namespace SakuraMod.SakuraModCode.FourthAct.Routing;
@@ -28,12 +23,9 @@ internal static class SakuraFourthActMapIcons
             ? SakuraFourthActMap.EndpointEncounterAt(routes, coord, visitedCoords)
             : SakuraFourthActMap.EncounterAt(routes, coord, runSeed: 0)?.EncounterType;
 
-        if (encounterType == typeof(WindyEncounter)) return FourthActEncounterAssets.WindBoss;
-        if (encounterType == typeof(WateryEncounter)) return FourthActEncounterAssets.WaterBoss;
-        if (encounterType == typeof(FireyEncounter)) return FourthActEncounterAssets.FireBoss;
-        if (encounterType == typeof(EarthyEncounter)) return FourthActEncounterAssets.EarthBoss;
-        if (encounterType == typeof(LightEncounter)) return FourthActEncounterAssets.LightBoss;
-        if (encounterType == typeof(DarkEncounter)) return FourthActEncounterAssets.DarkBoss;
+        // Every boss encounter carries its own map icon; an endpoint not yet chosen has none.
+        if (encounterType is not null && FourthActRouteCatalog.EncounterModelOf(encounterType) is ModEncounterTemplate encounter)
+            return encounter.AssetProfile;
         return coord == bossCoord ? FourthActEncounterAssets.UnchosenEndpoint : null;
     }
 

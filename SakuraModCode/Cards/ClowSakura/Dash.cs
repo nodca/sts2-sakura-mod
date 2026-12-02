@@ -34,10 +34,10 @@ public class ClowDash() : ClowExtraEffectCard(0, CardType.Skill, CardRarity.Rare
     protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(3)];
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play) =>
-        await CardPileCmd.Draw(choiceContext, ReleasedValue("Cards"), Owner, false);
+        await CardPileCmd.Draw(choiceContext, DynamicVars["Cards"].IntValue, Owner, false);
 
     protected override async Task PlayActivatedCard(PlayerChoiceContext choiceContext, CardPlay play) =>
-        await CardPileCmd.Draw(choiceContext, ReleasedValue("Cards") + ExtraDraw, Owner, false);
+        await CardPileCmd.Draw(choiceContext, DynamicVars["Cards"].IntValue + ExtraDraw, Owner, false);
 
     protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1);
 }

@@ -73,15 +73,15 @@ public sealed class ExtraEffectTransactionSuite
     public void DescriptionPolicyShowsReferenceAndHidesInactiveCombatExtraCards()
     {
         RegressionTestHarness.Require(
-            SakuraSourceCardText.ShouldShowMagicChargeExtraDescription(new ClowSword())
-            && TransparentCard.ShouldShowMagicChargeExtraEffectDescription(new Gale()),
+            SakuraExtraEffectTransaction.ShouldShowDescription(new ClowSword())
+            && SakuraExtraEffectTransaction.ShouldShowDescription(new Gale()),
             "Expected canonical reference cards to show their complete Extra Effect descriptions.");
 
         var classic = RegressionTestHarness.MutableForCostTest(new ClowSword());
         var transparent = RegressionTestHarness.MutableForCostTest(new Gale());
         RegressionTestHarness.Require(
-            SakuraSourceCardText.ShouldShowMagicChargeExtraDescription(classic)
-            && TransparentCard.ShouldShowMagicChargeExtraEffectDescription(transparent),
+            SakuraExtraEffectTransaction.ShouldShowDescription(classic)
+            && SakuraExtraEffectTransaction.ShouldShowDescription(transparent),
             "Expected mutable non-combat cards to show their complete Extra Effect descriptions.");
         RegressionTestHarness.Require(
             !SakuraExtraEffectTransaction.ShouldShowDescription(classic, isInCombat: true)

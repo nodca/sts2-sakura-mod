@@ -62,8 +62,17 @@ public class ClassicReturnPower : SakuraPowerModel
         await RemovePowersAddedAfterSnapshot(oldOwner);
         RestoreRecordedPowerAmounts(oldOwner);
 
-        await SakuraCreatureState.RestoreHp(oldOwner, _recordedHp);
-        SakuraCreatureState.RestoreBlock(oldOwner, _recordedBlock);
+        await CreatureCmd.SetCurrentHp(oldOwner, Math.Clamp(_recordedHp, 0, oldOwner.MaxHp));
+        RestoreBlock(oldOwner, _recordedBlock);
+    }
+
+    private static void RestoreBlock(Creature creature, int block)
+    {
+        var delta = Math.Max(block, 0) - creature.Block;
+        if (delta > 0)
+            creature.GainBlockInternal(delta);
+        else if (delta < 0)
+            creature.LoseBlockInternal(-delta);
     }
 
     private void CaptureSnapshot()

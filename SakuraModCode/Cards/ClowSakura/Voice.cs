@@ -43,7 +43,7 @@ public class ClowVoice() : ClowExtraEffectCard(0, CardType.Skill, CardRarity.Com
         if (card != this)
             return;
 
-        await CreatureCmd.GainBlock(Owner.Creature, ReleasedBlock() + ClassicVoicePower.BlockBonus(Owner.Creature), ValueProp.Move, null, false);
+        await CreatureCmd.GainBlock(Owner.Creature, DynamicVars["Block"].IntValue + ClassicVoicePower.BlockBonus(Owner.Creature), ValueProp.Move, null, false);
     }
 
     public override async Task AfterCardDrawn(PlayerChoiceContext choiceContext, CardModel card, bool fromHandDraw)
@@ -75,8 +75,8 @@ public class SakuraVoice() : SakuraFormCard(1, CardType.Power, TargetType.None)
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        await ApplyPower<ClassicVoicePower>(choiceContext, Owner.Creature, ReleasedMagic());
-        await ClassicVoicePower.AddVoicesToHand(Owner, ReleasedMagic());
+        await ApplyPower<ClassicVoicePower>(choiceContext, Owner.Creature, DynamicVars["Magic"].IntValue);
+        await ClassicVoicePower.AddVoicesToHand(Owner, DynamicVars["Magic"].IntValue);
     }
 }
 

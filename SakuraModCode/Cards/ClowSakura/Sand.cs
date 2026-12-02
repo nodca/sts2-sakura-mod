@@ -37,7 +37,7 @@ public class ClowSand() : ClowExtraEffectCard(0, CardType.Skill, CardRarity.Comm
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play)
     {
         var target = RequiredTarget(play);
-        await ApplyPower<PoisonPower>(choiceContext, target, ReleasedValue("PoisonPower"));
+        await ApplyPower<PoisonPower>(choiceContext, target, DynamicVars["PoisonPower"].IntValue);
         await TriggerCurrentPoison(choiceContext, play, [target], PoisonTriggerCount);
     }
 

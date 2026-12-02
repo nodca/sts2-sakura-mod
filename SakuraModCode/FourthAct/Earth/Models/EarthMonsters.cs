@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.Nodes.Vfx.Utilities;
 using Godot;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Ascension;
@@ -20,30 +21,37 @@ using SakuraMod.SakuraModCode.FourthAct.Earth.Powers;
 using SakuraMod.SakuraModCode.FourthAct.Visuals;
 using SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation;
 
+using Cue = SakuraMod.SakuraModCode.FourthAct.Visuals.FourthActAudioCue;
+using Fx = SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation.FourthActFxId;
+
 namespace SakuraMod.SakuraModCode.FourthAct.Earth.Models;
 
-public abstract class EarthMonsterBase : FourthActMonsterTemplate
+public sealed class ShadowMonster : FourthActMonsterTemplate
 {
-    protected abstract int BaseHp { get; }
-    protected abstract int ToughHp { get; }
-    public override int MinInitialHp => AscensionHelper.GetValueIfAscension(AscensionLevel.ToughEnemies, ToughHp, BaseHp);
-    public override int MaxInitialHp => MinInitialHp;
-    protected bool IsDeadly => AscensionHelper.GetValueIfAscension(AscensionLevel.DeadlyEnemies, 1, 0) == 1;
-    protected bool IsTough => AscensionHelper.GetValueIfAscension(AscensionLevel.ToughEnemies, 1, 0) == 1;
-}
+    private static readonly FourthActMove ShadowEchoMove = new("SHADOW_ECHO", new(FourthActElement.Dark,
+        Charge: false));
+    private static readonly FourthActMove ShadowClawsMove = new("SHADOW_CLAWS", new(FourthActElement.Dark,
+        Cue.ShadowClaws, Cue.SlashHit, Fx.ShadowClawGather, ImpactCycle: [Fx.ShadowRakeDown, Fx.ShadowRakeUp]));
+    private static readonly FourthActMove ShadowBiteMove = new("SHADOW_BITE", new(FourthActElement.Dark,
+        Cue.ShadowBite, Cue.BluntHit, Fx.ShadowEyes, Fx.ShadowFangs, CastAnchor: FourthActFxAnchor.Head));
+    private static readonly FourthActMove ShadowVeilMove = new("SHADOW_VEIL", new(FourthActElement.Dark,
+        Cue.ShadowVeil, ImpactFx: Fx.ShadowVeilMist, ImpactAnchor: FourthActFxAnchor.Feet));
+    private static readonly FourthActMove ShadowSurgeMove = new("SHADOW_SURGE", new(FourthActElement.Dark,
+        Cue.ShadowSurge, ImpactFx: Fx.ShadowSurgeFlame, ImpactAnchor: FourthActFxAnchor.Feet));
 
-public sealed class ShadowMonster : EarthMonsterBase
-{
-    private const string EchoMoveId = "SHADOW_ECHO";
-    protected override int BaseHp => EarthEnemyRules.ShadowHp;
-    protected override int ToughHp => EarthEnemyRules.ShadowToughHp;
+    internal override FourthActElement Element => FourthActElement.Dark;
+    internal override FourthActFxId? Ambient => FourthActFxId.ShadowPool;
+    internal override IReadOnlyList<FourthActMove> Moves => [ShadowEchoMove, ShadowClawsMove, ShadowBiteMove,
+        ShadowVeilMove, ShadowSurgeMove];
+
+    protected override int BaseInitialHp => EarthEnemyRules.ShadowHp;
+    protected override int ToughInitialHp => EarthEnemyRules.ShadowToughHp;
     public override string? CustomVisualsPath => EarthEnemyAssets.Shadow;
     protected override IEnumerable<string> MonsterAssetPaths =>
         new AbstractIntent[] { new SingleAttackIntent(0), new DefendIntent(), new HealIntent(), new BuffIntent() }
             .SelectMany(static intent => intent.AssetPaths).Prepend(CustomVisualsPath!).Distinct();
 
-    protected override NCreatureVisuals? CreateStandee() =>
-        SakuraStandeeVisuals.CreateFourthActEnemy(CustomVisualsPath!, "Shadow");
+    protected override string StandeeLabel => "Shadow";
 
     public override async Task AfterAddedToRoom()
     {
@@ -53,16 +61,16 @@ public sealed class ShadowMonster : EarthMonsterBase
 
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
-        var echo = new MoveState(EchoMoveId, EchoAct,
+        var echo = new MoveState(ShadowEchoMove.Id, EchoAct,
             new SingleAttackIntent(() => IsDeadly ? EarthEnemyRules.ShadowBiteA9Damage : EarthEnemyRules.ShadowBiteDamage))
-            { FollowUpStateId = EchoMoveId };
+            { FollowUpStateId = ShadowEchoMove.Id };
         return new MonsterMoveStateMachine([echo], echo);
     }
 
     internal void RefreshEchoIntent()
     {
         // Preserve temporary moves such as stun, and never replace a move during its execution.
-        if (!Creature.IsAlive || IsPerformingMove || NextMove.Id != EchoMoveId)
+        if (!Creature.IsAlive || IsPerformingMove || NextMove.Id != ShadowEchoMove.Id)
             return;
 
         var echo = Creature.GetPower<ShadowEchoPower>();
@@ -70,7 +78,7 @@ public sealed class ShadowMonster : EarthMonsterBase
             CombatState.Players.Where(static player => player.Creature.IsAlive)
                 .Select(player => (player.Creature, echo?.GetIntentCardType(player.Creature))),
             IsDeadly, IsTough);
-        SetMoveImmediate(new MoveState(EchoMoveId, EchoAct, intents.ToArray()) { FollowUpStateId = EchoMoveId });
+        SetMoveImmediate(new MoveState(ShadowEchoMove.Id, EchoAct, intents.ToArray()) { FollowUpStateId = ShadowEchoMove.Id });
     }
 
     internal static IReadOnlyList<AbstractIntent> BuildEchoIntents(
@@ -126,7 +134,7 @@ public sealed class ShadowMonster : EarthMonsterBase
                 case CardType.Attack:
                     var clawsDmg = IsDeadly ? EarthEnemyRules.ShadowClawsA9Damage : EarthEnemyRules.ShadowClawsDamage;
                     await AttackAsync(
-                        FourthActMovePresentationCatalog.ShadowClaws,
+                        ShadowClawsMove.Id,
                         DamageCmd.Attack(clawsDmg)
                             .FromMonster(this)
                             .WithHitCount(EarthEnemyRules.ShadowClawsHits)
@@ -145,7 +153,7 @@ public sealed class ShadowMonster : EarthMonsterBase
                     // Status, Curse, pass, or other non-3 types -> Shadow Bite
                     var biteDmg = IsDeadly ? EarthEnemyRules.ShadowBiteA9Damage : EarthEnemyRules.ShadowBiteDamage;
                     await AttackAsync(
-                        FourthActMovePresentationCatalog.ShadowBite,
+                        ShadowBiteMove.Id,
                         DamageCmd.Attack(biteDmg)
                             .FromMonster(this)
                             .TargetingFiltered([player.Creature]));
@@ -155,7 +163,7 @@ public sealed class ShadowMonster : EarthMonsterBase
 
         if (skillCount > 0)
         {
-            await PerformAsync(FourthActMovePresentationCatalog.ShadowVeil, async () =>
+            await PerformAsync(ShadowVeilMove.Id, async () =>
             {
                 for (var i = 0; i < skillCount; i++)
                 {
@@ -169,7 +177,7 @@ public sealed class ShadowMonster : EarthMonsterBase
 
         if (powerCount > 0)
         {
-            await PerformAsync(FourthActMovePresentationCatalog.ShadowSurge, async () =>
+            await PerformAsync(ShadowSurgeMove.Id, async () =>
             {
                 for (var i = 0; i < powerCount; i++)
                 {
@@ -183,12 +191,22 @@ public sealed class ShadowMonster : EarthMonsterBase
     }
 }
 
-public sealed class WoodMonster : EarthMonsterBase
+public sealed class WoodMonster : FourthActMonsterTemplate
 {
-    protected override int BaseHp => EarthEnemyRules.WoodHp;
-    protected override int ToughHp => EarthEnemyRules.WoodToughHp;
+    // Variant: 0/1/2 by the target's Rooted (exhausted) count.
+    private static readonly FourthActMove TwiningStrikeMove = new("TWINING_STRIKE", new(FourthActElement.Wood,
+        Cue.WoodLash, Cue.BluntHit, Fx.VineSprout, CastAnchor: FourthActFxAnchor.Feet,
+        ImpactAnchor: FourthActFxAnchor.Feet, ImpactCycle: [Fx.VineSnareSmall, Fx.VineSnareMedium, Fx.VineSnareLarge]));
+    private static readonly FourthActMove VitalSproutMove = new("VITAL_SPROUT", new(FourthActElement.Wood,
+        Cue.WoodGrow, CastFx: Fx.LeafSwirl, ImpactFx: Fx.SproutBloom, ImpactAnchor: FourthActFxAnchor.Feet));
+
+    internal override FourthActElement Element => FourthActElement.Wood;
+    internal override FourthActFxId? Ambient => FourthActFxId.FallingLeaves;
+    internal override IReadOnlyList<FourthActMove> Moves => [TwiningStrikeMove, VitalSproutMove];
+
+    protected override int BaseInitialHp => EarthEnemyRules.WoodHp;
+    protected override int ToughInitialHp => EarthEnemyRules.WoodToughHp;
     public override string? CustomVisualsPath => EarthEnemyAssets.Wood;
-    protected override IEnumerable<string> MonsterAssetPaths => [CustomVisualsPath!];
 
     private int RootedCount
     {
@@ -199,8 +217,7 @@ public sealed class WoodMonster : EarthMonsterBase
         }
     }
 
-    protected override NCreatureVisuals? CreateStandee() =>
-        SakuraStandeeVisuals.CreateFourthActEnemy(CustomVisualsPath!, "Wood");
+    protected override string StandeeLabel => "Wood";
 
     // Falling leaves thicken as the players' exhaust piles grow.
     internal override float AmbientLevel => 0.3f + 0.7f * Mathf.Min(1f, RootedCount / 8f);
@@ -215,8 +232,8 @@ public sealed class WoodMonster : EarthMonsterBase
 
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
-        var strike = new MoveState("TWINING_STRIKE", Strike, new SingleAttackIntent(() => EarthEnemyRules.WoodStrikeDamage(RootedCount, IsDeadly)));
-        var sprout = new MoveState("VITAL_SPROUT", Sprout, new DefendIntent(), new BuffIntent());
+        var strike = new MoveState(TwiningStrikeMove.Id, Strike, new SingleAttackIntent(() => EarthEnemyRules.WoodStrikeDamage(RootedCount, IsDeadly)));
+        var sprout = new MoveState(VitalSproutMove.Id, Sprout, new DefendIntent(), new BuffIntent());
         strike.FollowUpState = sprout;
         sprout.FollowUpState = strike;
         return new MonsterMoveStateMachine([strike, sprout], strike);
@@ -246,12 +263,28 @@ public sealed class WoodMonster : EarthMonsterBase
     }, [Creature]);
 }
 
-public sealed class EarthyMonster : EarthMonsterBase
+public sealed class EarthyMonster : FourthActMonsterTemplate
 {
-    protected override int BaseHp => EarthEnemyRules.EarthyHp;
-    protected override int ToughHp => EarthEnemyRules.EarthyToughHp;
+    // Variant: 0/1/2 by the target's Sediment.
+    private static readonly FourthActMove TremorMove = new("TREMOR", new(FourthActElement.Earth, Cue.EarthStomp,
+        Cue.HeavyHit, Fx.GroundShock, CastAnchor: FourthActFxAnchor.Feet, ImpactAnchor: FourthActFxAnchor.Feet,
+        Shake: ShakeStrength.Weak, ImpactCycle: [Fx.FissureSmall, Fx.FissureMedium, Fx.FissureLarge]));
+    private static readonly FourthActMove RockfallMove = new("ROCKFALL", new(FourthActElement.Earth, Cue.RockAttack,
+        Cue.BluntHit, Fx.DebrisLift, Shake: ShakeStrength.VeryWeak, ImpactCycle: [Fx.RockDropA, Fx.RockDropB]));
+    private static readonly FourthActMove RockfallChargeMove = new("ROCKFALL_CHARGE", new(FourthActElement.Earth,
+        Cue.EarthCharge, ImpactFx: Fx.EarthArmor, Charge: false));
+    private static readonly FourthActMove LandslideMove = new("LANDSLIDE", new(FourthActElement.Earth, Cue.EarthPlow,
+        Cue.LandslideSlam, Fx.DustChurn, Fx.LandslideBurst, TravelFx: Fx.LandslideWave,
+        CastAnchor: FourthActFxAnchor.Feet, ImpactAnchor: FourthActFxAnchor.Feet, Shake: ShakeStrength.Strong));
+
+    internal override FourthActElement Element => FourthActElement.Earth;
+    internal override FourthActFxId? Ambient => FourthActFxId.SovereignDust;
+    internal override IReadOnlyList<FourthActMove> Moves => [TremorMove, RockfallMove, RockfallChargeMove,
+        LandslideMove];
+
+    protected override int BaseInitialHp => EarthEnemyRules.EarthyHp;
+    protected override int ToughInitialHp => EarthEnemyRules.EarthyToughHp;
     public override string? CustomVisualsPath => EarthEnemyAssets.Earthy;
-    protected override IEnumerable<string> MonsterAssetPaths => [CustomVisualsPath!];
 
     private int SedimentCount
     {
@@ -263,8 +296,7 @@ public sealed class EarthyMonster : EarthMonsterBase
         }
     }
 
-    protected override NCreatureVisuals? CreateStandee() =>
-        SakuraStandeeVisuals.CreateFourthActEnemy(CustomVisualsPath!, "Earthy");
+    protected override string StandeeLabel => "Earthy";
 
     // The rim reads as the coming Tremor: full at 6 Sediment.
     internal override float StandeeStateGlow => Mathf.Min(1f, SedimentCount / 6f);
@@ -281,9 +313,9 @@ public sealed class EarthyMonster : EarthMonsterBase
 
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
-        var tremor = new MoveState("TREMOR", Tremor, new SingleAttackIntent(() => EarthEnemyRules.EarthyTremorDamage(SedimentCount, IsDeadly)));
-        var rockfall = new MoveState("ROCKFALL", Rockfall, new MultiAttackIntent(IsDeadly ? EarthEnemyRules.EarthyRockfallA9Damage : EarthEnemyRules.EarthyRockfallDamage, EarthEnemyRules.EarthyRockfallHits), new BuffIntent(), new DefendIntent());
-        var landslide = new MoveState("LANDSLIDE", Landslide, new SingleAttackIntent(IsDeadly ? EarthEnemyRules.EarthyLandslideA9Damage : EarthEnemyRules.EarthyLandslideDamage), new CardDebuffIntent());
+        var tremor = new MoveState(TremorMove.Id, Tremor, new SingleAttackIntent(() => EarthEnemyRules.EarthyTremorDamage(SedimentCount, IsDeadly)));
+        var rockfall = new MoveState(RockfallMove.Id, Rockfall, new MultiAttackIntent(IsDeadly ? EarthEnemyRules.EarthyRockfallA9Damage : EarthEnemyRules.EarthyRockfallDamage, EarthEnemyRules.EarthyRockfallHits), new BuffIntent(), new DefendIntent());
+        var landslide = new MoveState(LandslideMove.Id, Landslide, new SingleAttackIntent(IsDeadly ? EarthEnemyRules.EarthyLandslideA9Damage : EarthEnemyRules.EarthyLandslideDamage), new CardDebuffIntent());
 
         tremor.FollowUpState = rockfall;
         rockfall.FollowUpState = landslide;
@@ -313,7 +345,7 @@ public sealed class EarthyMonster : EarthMonsterBase
     {
         var damage = IsDeadly ? EarthEnemyRules.EarthyRockfallA9Damage : EarthEnemyRules.EarthyRockfallDamage;
         await AttackAsync(DamageCmd.Attack(damage).FromMonster(this).WithHitCount(EarthEnemyRules.EarthyRockfallHits));
-        await PerformAsync(FourthActMovePresentationCatalog.RockfallCharge, async () =>
+        await PerformAsync(RockfallChargeMove.Id, async () =>
         {
             var str = IsDeadly ? EarthEnemyRules.EarthyChargeA9Strength : EarthEnemyRules.EarthyChargeStrength;
             var block = IsTough ? EarthEnemyRules.EarthyChargeA8Block : EarthEnemyRules.EarthyChargeBlock;

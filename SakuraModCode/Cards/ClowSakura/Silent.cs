@@ -53,7 +53,7 @@ public class SakuraSilent() : SakuraFormCard(1, CardType.Skill, TargetType.None)
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        await ApplyPower<BufferPower>(choiceContext, Owner.Creature, ReleasedValue("BufferPower"));
+        await ApplyPower<BufferPower>(choiceContext, Owner.Creature, DynamicVars["BufferPower"].IntValue);
         SilentQuietVisual.NotifyVeilSummoned(Owner.Creature);
     }
 }

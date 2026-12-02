@@ -98,17 +98,6 @@ public static class SakuraRelicCatalog
         ..RewardableTypes
     ];
 
-    public static RelicModel[] AllClassicRelics() =>
-    [
-        ModelDb.Relic<ClassicSealedBookRelic>(),
-        ModelDb.Relic<ClassicSealedWandRelic>(),
-        ModelDb.Relic<ClassicStarWandRelic>(),
-        ModelDb.Relic<ClassicUltimateWandRelic>(),
-        ModelDb.Relic<ClassicDarknessWandRelic>(),
-        ModelDb.Relic<ClassicGemBroochRelic>(),
-        ..RewardableTemplates()
-    ];
-
     private static bool IsCreateRarity(RelicRarity rarity) =>
         rarity is RelicRarity.Common or RelicRarity.Uncommon or RelicRarity.Rare;
 

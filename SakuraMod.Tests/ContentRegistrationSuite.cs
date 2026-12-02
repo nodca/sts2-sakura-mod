@@ -199,4 +199,21 @@ public sealed class ContentRegistrationSuite
                 $"Expected {locale} Forgotten, Remind, and Memory pile localization keys.");
         }
     }
+
+    [Fact]
+    public void RuntimeStateTextComesFromEveryLocale()
+    {
+        foreach (var locale in new[] { "eng", "zhs", "jpn" })
+        {
+            var cardsPath = $"SakuraMod/localization/{locale}/cards.json";
+            var cards = JsonSerializer.Deserialize<Dictionary<string, string>>(
+                File.ReadAllText(RegressionTestHarness.FindRepoFile(cardsPath)))
+                ?? throw new InvalidOperationException($"Could not parse {cardsPath}.");
+            RegressionTestHarness.Require(
+                cards.ContainsKey("SAKURAMOD-GENERIC.forgottenLine")
+                && cards.TryGetValue("SAKURAMOD-SYNCHRONIZED.line", out var synced) && synced.Contains("{Cards}")
+                && cards.ContainsKey("SAKURAMOD-SYNCHRONIZED.cardSeparator"),
+                $"Expected {locale} Forgotten line and Synced line localization keys.");
+        }
+    }
 }

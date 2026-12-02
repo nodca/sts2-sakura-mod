@@ -45,8 +45,7 @@ internal sealed record FourthActRouteResolutionContext(
         if (!typeof(EncounterModel).IsAssignableFrom(encounterType) || encounterType.IsAbstract)
             return null;
 
-        var encounter = ModelDb.GetByIdOrNull<EncounterModel>(ModelDb.GetId(encounterType))
-            ?? Activator.CreateInstance(encounterType) as EncounterModel;
+        var encounter = FourthActRouteCatalog.EncounterModelOf(encounterType);
         return encounter is not null
             ? encounter.RoomType
             : null;

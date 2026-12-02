@@ -84,7 +84,7 @@ public class ClowSnow() : ClowExtraEffectCard(2, CardType.Attack, CardRarity.Unc
         DynamicVars[SakuraSnowRules.PerCardDamageVar].UpgradeValueBy(2);
     }
 
-    private int SnowDamage() => ReleasedValue(SakuraSnowRules.PerCardDamageVar);
+    private int SnowDamage() => DynamicVars[SakuraSnowRules.PerCardDamageVar].IntValue;
 }
 
 public class SakuraSnow() : SakuraFormCard(1, CardType.Attack, TargetType.AllEnemies)
@@ -120,5 +120,5 @@ public class SakuraSnow() : SakuraFormCard(1, CardType.Attack, TargetType.AllEne
                 await SakuraSnowRules.ApplyFrostbite(choiceContext, this, receivers);
             });
 
-    private int SnowDamage() => ReleasedValue(SakuraSnowRules.PerCardDamageVar);
+    private int SnowDamage() => DynamicVars[SakuraSnowRules.PerCardDamageVar].IntValue;
 }

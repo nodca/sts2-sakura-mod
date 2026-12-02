@@ -22,34 +22,6 @@ public sealed class WindEnemyContractSuite
         Assert.False(SleepingAffliction.ShouldBlockPlay(sleeping, sleeping, MegaCrit.Sts2.Core.Entities.Cards.AutoPlayType.Default));
     }
 
-    [Fact]
-    public void EncountersRemainExplicitAndScopedToTheFourthAct()
-    {
-        var fly = new FlyEncounter();
-        var illusion = new IllusionEncounter();
-        var windy = new WindyEncounter();
-        Assert.Equal(RoomType.Elite, fly.RoomType);
-        Assert.Equal(RoomType.Elite, illusion.RoomType);
-        Assert.Equal(RoomType.Boss, windy.RoomType);
-        Assert.All(new WindEncounterTemplate[] { fly, illusion, windy }, encounter =>
-        {
-            Assert.False(encounter.ShouldGiveRewards);
-            Assert.True(encounter.IsValidForAct(new SakuraFourthAct()));
-            Assert.False(encounter.IsValidForAct(new Glory()));
-        });
-        Assert.Equal([typeof(FlyEncounter), typeof(IllusionEncounter)], WindEnemyCatalog.EliteEncounterTypes);
-        Assert.Equal(typeof(WindyEncounter), WindEnemyCatalog.BossEncounterType);
-        Assert.Equal(
-            [SourceCardIdentity.Fly, SourceCardIdentity.Illusion],
-            WindEnemyCatalog.EliteEncounters.Select(static encounter => encounter.RewardIdentity));
-        Assert.Equal(SourceCardIdentity.Windy, WindEnemyCatalog.BossEncounter.RewardIdentity);
-        Assert.Equal(["CENTER"], fly.Slots);
-        Assert.Equal(["LEFT", "CENTER", "RIGHT"], illusion.Slots);
-        Assert.Equal(["ATTENDANT", "BOSS"], windy.Slots);
-        Assert.All(new WindEncounterTemplate[] { fly, illusion, windy }, static encounter => Assert.True(encounter.HasScene));
-        Assert.Equal(7, WindEnemyCatalog.MonsterTypes.Distinct().Count());
-    }
-
     [Theory]
     [InlineData(0, 0)]
     [InlineData(1, 1)]
@@ -113,23 +85,10 @@ public sealed class WindEnemyContractSuite
     }
 
     [Fact]
-    public void WindLocalizationIncludesEveryVisibleIdentity()
+    public void WindIllusionPowerIsLocalized()
     {
-        var englishMonsters = ReadJson("SakuraMod/localization/eng/monsters.json");
-        var chineseMonsters = ReadJson("SakuraMod/localization/zhs/monsters.json");
         var englishPowers = ReadJson("SakuraMod/localization/eng/powers.json");
         var chinesePowers = ReadJson("SakuraMod/localization/zhs/powers.json");
-        var monsterEntries = WindEnemyCatalog.MonsterTypes
-            .Select(RegressionTestHarness.RegisteredModelEntry)
-            .ToArray();
-        Assert.All(monsterEntries, entry =>
-        {
-            Assert.True(englishMonsters.ContainsKey($"{entry}.name"), $"Missing English {entry}.name.");
-            Assert.True(chineseMonsters.ContainsKey($"{entry}.name"), $"Missing Chinese {entry}.name.");
-            Assert.Contains(englishMonsters.Keys, key => key.StartsWith($"{entry}.moves.", StringComparison.Ordinal));
-            Assert.Contains(chineseMonsters.Keys, key => key.StartsWith($"{entry}.moves.", StringComparison.Ordinal));
-        });
-
         const string illusionTitle = "SAKURA_MOD_POWER_ILLUSION_IDENTITY_POWER.title";
         const string illusionDescription = "SAKURA_MOD_POWER_ILLUSION_IDENTITY_POWER.description";
         Assert.True(englishPowers.ContainsKey(illusionTitle));

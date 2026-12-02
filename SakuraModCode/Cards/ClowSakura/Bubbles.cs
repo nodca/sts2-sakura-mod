@@ -34,7 +34,7 @@ public class ClowBubbles() : ClowExtraEffectCard(1, CardType.Attack, CardRarity.
     {
         foreach (var target in PlayTargets(play))
         {
-            await DealDamage(choiceContext, play, target, ReleasedDamage(), hitVfxNode: SakuraNativeHitFx.WaterSplash);
+            await DealDamage(choiceContext, play, target, DynamicVars["Damage"].IntValue, hitVfxNode: SakuraNativeHitFx.WaterSplash);
             var removed = await RemoveRandomBuff(choiceContext, target);
             await GainUpgradeMagicCharge(choiceContext, removed);
         }
@@ -44,7 +44,7 @@ public class ClowBubbles() : ClowExtraEffectCard(1, CardType.Attack, CardRarity.
     {
         foreach (var target in PlayTargets(play))
         {
-            await DealDamage(choiceContext, play, target, ReleasedDamage(), hitVfxNode: SakuraNativeHitFx.WaterSplash);
+            await DealDamage(choiceContext, play, target, DynamicVars["Damage"].IntValue, hitVfxNode: SakuraNativeHitFx.WaterSplash);
             var removed = await RemoveAllBuffs(target);
             await GainUpgradeMagicCharge(choiceContext, removed);
         }
@@ -55,7 +55,7 @@ public class ClowBubbles() : ClowExtraEffectCard(1, CardType.Attack, CardRarity.
     private async Task GainUpgradeMagicCharge(PlayerChoiceContext choiceContext, bool removed)
     {
         if (IsUpgraded && removed && Owner.GetRelic<ClassicSealedBookRelic>() is not null)
-            await SakuraMagicCharge.GainMagic(choiceContext, Owner, ReleasedMagic(), this);
+            await SakuraMagicCharge.GainMagic(choiceContext, Owner, DynamicVars["Magic"].IntValue, this);
     }
 
     private async Task<bool> RemoveRandomBuff(PlayerChoiceContext choiceContext, Creature target)
@@ -91,7 +91,7 @@ public class SakuraBubbles() : SakuraFormCard(0, CardType.Attack, TargetType.All
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play)
     {
         var enemies = CombatState!.HittableEnemies.ToList();
-        await DealDamageToEnemies(choiceContext, play, enemies, ReleasedDamage(), hitVfxNode: SakuraNativeHitFx.WaterSplash);
+        await DealDamageToEnemies(choiceContext, play, enemies, DynamicVars["Damage"].IntValue, hitVfxNode: SakuraNativeHitFx.WaterSplash);
         foreach (var enemy in enemies)
         {
             foreach (var buff in enemy.Powers.Where(SakuraPowerRules.IsBubblesRemovableBuff).ToList())

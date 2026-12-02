@@ -21,23 +21,24 @@ using MegaCrit.Sts2.Core.Nodes.Combat;
 using SakuraMod.SakuraModCode.Character;
 using SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation;
 
+using Cue = SakuraMod.SakuraModCode.FourthAct.Visuals.FourthActAudioCue;
+using Fx = SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation.FourthActFxId;
+
 namespace SakuraMod.SakuraModCode.FourthAct.Fire.Models;
 
-public abstract class FireMonsterBase : FourthActMonsterTemplate
+public sealed class SwordMonster : FourthActMonsterTemplate
 {
-    protected abstract int BaseHp { get; }
-    protected abstract int ToughHp { get; }
-    public override int MinInitialHp => AscensionHelper.GetValueIfAscension(AscensionLevel.ToughEnemies, ToughHp, BaseHp);
-    public override int MaxInitialHp => MinInitialHp;
-}
+    private static readonly FourthActMove SlashMove = new("SLASH", new(FourthActElement.Blade, Cue.BladeSlash,
+        Cue.SlashHit, Fx.SwordGlint, Fx.SwordSlash));
+    private static readonly FourthActMove DoubleCutMove = new("DOUBLE_CUT", new(FourthActElement.Blade,
+        Cue.BladeDoubleCut, Cue.SlashHit, Fx.SwordGlint, ImpactCycle: [Fx.SwordCutDown, Fx.SwordCutUp]));
 
-public sealed class SwordMonster : FireMonsterBase
-{
-    protected override int BaseHp => FireEnemyRules.SwordHp; protected override int ToughHp => FireEnemyRules.SwordToughHp;
+    internal override FourthActElement Element => FourthActElement.Blade;
+    internal override IReadOnlyList<FourthActMove> Moves => [SlashMove, DoubleCutMove];
+
+    protected override int BaseInitialHp => FireEnemyRules.SwordHp; protected override int ToughInitialHp => FireEnemyRules.SwordToughHp;
     public override string? CustomVisualsPath => FireEnemyAssets.Sword;
-    protected override IEnumerable<string> MonsterAssetPaths => [CustomVisualsPath!];
-    protected override NCreatureVisuals? CreateStandee() =>
-        SakuraStandeeVisuals.CreateFourthActEnemy(CustomVisualsPath!, "The Sword");
+    protected override string StandeeLabel => "The Sword";
     public override async Task AfterAddedToRoom() { await base.AfterAddedToRoom(); await PowerCmd.Apply<SwordBlockFeedingPower>(new ThrowingPlayerChoiceContext(), Creature, 1, Creature, null, true); }
 
     // 锋芒: the edge burns brighter with every stored bonus until the next attack spends it.
@@ -48,8 +49,8 @@ public sealed class SwordMonster : FireMonsterBase
     internal override Color StandeeStateColor => new(1f, 0.42f, 0.18f);
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
-        var slash = new MoveState("SLASH", Hit, new SingleAttackIntent(FireEnemyRules.SwordSlash));
-        var cut = new MoveState("DOUBLE_CUT", HitTwice, new MultiAttackIntent(FireEnemyRules.SwordDoubleCut, 2));
+        var slash = new MoveState(SlashMove.Id, Hit, new SingleAttackIntent(FireEnemyRules.SwordSlash));
+        var cut = new MoveState(DoubleCutMove.Id, HitTwice, new MultiAttackIntent(FireEnemyRules.SwordDoubleCut, 2));
         slash.FollowUpState = cut; cut.FollowUpState = slash;
         return new MonsterMoveStateMachine([slash, cut], slash);
     }
@@ -65,8 +66,15 @@ public sealed class SwordMonster : FireMonsterBase
     }
 }
 
-public sealed class LibraPanMonster : FireMonsterBase
+public sealed class LibraPanMonster : FourthActMonsterTemplate
 {
+    private static readonly FourthActMove WeighMove = new("WEIGH", new(FourthActElement.Light, Cue.LibraWeigh,
+        Cue.HeavyHit, ImpactCycle: [Fx.LibraMoonWeight, Fx.LibraSunWeight], ImpactAnchor: FourthActFxAnchor.Head));
+
+    // Variant 0 is the moon (left) pan, 1 the sun (right) pan.
+    internal override FourthActElement Element => FourthActElement.Light;
+    internal override IReadOnlyList<FourthActMove> Moves => [WeighMove];
+
     private const float ClickMargin = 12f;
     private bool IsLeftPan => Creature.SlotName == "LEFT";
     private string StandeePath => IsLeftPan ? LibraEnemyAssets.Moon : LibraEnemyAssets.Sun;
@@ -75,12 +83,13 @@ public sealed class LibraPanMonster : FireMonsterBase
         ? new Vector2(LibraEnemyAssets.MoonWidth, LibraEnemyAssets.MoonHeight)
         : new Vector2(LibraEnemyAssets.SunWidth, LibraEnemyAssets.SunHeight);
 
-    protected override int BaseHp => FireEnemyRules.LibraPanHp; protected override int ToughHp => FireEnemyRules.LibraToughPanHp;
+    protected override int BaseInitialHp => FireEnemyRules.LibraPanHp; protected override int ToughInitialHp => FireEnemyRules.LibraToughPanHp;
     public override string? CustomVisualsPath => LibraEnemyAssets.Moon;
     internal override Color StandeeAccent => IsLeftPan ? new Color(0.82f, 0.88f, 1f) : base.StandeeAccent;
     protected override IEnumerable<string> MonsterAssetPaths =>
         [.. LibraEnemyAssets.All, Fire.Visuals.LibraVisualController.VignetteShaderPath, Fire.Visuals.LibraHaloVisual.ShaderPath];
 
+    protected override string StandeeLabel => IsLeftPan ? "Libra Moon Pan" : "Libra Sun Pan";
     protected override NCreatureVisuals? CreateStandee()
     {
         var scaledSize = VisibleSize * StandeeScale;
@@ -89,7 +98,7 @@ public sealed class LibraPanMonster : FireMonsterBase
         var bounds = new Rect2(center - boundsSize * 0.5f, boundsSize);
         return SakuraStandeeVisuals.CreateStatic(
             StandeePath,
-            IsLeftPan ? "Libra Moon Pan" : "Libra Sun Pan",
+            StandeeLabel,
             StandeeScale,
             center,
             bounds,
@@ -106,7 +115,7 @@ public sealed class LibraPanMonster : FireMonsterBase
     }
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
-        var strike = new MoveState("WEIGH", Weigh, new SingleAttackIntent(FireEnemyRules.LibraAttack));
+        var strike = new MoveState(WeighMove.Id, Weigh, new SingleAttackIntent(FireEnemyRules.LibraAttack));
         strike.FollowUpState = strike;
         return new MonsterMoveStateMachine([strike], strike);
     }
@@ -116,23 +125,37 @@ public sealed class LibraPanMonster : FireMonsterBase
     }
 }
 
-public sealed class FireyMonster : FireMonsterBase
+public sealed class FireyMonster : FourthActMonsterTemplate
 {
+    private static readonly FourthActMove FlameBreathMove = new("FLAME_BREATH", new(FourthActElement.Fire,
+        Cue.FlameBreath, CastFx: Fx.FireCore, TravelFx: Fx.FlameStream));
+    private static readonly FourthActMove ArsonMove = new("ARSON", new(FourthActElement.Fire, Cue.FireCast,
+        CastFx: Fx.FireCore, ImpactFx: Fx.FireImpact, TravelFx: Fx.Firebrand));
+    private static readonly FourthActMove BreathKindleMove = new("BREATH_KINDLE", new(FourthActElement.Fire, Cue.Buff,
+        CastFx: Fx.FireRing, ImpactFx: Fx.EmberRise, Charge: false, ImpactAnchor: FourthActFxAnchor.Feet));
+    // Variant: 0/1/2 by the target's Burn count.
+    private static readonly FourthActMove FireballMove = new("FIREBALL", new(FourthActElement.Fire, Cue.FireballCast,
+        Cue.FireImpact, Fx.FireballCharge, TravelFx: Fx.FireballShot, CastAnchor: FourthActFxAnchor.Head,
+        ImpactCycle: [Fx.FireballBlastSmall, Fx.FireballBlastMedium, Fx.FireballBlastLarge]));
+
+    internal override FourthActElement Element => FourthActElement.Fire;
+    internal override FourthActFxId? Ambient => FourthActFxId.FireHeatHaze;
+    internal override IReadOnlyList<FourthActMove> Moves => [FlameBreathMove, ArsonMove, BreathKindleMove,
+        FireballMove];
+
     private const int FlameBreathBaseHits = 2, ArsonBurns = 2;
     private bool _isAttacking;
     // Like Test Subject's Multi Claw, every Flame Breath permanently adds a hit.
     private int _breathHits = FlameBreathBaseHits;
-    protected override int BaseHp => FireEnemyRules.FireyHp; protected override int ToughHp => FireEnemyRules.FireyToughHp;
+    protected override int BaseInitialHp => FireEnemyRules.FireyHp; protected override int ToughInitialHp => FireEnemyRules.FireyToughHp;
     public override string? CustomVisualsPath => FireEnemyAssets.Firey;
-    protected override IEnumerable<string> MonsterAssetPaths => [CustomVisualsPath!];
-    protected override NCreatureVisuals? CreateStandee() =>
-        SakuraStandeeVisuals.CreateFourthActEnemy(CustomVisualsPath!, "Firey");
+    protected override string StandeeLabel => "Firey";
     public override async Task AfterAddedToRoom() { await base.AfterAddedToRoom(); await PowerCmd.Apply<FireSovereigntyPower>(new ThrowingPlayerChoiceContext(), Creature, 1, Creature, null, true); }
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
-        var breath = new MoveState("FLAME_BREATH", Breath, new MultiAttackIntent(FireEnemyRules.FlameBreath, () => _breathHits), new GrowingStatusIntent(() => _breathHits), new BuffIntent());
-        var arson = new MoveState("ARSON", Arson, new SingleAttackIntent(FireEnemyRules.ArsonAttack), new StatusIntent(ArsonBurns));
-        var ball = new MoveState("FIREBALL", Ball, new SingleAttackIntent(() => FireEnemyRules.FireballDamage(
+        var breath = new MoveState(FlameBreathMove.Id, Breath, new MultiAttackIntent(FireEnemyRules.FlameBreath, () => _breathHits), new GrowingStatusIntent(() => _breathHits), new BuffIntent());
+        var arson = new MoveState(ArsonMove.Id, Arson, new SingleAttackIntent(FireEnemyRules.ArsonAttack), new StatusIntent(ArsonBurns));
+        var ball = new MoveState(FireballMove.Id, Ball, new SingleAttackIntent(() => FireEnemyRules.FireballDamage(
             FourthActCombatRules.PreviewPlayer(CombatState) is { } player ? BurnDamageTotal(player) : 0)));
         arson.FollowUpState = breath; breath.FollowUpState = ball; ball.FollowUpState = arson;
         return new MonsterMoveStateMachine([arson, breath, ball], arson);
@@ -142,7 +165,7 @@ public sealed class FireyMonster : FireMonsterBase
     {
         await WithBurningHits(() => AttackAsync(DamageCmd.Attack(FireEnemyRules.FlameBreath).FromMonster(this).WithHitCount(_breathHits)));
         _breathHits++;
-        await PerformAsync(FourthActMovePresentationCatalog.BreathKindle,
+        await PerformAsync(BreathKindleMove.Id,
             () => PowerCmd.Apply<FireyBlazePower>(new ThrowingPlayerChoiceContext(), Creature, 1, Creature, null, false),
             CombatState.Players.Select(static p => p.Creature).Where(static c => c.IsAlive).ToList());
     }
@@ -173,22 +196,36 @@ public sealed class FireyMonster : FireMonsterBase
             .Sum(static burn => burn.DynamicVars.Damage.BaseValue);
 }
 
-public sealed class LightMonster : FireMonsterBase
+public sealed class LightMonster : FourthActMonsterTemplate
 {
-    protected override int BaseHp => FireEnemyRules.LightHp; protected override int ToughHp => FireEnemyRules.LightToughHp;
+    private static readonly FourthActMove RadianceMove = new("RADIANCE", new(FourthActElement.Light, Cue.LightCast,
+        Cue.BluntHit, Fx.LightHalo, Fx.LightBurst, CastAnchor: FourthActFxAnchor.Head));
+    private static readonly FourthActMove BenedictionMove = new("BENEDICTION", new(FourthActElement.Light,
+        Cue.LightCast, Cue.BluntHit, Fx.LightHalo, Fx.LightBurst, CastAnchor: FourthActFxAnchor.Head));
+    private static readonly FourthActMove BenedictionHealMove = new("BENEDICTION_HEAL", new(FourthActElement.Light,
+        Cue.LightHeal, ImpactFx: Fx.LightPillar, Charge: false, ImpactAnchor: FourthActFxAnchor.Feet));
+    // Variant: 0/1/2 by the target's hand size.
+    private static readonly FourthActMove JudgmentMove = new("JUDGMENT", new(FourthActElement.Light, Cue.LightBeam,
+        Cue.HeavyHit, ImpactAnchor: FourthActFxAnchor.Feet, ImpactCycle: [Fx.JudgmentBeamNarrow, Fx.JudgmentBeamWide,
+        Fx.JudgmentBeamFull]));
+
+    internal override FourthActElement Element => FourthActElement.Light;
+    internal override FourthActFxId? Ambient => FourthActFxId.LightRays;
+    internal override IReadOnlyList<FourthActMove> Moves => [RadianceMove, BenedictionMove, BenedictionHealMove,
+        JudgmentMove];
+
+    protected override int BaseInitialHp => FireEnemyRules.LightHp; protected override int ToughInitialHp => FireEnemyRules.LightToughHp;
     public override string? CustomVisualsPath => FireEnemyAssets.Light;
-    protected override IEnumerable<string> MonsterAssetPaths => [CustomVisualsPath!];
-    protected override NCreatureVisuals? CreateStandee() =>
-        SakuraStandeeVisuals.CreateFourthActEnemy(CustomVisualsPath!, "Light");
+    protected override string StandeeLabel => "Light";
     private bool IsEmpowered => FireEnemyRules.IsLightEmpowered(Creature.CurrentHp, Creature.MaxHp);
     internal override float StandeeStateGlow => IsEmpowered ? 0.7f : 0f;
     internal override float AmbientLevel => IsEmpowered ? 1f : 0f;
     public override async Task AfterAddedToRoom() { await base.AfterAddedToRoom(); var context = new ThrowingPlayerChoiceContext(); await PowerCmd.Apply<LightSovereigntyPower>(context, Creature, 1, Creature, null, true); await PowerCmd.Apply<LightBattlePower>(context, Creature, 1, Creature, null, true); }
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
-        var radiance = new MoveState("RADIANCE", Hit, new SingleAttackIntent(FireEnemyRules.Radiance), new StatusIntent(FireEnemyRules.GlarePerMove));
-        var blessing = new MoveState("BENEDICTION", Bless, new SingleAttackIntent(FireEnemyRules.Benediction), new StatusIntent(FireEnemyRules.GlarePerMove), new HealIntent());
-        var judgment = new MoveState("JUDGMENT", Judge, new SingleAttackIntent(() => FireEnemyRules.JudgmentDamage(
+        var radiance = new MoveState(RadianceMove.Id, Hit, new SingleAttackIntent(FireEnemyRules.Radiance), new StatusIntent(FireEnemyRules.GlarePerMove));
+        var blessing = new MoveState(BenedictionMove.Id, Bless, new SingleAttackIntent(FireEnemyRules.Benediction), new StatusIntent(FireEnemyRules.GlarePerMove), new HealIntent());
+        var judgment = new MoveState(JudgmentMove.Id, Judge, new SingleAttackIntent(() => FireEnemyRules.JudgmentDamage(
             FourthActCombatRules.PreviewPlayer(CombatState) is { } player ? CardPile.GetCards(player, PileType.Hand).Count() : 0,
             IsEmpowered)));
         radiance.FollowUpState = blessing; blessing.FollowUpState = judgment; judgment.FollowUpState = radiance;
@@ -214,7 +251,7 @@ public sealed class LightMonster : FireMonsterBase
     {
         await AttackAsync(DamageCmd.Attack(FireEnemyRules.Benediction).FromMonster(this));
         await AddGlare();
-        await PerformAsync(FourthActMovePresentationCatalog.BenedictionHeal, async () =>
+        await PerformAsync(BenedictionHealMove.Id, async () =>
         {
             foreach (var power in Creature.Powers.Where(p => p.TypeForCurrentAmount == PowerType.Debuff).ToList()) await PowerCmd.Remove(power);
             await CreatureCmd.Heal(Creature, IsEmpowered ? FireEnemyRules.EmpoweredBenedictionHeal : FireEnemyRules.BenedictionHeal);

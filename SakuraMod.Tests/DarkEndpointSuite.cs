@@ -24,14 +24,8 @@ public sealed class DarkEndpointSuite
     }
 
     [Fact]
-    public void DarkEncounterAndPowerContractsRemainRegistered()
+    public void DarkPowersDoNotUseGenericMultiplayerScaling()
     {
-        var encounter = new DarkEncounter();
-        Assert.Equal(RoomType.Boss, encounter.RoomType);
-        Assert.False(encounter.ShouldGiveRewards);
-        Assert.Equal(["BOSS"], encounter.Slots);
-        Assert.Equal(typeof(DarkEncounter), DarkEnemyCatalog.EndpointEncounterType);
-        Assert.Equal([typeof(DarkMonster)], DarkEnemyCatalog.MonsterTypes);
         Assert.All(new MegaCrit.Sts2.Core.Models.PowerModel[]
         {
             new DarknessPower(), new DarkSovereigntyPower(), new DarkBattlePower(),

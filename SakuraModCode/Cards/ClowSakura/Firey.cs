@@ -32,8 +32,8 @@ public class ClowFirey() : ClowCard(1, CardType.Skill, CardRarity.Uncommon, Targ
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        var spellCount = ReleasedMagic()
-            + (SakuraElementState.Has(Owner, SakuraElement.Fire) ? ReleasedValue("BonusSpells") : 0);
+        var spellCount = DynamicVars["Magic"].IntValue
+            + (SakuraElementState.Has(Owner, SakuraElement.Fire) ? DynamicVars["BonusSpells"].IntValue : 0);
         await EnterElementState<ClassicFireyPower>(choiceContext);
         await AddGeneratedSpells<SpellHuoShen>(choiceContext, spellCount);
     }

@@ -29,10 +29,6 @@ internal static class SakuraDescriptionRegion
     private static readonly Vector2 ClearOrigin = new(6.15f, 188f);
     private static readonly Dictionary<string, SakuraCardTextureResource> TextureResources = [];
     private static readonly ConditionalWeakTable<NCard, SakuraDescriptionRegionNodes> NodeStates = new();
-    private static readonly string[] KnownVisibleStatusLabels =
-        SakuraStateText.KnownStatusLabels
-            .Select(RemoveRichTextTags)
-            .ToArray();
     private static readonly Dictionary<string, string> StatusTextCache = [];
 
     private const string HeaderPartSeparator = "  ";
@@ -191,7 +187,7 @@ internal static class SakuraDescriptionRegion
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(nativeText);
 
-        var body = DescriptionBody(card, nativeText);
+        var body = DescriptionBody(nativeText);
 
         var header = DescriptionHeader(card);
         var text = header.Length == 0
@@ -208,10 +204,7 @@ internal static class SakuraDescriptionRegion
             BracketedIdentityKeywordCount(card),
             card);
 
-    internal static bool IsExtraEffectDescriptionLineForTests(string text) =>
-        IsExtraEffectDescriptionLine(text, 0, text.Length);
-
-    private static string DescriptionBody(CardModel card, string currentText)
+    private static string DescriptionBody(string currentText)
     {
         var text = RemoveCenterTags(currentText);
         var builder = new StringBuilder(text.Length);
@@ -221,7 +214,7 @@ internal static class SakuraDescriptionRegion
             if (i < text.Length && text[i] is not '\r' and not '\n')
                 continue;
 
-            AppendDescriptionBodyLine(builder, card, text, lineStart, i);
+            AppendDescriptionBodyLine(builder, text, lineStart, i);
             if (i < text.Length && text[i] == '\r' && i + 1 < text.Length && text[i + 1] == '\n')
                 i++;
 
@@ -233,7 +226,6 @@ internal static class SakuraDescriptionRegion
 
     private static void AppendDescriptionBodyLine(
         StringBuilder builder,
-        CardModel card,
         string text,
         int start,
         int end)
@@ -243,11 +235,7 @@ internal static class SakuraDescriptionRegion
         while (end > start && char.IsWhiteSpace(text[end - 1]))
             end--;
 
-        if (start >= end || IsDescriptionHeaderLine(text, start, end))
-            return;
-
-        if (IsExtraEffectDescriptionLine(text, start, end)
-            && !ShouldShowExtraEffectDescription(card))
+        if (start >= end)
             return;
 
         if (builder.Length > 0)
@@ -255,13 +243,6 @@ internal static class SakuraDescriptionRegion
 
         builder.Append(text, start, end - start);
     }
-
-    private static bool ShouldShowExtraEffectDescription(CardModel card) =>
-        card switch
-        {
-            ClowExtraEffectCard clowCard => SakuraSourceCardText.ShouldShowMagicChargeExtraDescription(clowCard),
-            _ => TransparentCard.ShouldShowMagicChargeExtraEffectDescription(card)
-        };
 
     private static string DescriptionHeader(CardModel card) =>
         string.Join('\n', PackHeaderLines(DescriptionHeaderParts(card)));
@@ -348,54 +329,6 @@ internal static class SakuraDescriptionRegion
             or >= '\ufe30' and <= '\ufe6f'
             or >= '\uff00' and <= '\uff60'
             or >= '\uffe0' and <= '\uffe6';
-
-    private static bool IsDescriptionHeaderLine(string text, int start, int end)
-    {
-        var visibleText = RemoveRichTextTags(text, start, end);
-        var index = 0;
-        while (index < visibleText.Length)
-        {
-            var character = visibleText[index];
-            if (char.IsWhiteSpace(character) || character is '。' or '.')
-            {
-                index++;
-                continue;
-            }
-
-            if (TryMatchKnownStatusLabel(visibleText, index, out var labelLength))
-            {
-                index += labelLength;
-                continue;
-            }
-
-            return false;
-        }
-
-        return true;
-    }
-
-    private static bool TryMatchKnownStatusLabel(string text, int start, out int length)
-    {
-        foreach (var label in KnownVisibleStatusLabels)
-        {
-            if (start + label.Length > text.Length
-                || string.CompareOrdinal(text, start, label, 0, label.Length) != 0)
-                continue;
-
-            length = label.Length;
-            return true;
-        }
-
-        length = 0;
-        return false;
-    }
-
-    private static bool IsExtraEffectDescriptionLine(string text, int start, int end)
-    {
-        var visibleText = RemoveRichTextTags(text, start, end).TrimStart();
-        return visibleText.StartsWith("额外效果：", StringComparison.Ordinal)
-               || visibleText.StartsWith("Extra:", StringComparison.Ordinal);
-    }
 
     private static string CurrentLanguageKey() =>
         LocManager.Instance?.Language ?? string.Empty;

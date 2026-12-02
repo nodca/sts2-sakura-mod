@@ -38,7 +38,7 @@ public class ClowSweet() : ClowExtraEffectCard(1, CardType.Skill, CardRarity.Unc
             .Select(static player => player.Creature)
             .ToList();
         foreach (var target in targets)
-            await CreatureCmd.Heal(target, ReleasedValue("Heal"));
+            await CreatureCmd.Heal(target, DynamicVars["Heal"].IntValue);
     }
 
     protected override async Task PlayActivatedCard(PlayerChoiceContext choiceContext, CardPlay play) =>
@@ -48,7 +48,7 @@ public class ClowSweet() : ClowExtraEffectCard(1, CardType.Skill, CardRarity.Unc
                 .Where(static player => player.Creature.IsAlive)
                 .Select(static player => player.Creature)
                 .ToList(),
-            ReleasedValue("Heal"),
+            DynamicVars["Heal"].IntValue,
             Owner.Creature,
             this,
             silent: false);
@@ -68,7 +68,7 @@ public class SakuraSweet() : SakuraFormCard(2, CardType.Power, TargetType.None)
                 .Where(static player => player.Creature.IsAlive)
                 .Select(static player => player.Creature)
                 .ToList(),
-            ReleasedMagic(),
+            DynamicVars["Magic"].IntValue,
             Owner.Creature,
             this,
             silent: false);
