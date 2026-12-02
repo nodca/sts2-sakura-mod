@@ -32,8 +32,8 @@ public class ClowEarthy() : ClowCard(1, CardType.Skill, CardRarity.Uncommon, Tar
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        var spellCount = ReleasedMagic()
-            + (SakuraElementState.Has(Owner, SakuraElement.Earth) ? ReleasedValue("BonusSpells") : 0);
+        var spellCount = DynamicVars["Magic"].IntValue
+            + (SakuraElementState.Has(Owner, SakuraElement.Earth) ? DynamicVars["BonusSpells"].IntValue : 0);
         await EnterElementState<ClassicEarthyPower>(choiceContext);
         await AddGeneratedSpells<SpellLeiDi>(choiceContext, spellCount);
     }

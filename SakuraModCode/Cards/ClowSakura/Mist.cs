@@ -31,7 +31,7 @@ public class ClowMist() : ClowExtraEffectCard(1, CardType.Skill, CardRarity.Comm
     protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<PoisonPower>(4)];
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play) =>
-        await ApplyPowerToEnemies<PoisonPower>(choiceContext, ReleasedValue("PoisonPower"));
+        await ApplyPowerToEnemies<PoisonPower>(choiceContext, DynamicVars["PoisonPower"].IntValue);
 
     protected override async Task PlayActivatedCard(PlayerChoiceContext choiceContext, CardPlay play)
     {
@@ -57,6 +57,6 @@ public class SakuraMist() : SakuraFormCard(1, CardType.Power, TargetType.None)
         foreach (var enemy in CombatState!.HittableEnemies)
             await CreatureCmd.LoseBlock(choiceContext, enemy, enemy.Block, Owner.Creature);
 
-        await ApplyPower<NoxiousFumesPower>(choiceContext, Owner.Creature, ReleasedValue("NoxiousFumesPower"));
+        await ApplyPower<NoxiousFumesPower>(choiceContext, Owner.Creature, DynamicVars["NoxiousFumesPower"].IntValue);
     }
 }

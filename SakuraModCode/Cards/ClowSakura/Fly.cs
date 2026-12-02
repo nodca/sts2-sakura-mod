@@ -41,9 +41,9 @@ public class ClowFly() : ClowExtraEffectCard(0, CardType.Skill, CardRarity.Uncom
 
     private async Task GainAirborne(PlayerChoiceContext choiceContext, int extraAirborne)
     {
-        await ApplyPower<AirbornePower>(choiceContext, Owner.Creature, ReleasedValue("AirbornePower") + extraAirborne);
+        await ApplyPower<AirbornePower>(choiceContext, Owner.Creature, DynamicVars["AirbornePower"].IntValue + extraAirborne);
         if (IsUpgraded)
-            await CardPileCmd.Draw(choiceContext, ReleasedValue("Cards"), Owner, false);
+            await CardPileCmd.Draw(choiceContext, DynamicVars["Cards"].IntValue, Owner, false);
     }
 
     // The upgrade unlocks the draw line; no displayed number changes.
@@ -56,5 +56,5 @@ public class SakuraFly() : SakuraFormCard(1, CardType.Power, TargetType.None)
     protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(2)];
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play) =>
-        await ApplyPower<ClassicFlyPower>(choiceContext, Owner.Creature, ReleasedValue("Cards"));
+        await ApplyPower<ClassicFlyPower>(choiceContext, Owner.Creature, DynamicVars["Cards"].IntValue);
 }

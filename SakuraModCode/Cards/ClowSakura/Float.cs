@@ -31,7 +31,7 @@ public class ClowFloat() : ClowCard(1, CardType.Power, CardRarity.Uncommon, Targ
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Magic", 1)];
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play) =>
-        await ApplyPower<ClassicFloatPower>(choiceContext, Owner.Creature, ReleasedMagic());
+        await ApplyPower<ClassicFloatPower>(choiceContext, Owner.Creature, DynamicVars["Magic"].IntValue);
 
     protected override void OnUpgrade() => AddKeywordIfMissing(CardKeyword.Innate);
 }
@@ -43,7 +43,7 @@ public class SakuraFloat() : SakuraFormCard(1, CardType.Power, TargetType.None)
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Magic", 2)];
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play) =>
-        await ApplyPower<ClassicFloatSakuraPower>(choiceContext, Owner.Creature, ReleasedMagic());
+        await ApplyPower<ClassicFloatSakuraPower>(choiceContext, Owner.Creature, DynamicVars["Magic"].IntValue);
 }
 
 internal static class SakuraFreezeRules

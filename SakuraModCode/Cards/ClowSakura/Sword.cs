@@ -75,14 +75,14 @@ public class SakuraSword() : SakuraFormCard(1, CardType.Attack, TargetType.AnyEn
                 choiceContext,
                 play,
                 target,
-                ReleasedDamage(),
+                DynamicVars["Damage"].IntValue,
                 hitSfx: ClowSword.StrikeSfx,
                 hitVfx: SakuraNativeHitFx.Slash);
             await DealDamage(
                 choiceContext,
                 play,
                 target,
-                target.CurrentHp * ReleasedMagic() / 100,
+                target.CurrentHp * DynamicVars["Magic"].IntValue / 100,
                 ValueProp.Unblockable);
         }
     }

@@ -30,7 +30,7 @@ public class ClowChange() : ClowExtraEffectCard(1, CardType.Skill, CardRarity.Co
     protected override async Task PlayActivatedCard(PlayerChoiceContext choiceContext, CardPlay play)
     {
         await PlayCard(choiceContext, play);
-        await CardPileCmd.Draw(choiceContext, ReleasedValue("ExtraCards"), Owner, false);
+        await CardPileCmd.Draw(choiceContext, DynamicVars["ExtraCards"].IntValue, Owner, false);
     }
 
     private async Task SwapWithDiscard(PlayerChoiceContext choiceContext)
@@ -76,7 +76,7 @@ public class SakuraChange() : SakuraFormCard(0, CardType.Skill, TargetType.None)
         var hand = CardPile.GetCards(Owner, PileType.Hand).Where(card => card != this).ToList();
         if (hand.Count > 0)
             await CardCmd.Discard(choiceContext, hand);
-        var drawn = await CardPileCmd.Draw(choiceContext, ReleasedValue("Cards"), Owner, false);
+        var drawn = await CardPileCmd.Draw(choiceContext, DynamicVars["Cards"].IntValue, Owner, false);
 
         var candidates = drawn.Where(card => card.Pile?.Type == PileType.Hand && ChangeRules.HasSwappableCost(card)).ToList();
         if (candidates.Count < 2)

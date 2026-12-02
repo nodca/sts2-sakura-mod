@@ -32,8 +32,8 @@ public class ClowWindy() : ClowCard(1, CardType.Skill, CardRarity.Uncommon, Targ
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        var spellCount = ReleasedMagic()
-            + (SakuraElementState.Has(Owner, SakuraElement.Wind) ? ReleasedValue("BonusSpells") : 0);
+        var spellCount = DynamicVars["Magic"].IntValue
+            + (SakuraElementState.Has(Owner, SakuraElement.Wind) ? DynamicVars["BonusSpells"].IntValue : 0);
         await EnterElementState<ClassicWindyPower>(choiceContext);
         await AddGeneratedSpells<SpellFengHua>(choiceContext, spellCount);
     }

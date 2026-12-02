@@ -1,22 +1,60 @@
 using Godot;
+using MegaCrit.Sts2.Core.Entities.Ascension;
+using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Audio;
 using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Nodes.Combat;
+using SakuraMod.SakuraModCode.Character;
 using SakuraMod.SakuraModCode.FourthAct.Visuals;
 using SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation;
 using STS2RitsuLib.Scaffolding.Content;
 
 namespace SakuraMod.SakuraModCode.FourthAct;
 
-// Shared presentation contract for every fourth-act monster: its element decides the hit
-// material sound, death cue and standee shader, its standee never moves on its own, and its
-// moves resolve through FourthActMoveFx with the catalog's effects preloaded.
+// Shared contract for every fourth-act monster (and The Nothing). Each monster declares its
+// own definition here: element (hit material, death cue, standee shader), ambient layer, extra
+// effects, and the presentation of every move. Moves resolve through FourthActMoveFx with all
+// of those effects preloaded.
 public abstract class FourthActMonsterTemplate : ModMonsterTemplate
 {
-    internal FourthActElement Element => FourthActMovePresentationCatalog.ElementOf(GetType());
+    internal abstract FourthActElement Element { get; }
+
+    // Long-lived layer the monster keeps while alive (FourthActStandeeMaterial owns it).
+    internal virtual FourthActFxId? Ambient => null;
+
+    // Effects shown outside its moves (a power's bind, a relic-like corona), preloaded too.
+    internal virtual IReadOnlyList<FourthActFxId> PowerFx => [];
+
+    // Every MoveState id and every sub-action the monster plays inside a move.
+    internal abstract IReadOnlyList<FourthActMove> Moves { get; }
+
+    protected abstract int BaseInitialHp { get; }
+    protected abstract int ToughInitialHp { get; }
+    protected abstract string StandeeLabel { get; }
+
+    protected static bool IsDeadly => AscensionHelper.GetValueIfAscension(AscensionLevel.DeadlyEnemies, 1, 0) == 1;
+    protected static bool IsTough => AscensionHelper.GetValueIfAscension(AscensionLevel.ToughEnemies, 1, 0) == 1;
+
+    public override int MinInitialHp =>
+        AscensionHelper.GetValueIfAscension(AscensionLevel.ToughEnemies, ToughInitialHp, BaseInitialHp);
+    public override int MaxInitialHp => MinInitialHp;
 
     private FourthActElementProfile Profile => FourthActElements.Profile(Element);
+
+    // A move without a declared presentation still plays the element floor; the definition
+    // contract suite keeps every shipped MoveState declared.
+    internal FourthActMovePresentation Presentation(string moveId)
+    {
+        foreach (var move in Moves)
+        {
+            if (move.Id == moveId)
+                return move.Presentation;
+        }
+
+        MainFile.Logger.Warn($"Fourth-act move {GetType().Name}.{moveId} has no presentation entry.");
+        return new FourthActMovePresentation(Element);
+    }
 
     public override bool HasDeathSfx => true;
     public override string DeathSfx => FourthActEnemyAudio.PathFor(Profile.Death);
@@ -28,12 +66,35 @@ public abstract class FourthActMonsterTemplate : ModMonsterTemplate
 
     public sealed override IEnumerable<string> AssetPaths =>
         MonsterAssetPaths
-            .Concat(FourthActMovePresentationCatalog.AssetPathsFor(GetType()))
+            .Concat(EffectIds().Distinct().Select(FourthActFxScenes.PathFor))
+            .Append(FourthActElements.StandeeShaderPath(Element))
             .Distinct();
 
-    protected abstract IEnumerable<string> MonsterAssetPaths { get; }
+    protected virtual IEnumerable<string> MonsterAssetPaths => [CustomVisualsPath!];
 
-    protected abstract NCreatureVisuals? CreateStandee();
+    protected virtual NCreatureVisuals? CreateStandee() =>
+        SakuraStandeeVisuals.CreateFourthActEnemy(CustomVisualsPath!, StandeeLabel);
+
+    private IEnumerable<FourthActFxId> EffectIds()
+    {
+        yield return Profile.Impact;
+        foreach (var presentation in Moves.Select(static move => move.Presentation))
+        {
+            if (presentation.CastFx is { } cast)
+                yield return cast;
+            if (presentation.ImpactFx is { } impact)
+                yield return impact;
+            if (presentation.TravelFx is { } travel)
+                yield return travel;
+            foreach (var variant in presentation.ImpactCycle ?? [])
+                yield return variant;
+        }
+
+        if (Ambient is { } ambient)
+            yield return ambient;
+        foreach (var fx in PowerFx)
+            yield return fx;
+    }
 
     protected sealed override NCreatureVisuals? TryCreateCreatureVisuals()
     {

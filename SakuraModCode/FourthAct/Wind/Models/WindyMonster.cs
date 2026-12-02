@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.Nodes.Vfx.Utilities;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Ascension;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -12,10 +13,35 @@ using SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation;
 using SakuraMod.SakuraModCode.FourthAct.Wind.Intents;
 using SakuraMod.SakuraModCode.FourthAct.Wind.Powers;
 
+using Cue = SakuraMod.SakuraModCode.FourthAct.Visuals.FourthActAudioCue;
+using Fx = SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation.FourthActFxId;
+
 namespace SakuraMod.SakuraModCode.FourthAct.Wind.Models;
 
 public sealed class WindyMonster : WindMonsterTemplate
 {
+    // The first and second light attacks look the same.
+    private static readonly FourthActMovePresentation Gusts = new FourthActMovePresentation(FourthActElement.Wind,
+        Cue.WindAttack, Cue.SlashHit, Fx.GaleGather, Pose: true, ImpactCycle: [Fx.WindBladeA, Fx.WindBladeB]);
+    private static readonly FourthActMovePresentation Gust = new FourthActMovePresentation(FourthActElement.Wind,
+        Cue.WindAttack, Cue.BluntHit, Fx.GaleGather, Fx.GustBurst, Pose: true, TravelFx: Fx.GustBolt);
+    private static readonly FourthActMove FirstGustsMove = new("FIRST_GUSTS", Gusts);
+    private static readonly FourthActMove FirstGustMove = new("FIRST_GUST", Gust);
+    private static readonly FourthActMove SecondGustsMove = new("SECOND_GUSTS", Gusts);
+    private static readonly FourthActMove SecondGustMove = new("SECOND_GUST", Gust);
+    private static readonly FourthActMove SummonAttendantMove = new("SUMMON_ATTENDANT", new(FourthActElement.Wind,
+        Cue.WindySummon, CastFx: Fx.SummonSwirl, Pose: true));
+    private static readonly FourthActMove HeavyGaleMove = new("HEAVY_GALE", new(FourthActElement.Wind,
+        Cue.HeavyWindAttack, Cue.HeavyHit, Fx.TornadoForm, Fx.TornadoHit, Pose: true, TravelFx: Fx.TornadoTravel,
+        CastAnchor: FourthActFxAnchor.Feet, ImpactAnchor: FourthActFxAnchor.Feet, Shake: ShakeStrength.Strong));
+
+    internal override FourthActElement Element => FourthActElement.Wind;
+    internal override FourthActFxId? Ambient => FourthActFxId.GaleStreaks;
+    internal override IReadOnlyList<FourthActFxId> PowerFx => [FourthActFxId.BindCoil, FourthActFxId.BindReturn,
+        FourthActFxId.WindWallShield, FourthActFxId.WindWallDeflect];
+    internal override IReadOnlyList<FourthActMove> Moves => [FirstGustsMove, FirstGustMove, SecondGustsMove,
+        SecondGustMove, SummonAttendantMove, HeavyGaleMove];
+
     public const int BaseHp = 600;
     public const int ToughHp = 635;
     public const int BaseMultiDamage = 5;
@@ -44,9 +70,8 @@ public sealed class WindyMonster : WindMonsterTemplate
         new DebuffIntent(strong: true)
     ];
 
-    public override int MinInitialHp =>
-        AscensionHelper.GetValueIfAscension(AscensionLevel.ToughEnemies, ToughHp, BaseHp);
-    public override int MaxInitialHp => MinInitialHp;
+    protected override int BaseInitialHp => BaseHp;
+    protected override int ToughInitialHp => ToughHp;
     public int MultiDamage => AscensionHelper.GetValueIfAscension(AscensionLevel.DeadlyEnemies, DeadlyMultiDamage, BaseMultiDamage);
     public int SingleDamage => AscensionHelper.GetValueIfAscension(AscensionLevel.DeadlyEnemies, DeadlySingleDamage, BaseSingleDamage);
     public int HeavyDamage => AscensionHelper.GetValueIfAscension(AscensionLevel.DeadlyEnemies, DeadlyHeavyDamage, BaseHeavyDamage);
@@ -64,20 +89,20 @@ public sealed class WindyMonster : WindMonsterTemplate
 
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
-        var firstMulti = new MoveState("FIRST_GUSTS", targets => MultiAttack(targets, WindyAction.FirstGusts),
+        var firstMulti = new MoveState(FirstGustsMove.Id, targets => MultiAttack(targets, WindyAction.FirstGusts),
             new MultiAttackIntent(MultiDamage, MultiHits), new DebuffIntent(strong: true));
-        var firstSingle = new MoveState("FIRST_GUST", targets => SingleAttack(targets, WindyAction.FirstGust),
+        var firstSingle = new MoveState(FirstGustMove.Id, targets => SingleAttack(targets, WindyAction.FirstGust),
             new SingleAttackIntent(() => SingleDamage), new DebuffIntent(strong: true));
-        var secondMulti = new MoveState("SECOND_GUSTS", targets => MultiAttack(targets, WindyAction.SecondGusts),
+        var secondMulti = new MoveState(SecondGustsMove.Id, targets => MultiAttack(targets, WindyAction.SecondGusts),
             new MultiAttackIntent(MultiDamage, MultiHits), new DebuffIntent(strong: true));
-        var secondSingle = new MoveState("SECOND_GUST", targets => SingleAttack(targets, WindyAction.SecondGust),
+        var secondSingle = new MoveState(SecondGustMove.Id, targets => SingleAttack(targets, WindyAction.SecondGust),
             new SingleAttackIntent(() => SingleDamage), new DebuffIntent(strong: true));
         var summon = new MoveState(
-            "SUMMON_ATTENDANT",
+            SummonAttendantMove.Id,
             targets => SummonAttendant(targets, WindyAction.SummonAttendant),
             new WindAttendantSummonIntent(() => _preparedAttendant),
             new DebuffIntent(strong: true));
-        var heavy = new MoveState("HEAVY_GALE", targets => HeavyAttack(targets, WindyAction.HeavyGale),
+        var heavy = new MoveState(HeavyGaleMove.Id, targets => HeavyAttack(targets, WindyAction.HeavyGale),
             new SingleAttackIntent(() => HeavyDamage), new DebuffIntent(strong: true));
         var firstLight = new RandomBranchState("FIRST_LIGHT_BRANCH");
         var attendantCheck = new ConditionalBranchState("ATTENDANT_CHECK");

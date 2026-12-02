@@ -31,7 +31,7 @@ public class ClowDark() : ClowCard(1, CardType.Power, CardRarity.Rare, TargetTyp
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Magic", 1)];
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play) =>
-        await ApplyPower<ClassicDarkPower>(choiceContext, Owner.Creature, ReleasedMagic());
+        await ApplyPower<ClassicDarkPower>(choiceContext, Owner.Creature, DynamicVars["Magic"].IntValue);
 
     protected override void OnUpgrade() => DynamicVars["Magic"].UpgradeValueBy(2);
 }
@@ -42,5 +42,5 @@ public class SakuraDark() : SakuraFormCard(1, CardType.Power, TargetType.None)
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Magic", 2)];
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play) =>
-        await ApplyPower<ClassicDarkSakuraPower>(choiceContext, Owner.Creature, ReleasedMagic());
+        await ApplyPower<ClassicDarkSakuraPower>(choiceContext, Owner.Creature, DynamicVars["Magic"].IntValue);
 }

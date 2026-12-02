@@ -1,3 +1,4 @@
+using SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Ascension;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -9,6 +10,9 @@ using MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine;
 using MegaCrit.Sts2.Core.ValueProps;
 using SakuraMod.SakuraModCode.FourthAct.Visuals;
 using SakuraMod.SakuraModCode.FourthAct.Wind.Powers;
+
+using Cue = SakuraMod.SakuraModCode.FourthAct.Visuals.FourthActAudioCue;
+using Fx = SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation.FourthActFxId;
 
 namespace SakuraMod.SakuraModCode.FourthAct.Wind.Models;
 
@@ -23,6 +27,12 @@ public abstract class WindAttendantMonster : WindMonsterTemplate
 
 public sealed class DashMonster : WindAttendantMonster
 {
+    private static readonly FourthActMove DashMove = new("DASH", new(FourthActElement.Wind, Cue.WindAttack,
+        Cue.SlashHit, Fx.DashAfterimage, Fx.DashSlash, Pose: true));
+
+    internal override FourthActElement Element => FourthActElement.Wind;
+    internal override IReadOnlyList<FourthActMove> Moves => [DashMove];
+
     public const int BaseHp = 90;
     public const int ToughHp = 95;
     public const int BaseDamage = 8;
@@ -34,14 +44,14 @@ public sealed class DashMonster : WindAttendantMonster
     protected override string StandeePath => WindEnemyAssets.Dash;
     protected override string StandeeLabel => "Dash";
     protected override IEnumerable<AbstractIntent> DeclaredIntents => [new SingleAttackIntent(BaseDamage)];
-    public override int MinInitialHp => AscensionHelper.GetValueIfAscension(AscensionLevel.ToughEnemies, ToughHp, BaseHp);
-    public override int MaxInitialHp => MinInitialHp;
+    protected override int BaseInitialHp => BaseHp;
+    protected override int ToughInitialHp => ToughHp;
     public int Damage => AscensionHelper.GetValueIfAscension(AscensionLevel.DeadlyEnemies, DeadlyDamage, BaseDamage) + _growth;
     public int Growth => AscensionHelper.GetValueIfAscension(AscensionLevel.DeadlyEnemies, DeadlyGrowth, BaseGrowth);
 
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
-        var dash = new MoveState("DASH", Attack, new SingleAttackIntent(() => Damage));
+        var dash = new MoveState(DashMove.Id, Attack, new SingleAttackIntent(() => Damage));
         dash.FollowUpState = dash;
         return new MonsterMoveStateMachine([dash], dash);
     }
@@ -55,6 +65,13 @@ public sealed class DashMonster : WindAttendantMonster
 
 public sealed class FloatMonster : WindAttendantMonster
 {
+    private static readonly FourthActMove FloatMove = new("FLOAT", new(FourthActElement.Wind, Cue.Buff,
+        ImpactFx: Fx.FloatGuard, TravelFx: Fx.FloatUpdraft));
+
+    // Float passes Windy as the target: the updraft flies there and the guard lands on it.
+    internal override FourthActElement Element => FourthActElement.Wind;
+    internal override IReadOnlyList<FourthActMove> Moves => [FloatMove];
+
     public const int BaseHp = 85;
     public const int ToughHp = 90;
     public const int BlockPerDraw = 2;
@@ -62,8 +79,8 @@ public sealed class FloatMonster : WindAttendantMonster
     protected override string StandeePath => WindEnemyAssets.Float;
     protected override string StandeeLabel => "Float";
     protected override IEnumerable<AbstractIntent> DeclaredIntents => [new DefendIntent()];
-    public override int MinInitialHp => AscensionHelper.GetValueIfAscension(AscensionLevel.ToughEnemies, ToughHp, BaseHp);
-    public override int MaxInitialHp => MinInitialHp;
+    protected override int BaseInitialHp => BaseHp;
+    protected override int ToughInitialHp => ToughHp;
 
     public override async Task AfterAddedToRoom()
     {
@@ -73,7 +90,7 @@ public sealed class FloatMonster : WindAttendantMonster
 
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
-        var floatMove = new MoveState("FLOAT", GrantBlock, new DefendIntent());
+        var floatMove = new MoveState(FloatMove.Id, GrantBlock, new DefendIntent());
         floatMove.FollowUpState = floatMove;
         return new MonsterMoveStateMachine([floatMove], floatMove);
     }
@@ -95,18 +112,25 @@ public sealed class FloatMonster : WindAttendantMonster
 
 public sealed class SleepMonster : WindAttendantMonster
 {
+    private static readonly FourthActMove SleepMove = new("SLEEP", new(FourthActElement.Wind, Cue.SleepCast,
+        CastFx: Fx.SleepDust, Pose: true));
+
+    internal override FourthActElement Element => FourthActElement.Wind;
+    internal override IReadOnlyList<FourthActFxId> PowerFx => [FourthActFxId.SleepPowder];
+    internal override IReadOnlyList<FourthActMove> Moves => [SleepMove];
+
     public const int BaseHp = 75;
     public const int ToughHp = 80;
 
     protected override string StandeePath => WindEnemyAssets.Sleep;
     protected override string StandeeLabel => "Sleep";
     protected override IEnumerable<AbstractIntent> DeclaredIntents => [new CardDebuffIntent()];
-    public override int MinInitialHp => AscensionHelper.GetValueIfAscension(AscensionLevel.ToughEnemies, ToughHp, BaseHp);
-    public override int MaxInitialHp => MinInitialHp;
+    protected override int BaseInitialHp => BaseHp;
+    protected override int ToughInitialHp => ToughHp;
 
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
-        var sleep = new MoveState("SLEEP", ArmSleep, new CardDebuffIntent());
+        var sleep = new MoveState(SleepMove.Id, ArmSleep, new CardDebuffIntent());
         sleep.FollowUpState = sleep;
         return new MonsterMoveStateMachine([sleep], sleep);
     }

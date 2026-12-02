@@ -39,8 +39,8 @@ public class SpellLeiDi() : ElementSpellCard(0, CardType.Attack, TargetType.None
         await SpellTalismanVfx.PlayOrResolveAsync(this, async cues =>
         {
             await cues.Release();
-            await DealDamage(choiceContext, play, target, ReleasedDamage(), hitSfx: SakuraNativeHitFx.LightningSfx, hitVfx: SakuraNativeHitFx.Lightning, spawnHitVfxAtBase: true);
-            await GainBlock(play, ReleasedBlock());
+            await DealDamage(choiceContext, play, target, DynamicVars["Damage"].IntValue, hitSfx: SakuraNativeHitFx.LightningSfx, hitVfx: SakuraNativeHitFx.Lightning, spawnHitVfxAtBase: true);
+            await GainBlock(play, DynamicVars["Block"].IntValue);
         });
     }
 }

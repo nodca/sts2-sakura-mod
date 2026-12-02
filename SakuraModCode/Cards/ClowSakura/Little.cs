@@ -42,7 +42,7 @@ public class ClowLittle() : ClowCard(1, CardType.Power, CardRarity.Uncommon, Tar
                 await ApplyPower<DexterityPower>(
                     choiceContext,
                     Owner.Creature,
-                    ReleasedValue("DexterityPower"));
+                    DynamicVars["DexterityPower"].IntValue);
                 if (IsUpgraded)
                     await ApplyPower<ClassicLittleUpgradedPower>(choiceContext, Owner.Creature, DynamicVars["ZeroCostBlock"].IntValue);
             });

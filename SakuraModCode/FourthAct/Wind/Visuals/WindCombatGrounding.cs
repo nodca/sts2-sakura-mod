@@ -3,24 +3,26 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
-using SakuraMod.SakuraModCode.FourthAct.Wind.Encounters;
+using SakuraMod.SakuraModCode.FourthAct.Visuals;
 
 namespace SakuraMod.SakuraModCode.FourthAct.Wind.Visuals;
 
 internal static class WindCombatGrounding
 {
-    internal static readonly Vector2 AllyOffset = new(0f, 110f);
-    internal static readonly Vector2 EnemyOffset = new(80f, 110f);
-
-    internal static bool AppliesTo(EncounterModel? encounter) => encounter is WindEncounterTemplate;
+    // Allies stand on the scene the encounter's background declares (the Wind rooftop).
+    internal static Vector2 AllyOffsetFor(EncounterModel? encounter) =>
+        SakuraCombatBackground.Of(encounter)?.AllyOffset ?? Vector2.Zero;
 
     internal static void ApplyToAllies(IReadOnlyList<NCreature> creatureNodes)
     {
-        if (!creatureNodes.Any(static node => AppliesTo(node.Entity.CombatState?.Encounter)))
+        var offset = creatureNodes
+            .Select(static node => AllyOffsetFor(node.Entity.CombatState?.Encounter))
+            .FirstOrDefault(static offset => offset != Vector2.Zero);
+        if (offset == Vector2.Zero)
             return;
 
         foreach (var node in creatureNodes)
-            node.Position += AllyOffset;
+            node.Position += offset;
     }
 }
 

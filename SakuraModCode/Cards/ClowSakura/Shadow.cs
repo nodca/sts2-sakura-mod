@@ -35,8 +35,8 @@ public class ClowShadow() : ClowExtraEffectCard(1, CardType.Skill, CardRarity.Un
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        await GainBlock(play, ReleasedBlock());
-        await ApplyPower<BlurPower>(choiceContext, Owner.Creature, ReleasedValue("BlurPower"));
+        await GainBlock(play, DynamicVars["Block"].IntValue);
+        await ApplyPower<BlurPower>(choiceContext, Owner.Creature, DynamicVars["BlurPower"].IntValue);
     }
 
     protected override async Task PlayActivatedCard(PlayerChoiceContext choiceContext, CardPlay play)
@@ -57,7 +57,7 @@ public class SakuraShadow() : SakuraFormCard(1, CardType.Skill, TargetType.None)
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        await GainBlock(play, ReleasedBlock());
-        await ApplyPower<IntangiblePower>(choiceContext, Owner.Creature, ReleasedValue("IntangiblePower"));
+        await GainBlock(play, DynamicVars["Block"].IntValue);
+        await ApplyPower<IntangiblePower>(choiceContext, Owner.Creature, DynamicVars["IntangiblePower"].IntValue);
     }
 }

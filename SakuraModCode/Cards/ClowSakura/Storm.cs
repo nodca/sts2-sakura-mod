@@ -52,7 +52,7 @@ public class ClowStorm() : ClowExtraEffectCard(2, CardType.Attack, CardRarity.Un
                 play,
                 target,
                 CalculatedDamage(target),
-                hitCount: ReleasedMagic(),
+                hitCount: DynamicVars["Magic"].IntValue,
                 onHit: hit =>
                 {
                     cues.Hit(hit);
@@ -75,7 +75,7 @@ public class ClowStorm() : ClowExtraEffectCard(2, CardType.Attack, CardRarity.Un
                 play,
                 targets,
                 CalculatedDamage(null),
-                hitCount: ReleasedMagic(),
+                hitCount: DynamicVars["Magic"].IntValue,
                 hitVfx: cues.FallbackHitVfx,
                 // A pure observer: the factory reports each creature a hit is
                 // about to strike and contributes no node.
@@ -139,14 +139,14 @@ public class SakuraStorm() : SakuraFormCard(1, CardType.Attack, TargetType.None)
             async cues =>
             {
                 await using var attack = await AttackCommand.CreateContextAsync(CombatState!, choiceContext, play);
-                for (var i = 0; i < ReleasedMagic(); i++)
+                for (var i = 0; i < DynamicVars["Magic"].IntValue; i++)
                 {
                     var target = Owner.RunState.Rng.CombatCardSelection.NextItem(CombatState!.HittableEnemies.ToList());
                     if (target is null)
                         return;
 
-                    var min = ReleasedDamage();
-                    var max = ReleasedValue(MaxDamageVar);
+                    var min = DynamicVars["Damage"].IntValue;
+                    var max = DynamicVars[MaxDamageVar].IntValue;
                     var amount = Owner.RunState.Rng.CombatCardSelection.NextInt(min, max + 1);
                     cues.Strike(target, StormCycloneVfx.Strength(amount, min, max));
                     await DealDamageHit(attack, choiceContext, play, target, amount, hitVfx: cues.FallbackHitVfx);

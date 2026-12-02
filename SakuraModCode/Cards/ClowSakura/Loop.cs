@@ -31,7 +31,7 @@ public class ClowLoop() : ClowCard(1, CardType.Power, CardRarity.Uncommon, Targe
     protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(1)];
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play) =>
-        await ApplyPower<ClassicLoopPower>(choiceContext, Owner.Creature, ReleasedValue("Cards"));
+        await ApplyPower<ClassicLoopPower>(choiceContext, Owner.Creature, DynamicVars["Cards"].IntValue);
 
     protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 }
@@ -42,5 +42,5 @@ public class SakuraLoop() : SakuraFormCard(1, CardType.Power, TargetType.None)
     protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(2)];
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play) =>
-        await ApplyPower<ClassicLoopSakuraPower>(choiceContext, Owner.Creature, ReleasedValue("Cards"));
+        await ApplyPower<ClassicLoopSakuraPower>(choiceContext, Owner.Creature, DynamicVars["Cards"].IntValue);
 }

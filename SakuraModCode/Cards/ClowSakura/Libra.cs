@@ -45,11 +45,11 @@ public class ClowLibra() : ClowExtraEffectCard(0, CardType.Skill, CardRarity.Com
     {
         if (Owner.Creature.Block == 0)
         {
-            await SakuraMagicCharge.SpendUpToMagic(choiceContext, Owner, ReleasedMagic());
-            await GainBlock(play, ReleasedBlock());
+            await SakuraMagicCharge.SpendUpToMagic(choiceContext, Owner, DynamicVars["Magic"].IntValue);
+            await GainBlock(play, DynamicVars["Block"].IntValue);
         }
 
-        await GainBlock(play, ReleasedBlock() + extraBlock);
+        await GainBlock(play, DynamicVars["Block"].IntValue + extraBlock);
     }
 
     protected override void OnUpgrade()
@@ -76,9 +76,9 @@ public class SakuraLibra() : SakuraFormCard(0, CardType.Skill, TargetType.None)
     {
         var charge = await SakuraMagicCharge.SpendAllMagic(choiceContext, Owner);
         for (var i = 0; i < charge; i++)
-            await GainBlock(play, ReleasedBlock());
+            await GainBlock(play, DynamicVars["Block"].IntValue);
 
-        var energy = EnergyFromCharge(charge) * ReleasedValue("Energy");
+        var energy = EnergyFromCharge(charge) * DynamicVars["Energy"].IntValue;
         if (energy > 0)
             await PlayerCmd.GainEnergy(energy, Owner);
     }

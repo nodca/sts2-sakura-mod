@@ -31,11 +31,16 @@ using STS2RitsuLib.Scaffolding.Content;
 
 namespace SakuraMod.SakuraModCode.Events;
 
-public class ClassicTheNothingEncounter() : ModEncounterTemplate
+public class ClassicTheNothingEncounter() : ModEncounterTemplate, ISakuraCombatBackgroundOwner
 {
     // Sealing-scene plate with shader-driven cloud flow and town-light twinkle.
     public const string SealLayerPath =
         "res://SakuraMod/scenes/backgrounds/events/the_nothing/the_nothing_base.tscn";
+
+    internal static SakuraCombatBackground SealBackground { get; } =
+        new([SealLayerPath], StaticCombatBackgroundVisuals.TheNothingPaintingNodeName, StaticCombatBackgroundVisuals.Attach);
+
+    SakuraCombatBackground ISakuraCombatBackgroundOwner.CombatBackground => SealBackground;
 
     public override RoomType RoomType => RoomType.Elite;
     public override bool ShouldGiveRewards => false;
@@ -49,7 +54,7 @@ public class ClassicTheNothingEncounter() : ModEncounterTemplate
 
     protected override bool UseProgrammaticCombatBackground => true;
     protected override BackgroundAssets? BuildProgrammaticCombatBackground(ActModel parentAct, Rng rng) =>
-        CombatBackgroundAssetsFactory.Create(FourthActCombatBackgrounds.MainScenePath, [SealLayerPath], null);
+        SealBackground.Create();
 
     protected override IReadOnlyList<(MonsterModel, string?)> GenerateMonsters() =>
     [

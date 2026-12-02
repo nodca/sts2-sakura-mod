@@ -33,10 +33,10 @@ public class ClowIllusion() : ClowExtraEffectCard(1, CardType.Skill, CardRarity.
 
     // One Block gain, so Dexterity and other per-gain modifiers apply once.
     protected override Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play) =>
-        GainBlock(play, ReleasedBlock() + ReleasedMagic() * ExhaustCount() / 3);
+        GainBlock(play, DynamicVars["Block"].IntValue + DynamicVars["Magic"].IntValue * ExhaustCount() / 3);
 
     protected override Task PlayActivatedCard(PlayerChoiceContext choiceContext, CardPlay play) =>
-        GainBlock(play, ReleasedBlock() + ReleasedMagic() * ExhaustCount());
+        GainBlock(play, DynamicVars["Block"].IntValue + DynamicVars["Magic"].IntValue * ExhaustCount());
 
     private int ExhaustCount() => CardPile.Get(PileType.Exhaust, Owner)?.Cards.Count ?? 0;
 

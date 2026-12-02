@@ -34,9 +34,9 @@ public class ClowGlow() : ClowCard(1, CardType.Skill, CardRarity.Uncommon, Targe
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        await CardPileCmd.Draw(choiceContext, ReleasedValue("Cards"), Owner, false);
+        await CardPileCmd.Draw(choiceContext, DynamicVars["Cards"].IntValue, Owner, false);
         if (Owner.GetRelic<ClassicSealedBookRelic>() is not null)
-            await SakuraMagicCharge.GainMagic(choiceContext, Owner, ReleasedMagic(), this);
+            await SakuraMagicCharge.GainMagic(choiceContext, Owner, DynamicVars["Magic"].IntValue, this);
     }
 
     protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1);
@@ -48,5 +48,5 @@ public class SakuraGlow() : SakuraFormCard(1, CardType.Power, TargetType.None)
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Magic", 4)];
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play) =>
-        await ApplyPower<ClassicGlowPower>(choiceContext, Owner.Creature, ReleasedMagic());
+        await ApplyPower<ClassicGlowPower>(choiceContext, Owner.Creature, DynamicVars["Magic"].IntValue);
 }

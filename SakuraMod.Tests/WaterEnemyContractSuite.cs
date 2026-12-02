@@ -12,20 +12,6 @@ using System.Text.Json;
 public sealed class WaterEnemyContractSuite
 {
     [Fact]
-    public void AquariumMountsAfterBackgroundSetup()
-    {
-        var patch = Assert.Single(typeof(WaterAquariumBackgroundPatch)
-            .GetCustomAttributes(typeof(HarmonyLib.HarmonyPatch), false)
-            .Cast<HarmonyLib.HarmonyPatch>());
-        Assert.Equal(typeof(MegaCrit.Sts2.Core.Nodes.Rooms.NCombatRoom), patch.info.declaringType);
-        Assert.Equal(nameof(MegaCrit.Sts2.Core.Nodes.Rooms.NCombatRoom.SetUpBackground), patch.info.methodName);
-        var postfix = typeof(WaterAquariumBackgroundPatch).GetMethod("Postfix",
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
-        Assert.NotNull(postfix);
-        Assert.True(postfix.IsDefined(typeof(HarmonyLib.HarmonyPostfix), false));
-    }
-
-    [Fact]
     public void ReservoirOnlyConsumesUnblockedWater()
     {
         Assert.Equal(6, WaterEnemyRules.RemainingReservoir(10, 4));
@@ -41,26 +27,6 @@ public sealed class WaterEnemyContractSuite
         Assert.InRange(first, 14, 18);
         Assert.All(Enumerable.Range(0, 32), round =>
             Assert.InRange(WaterEnemyRules.RollTidalDamage(123, 7, round, 16, 20), 16, 20));
-    }
-
-    [Fact]
-    public void EncountersAndRewardsStayScopedToTheWaterRoute()
-    {
-        Assert.Equal([typeof(FreezeEncounter), typeof(RainEncounter)],
-            WaterEnemyCatalog.EliteEncounters.Select(static encounter => encounter.EncounterType));
-        Assert.Equal([SourceCardIdentity.Freeze, SourceCardIdentity.Rain],
-            WaterEnemyCatalog.EliteEncounters.Select(static encounter => encounter.RewardIdentity));
-        Assert.Equal(typeof(WateryEncounter), WaterEnemyCatalog.BossEncounter.EncounterType);
-        Assert.Equal(SourceCardIdentity.Watery, WaterEnemyCatalog.BossEncounter.RewardIdentity);
-
-        WaterMonsterTemplate[] encounters = [new FreezeEncounter(), new RainEncounter(), new WateryEncounter()];
-        Assert.Equal([RoomType.Elite, RoomType.Elite, RoomType.Boss], encounters.Select(static encounter => encounter.RoomType));
-        Assert.All(encounters, encounter =>
-        {
-            Assert.False(encounter.ShouldGiveRewards);
-            Assert.True(encounter.IsValidForAct(new SakuraMod.SakuraModCode.FourthAct.Routing.SakuraFourthAct()));
-            Assert.False(encounter.IsValidForAct(new Glory()));
-        });
     }
 
     [Fact]

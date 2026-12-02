@@ -63,12 +63,6 @@ public abstract class SakuraSourceCard(
 
     protected abstract Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play);
 
-    protected int ReleasedValue(string varName) => DynamicVars[varName].IntValue;
-
-    protected int ReleasedDamage() => ReleasedValue("Damage");
-    protected int ReleasedBlock() => ReleasedValue("Block");
-    protected int ReleasedMagic() => ReleasedValue("Magic");
-
     protected async Task ApplyPower<T>(PlayerChoiceContext choiceContext, Creature target, int amount) where T : PowerModel =>
         await PowerCmd.Apply<T>(choiceContext, target, amount, Owner.Creature, this, false);
 
@@ -292,9 +286,6 @@ internal static class SakuraSourceCardRules
 
         return cloneSource(source);
     }
-
-    public static bool HasSpecialCard<T>(Player owner) where T : CardModel =>
-        CardsInAllKnownPiles(owner).OfType<T>().Any();
 
     public static int ConvertedSakuraCount(Player owner) =>
         owner.Deck.Cards.OfType<SakuraFormCard>().Select(card => card.Identity).Distinct().Count()

@@ -1,76 +1,33 @@
 using Godot;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Models.Acts;
-using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Rooms;
-using SakuraMod.SakuraModCode.FourthAct.Visuals;
 using SakuraMod.SakuraModCode.FourthAct.Routing;
+using SakuraMod.SakuraModCode.FourthAct.Visuals;
 using SakuraMod.SakuraModCode.FourthAct.Wind.Models;
-using SakuraMod.SakuraModCode.FourthAct.Wind.Visuals;
 using STS2RitsuLib.Scaffolding.Content;
 
 namespace SakuraMod.SakuraModCode.FourthAct.Wind.Encounters;
 
-public abstract class WindEncounterTemplate(RoomType roomType) : ModEncounterTemplate
+public sealed class FlyEncounter() : FourthActEncounterTemplate(RoomType.Elite)
 {
-    protected abstract IReadOnlyDictionary<string, Vector2> SlotPositions { get; }
-
-    public sealed override RoomType RoomType => roomType;
-    public sealed override bool ShouldGiveRewards => false;
-    public sealed override bool IsValidForAct(ActModel act) => act is SakuraFourthAct;
-    public sealed override IReadOnlyList<string> Slots => SlotPositions.Keys.ToArray();
-    protected sealed override bool SuppliesEncounterCombatSceneFromFactory => true;
-    protected sealed override bool UseProgrammaticCombatBackground => true;
-
-    protected sealed override BackgroundAssets? BuildProgrammaticCombatBackground(ActModel parentAct, Rng rng) =>
-        FourthActCombatBackgrounds.CreateWindRooftop();
-
-    protected sealed override Control TryCreateEncounterCombatScene()
-    {
-        var root = new Control
-        {
-            Name = "WindEncounterSlots",
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            CustomMinimumSize = new Vector2(1920f, 1080f)
-        };
-        foreach (var (slotName, position) in SlotPositions)
-        {
-            root.AddChild(new Marker2D
-            {
-                Name = slotName,
-                Position = position + WindCombatGrounding.EnemyOffset
-            });
-        }
-
-        return root;
-    }
-}
-
-public sealed class FlyEncounter() : WindEncounterTemplate(RoomType.Elite)
-{
-    private static readonly IReadOnlyDictionary<string, Vector2> EncounterSlotPositions =
-        new Dictionary<string, Vector2> { ["CENTER"] = new(1450f, 740f) };
-
-    protected override IReadOnlyDictionary<string, Vector2> SlotPositions => EncounterSlotPositions;
-    public override IEnumerable<MonsterModel> AllPossibleMonsters => [ModelDb.Monster<FlyMonster>()];
+    public override IReadOnlyList<Type> MonsterTypes => [typeof(FlyMonster)];
+    protected override IReadOnlyList<(string Name, Vector2 Position)> SlotLayout => [("CENTER", new(1450f, 740f))];
+    internal override SakuraCombatBackground CombatBackground => FourthActCombatBackgrounds.WindRooftop;
 
     protected override IReadOnlyList<(MonsterModel, string?)> GenerateMonsters() =>
         [(ModelDb.Monster<FlyMonster>().ToMutable(), "CENTER")];
 }
 
-public sealed class IllusionEncounter() : WindEncounterTemplate(RoomType.Elite)
+public sealed class IllusionEncounter() : FourthActEncounterTemplate(RoomType.Elite)
 {
-    private static readonly IReadOnlyDictionary<string, Vector2> EncounterSlotPositions =
-        new Dictionary<string, Vector2>
-        {
-            ["LEFT"] = new(1120f, 740f),
-            ["CENTER"] = new(1420f, 700f),
-            ["RIGHT"] = new(1720f, 740f)
-        };
-
-    protected override IReadOnlyDictionary<string, Vector2> SlotPositions => EncounterSlotPositions;
-    public override IEnumerable<MonsterModel> AllPossibleMonsters =>
-        [ModelDb.Monster<IllusionMonster>(), ModelDb.Monster<IllusionProjectionMonster>()];
+    public override IReadOnlyList<Type> MonsterTypes => [typeof(IllusionMonster), typeof(IllusionProjectionMonster)];
+    protected override IReadOnlyList<(string Name, Vector2 Position)> SlotLayout =>
+    [
+        ("LEFT", new(1120f, 740f)),
+        ("CENTER", new(1420f, 700f)),
+        ("RIGHT", new(1720f, 740f))
+    ];
+    internal override SakuraCombatBackground CombatBackground => FourthActCombatBackgrounds.WindRooftop;
 
     protected override IReadOnlyList<(MonsterModel, string?)> GenerateMonsters() =>
     [
@@ -80,26 +37,15 @@ public sealed class IllusionEncounter() : WindEncounterTemplate(RoomType.Elite)
     ];
 }
 
-public sealed class WindyEncounter() : WindEncounterTemplate(RoomType.Boss)
+public sealed class WindyEncounter() : FourthActEncounterTemplate(RoomType.Boss)
 {
-    private static readonly IReadOnlyDictionary<string, Vector2> EncounterSlotPositions =
-        new Dictionary<string, Vector2>
-        {
-            ["ATTENDANT"] = new(1120f, 740f),
-            ["BOSS"] = new(1480f, 710f)
-        };
-
-    protected override IReadOnlyDictionary<string, Vector2> SlotPositions => EncounterSlotPositions;
     public override EncounterAssetProfile AssetProfile => FourthActEncounterAssets.WindBoss;
     public override string BossNodePath => AssetProfile.BossNodeSpinePath!;
-
-    public override IEnumerable<MonsterModel> AllPossibleMonsters =>
-    [
-        ModelDb.Monster<WindyMonster>(),
-        ModelDb.Monster<DashMonster>(),
-        ModelDb.Monster<FloatMonster>(),
-        ModelDb.Monster<SleepMonster>()
-    ];
+    public override IReadOnlyList<Type> MonsterTypes =>
+        [typeof(WindyMonster), typeof(DashMonster), typeof(FloatMonster), typeof(SleepMonster)];
+    protected override IReadOnlyList<(string Name, Vector2 Position)> SlotLayout =>
+        [("ATTENDANT", new(1120f, 740f)), ("BOSS", new(1480f, 710f))];
+    internal override SakuraCombatBackground CombatBackground => FourthActCombatBackgrounds.WindRooftop;
 
     protected override IReadOnlyList<(MonsterModel, string?)> GenerateMonsters() =>
         [(ModelDb.Monster<WindyMonster>().ToMutable(), "BOSS")];

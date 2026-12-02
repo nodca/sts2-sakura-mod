@@ -21,19 +21,19 @@ internal static class FourthActMoveFx
 
     // `variant` picks the first ImpactCycle entry (see FourthActMovePresentation); `aim` is
     // the creature a TravelFx flies at when the command's targets are not known up front.
-    internal static Task AttackAsync(MonsterModel monster, string id, AttackCommand command, int variant = 0, Creature? aim = null)
+    internal static Task AttackAsync(FourthActMonsterTemplate monster, string id, AttackCommand command, int variant = 0, Creature? aim = null)
     {
-        var presentation = FourthActMovePresentationCatalog.Get(monster.GetType(), id);
+        var presentation = monster.Presentation(id);
         Dress(monster, presentation, command, variant);
         return PerformCoreAsync(monster, presentation, () => command.Execute(null), aim is null ? [] : [aim], attack: true);
     }
 
     // Gives a native attack the move's per-hit effect and sound without wrapping it, for a
     // move that runs several attacks inside one performance.
-    internal static AttackCommand Dress(MonsterModel monster, string id, AttackCommand command, int variant = 0) =>
-        Dress(monster, FourthActMovePresentationCatalog.Get(monster.GetType(), id), command, variant);
+    internal static AttackCommand Dress(FourthActMonsterTemplate monster, string id, AttackCommand command, int variant = 0) =>
+        Dress(monster, monster.Presentation(id), command, variant);
 
-    private static AttackCommand Dress(MonsterModel monster, FourthActMovePresentation presentation, AttackCommand command, int variant)
+    private static AttackCommand Dress(FourthActMonsterTemplate monster, FourthActMovePresentation presentation, AttackCommand command, int variant)
     {
         var attacker = monster.Creature;
         var hit = 0;
@@ -56,19 +56,19 @@ internal static class FourthActMoveFx
     }
 
     internal static Task PerformAsync(
-        MonsterModel monster,
+        FourthActMonsterTemplate monster,
         string id,
         Func<Task> resolve,
         IEnumerable<Creature>? impactTargets = null) =>
         PerformCoreAsync(
             monster,
-            FourthActMovePresentationCatalog.Get(monster.GetType(), id),
+            monster.Presentation(id),
             resolve,
             impactTargets ?? [],
             attack: false);
 
     private static async Task PerformCoreAsync(
-        MonsterModel monster,
+        FourthActMonsterTemplate monster,
         FourthActMovePresentation presentation,
         Func<Task> resolve,
         IEnumerable<Creature> impactTargets,
@@ -143,14 +143,14 @@ internal static class FourthActMoveFx
 
     // Flies the move's TravelFx at one more target inside a running performance (a follow-up
     // hit), and returns once it arrives. Fails open with no wait.
-    internal static async Task TravelAsync(MonsterModel monster, string id, Creature target)
+    internal static async Task TravelAsync(FourthActMonsterTemplate monster, string id, Creature target)
     {
         if (TestMode.IsOn)
             return;
 
         try
         {
-            var presentation = FourthActMovePresentationCatalog.Get(monster.GetType(), id);
+            var presentation = monster.Presentation(id);
             if (presentation.TravelFx is { } travelFx
                 && FourthActFxPlayer.SpawnToward(travelFx, monster.Creature, presentation.CastAnchor, target, presentation.ImpactAnchor) is { } arrival)
                 await Cmd.CustomScaledWait(arrival * 0.5f, arrival);
@@ -169,7 +169,7 @@ internal static class FourthActMoveFx
             NGame.Instance?.ScreenShake(strength, strength >= ShakeStrength.Strong ? ShakeDuration.Normal : ShakeDuration.Short);
     }
 
-    private static Creature? AimOf(MonsterModel monster, IEnumerable<Creature> targets) =>
+    private static Creature? AimOf(FourthActMonsterTemplate monster, IEnumerable<Creature> targets) =>
         targets.FirstOrDefault(static target => target.IsAlive)
         ?? monster.CombatState?.Players.Select(static player => player.Creature).FirstOrDefault(static creature => creature.IsAlive);
 }

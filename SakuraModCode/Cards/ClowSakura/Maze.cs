@@ -42,7 +42,7 @@ public class ClowMaze() : ClowExtraEffectCard(2, CardType.Skill, CardRarity.Comm
 
     private async Task ResolveMaze(CardPlay play, int extraBlock)
     {
-        await GainBlock(play, ReleasedBlock() + extraBlock);
+        await GainBlock(play, DynamicVars["Block"].IntValue + extraBlock);
         for (var i = 0; i < DynamicVars.Cards.IntValue; i++)
         {
             var dazed = CombatState!.CreateCard<Dazed>(Owner);
@@ -62,7 +62,7 @@ public class SakuraMaze() : SakuraFormCard(1, CardType.Skill, TargetType.None)
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        for (var i = 0; i < ReleasedMagic(); i++)
-            await GainBlock(play, ReleasedBlock());
+        for (var i = 0; i < DynamicVars["Magic"].IntValue; i++)
+            await GainBlock(play, DynamicVars["Block"].IntValue);
     }
 }

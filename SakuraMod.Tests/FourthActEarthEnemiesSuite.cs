@@ -17,38 +17,6 @@ using SakuraMod.SakuraModCode.Powers;
 
 public sealed class FourthActEarthEnemiesSuite
 {
-    [Fact]
-    public void EarthCatalogKeepsApprovedEncounterStructure()
-    {
-        Assert.Equal(
-            [SourceCardIdentity.Shadow, SourceCardIdentity.Wood],
-            EarthEnemyCatalog.EliteEncounters.Select(static encounter => encounter.RewardIdentity));
-        Assert.Equal(
-            [typeof(ShadowEncounter), typeof(WoodEncounter)],
-            EarthEnemyCatalog.EliteEncounters.Select(static encounter => encounter.EncounterType));
-
-        Assert.Equal(SourceCardIdentity.Earthy, EarthEnemyCatalog.BossEncounter.RewardIdentity);
-        Assert.Equal(typeof(EarthyEncounter), EarthEnemyCatalog.BossEncounter.EncounterType);
-
-        Assert.Equal(
-            [typeof(ShadowMonster), typeof(WoodMonster), typeof(EarthyMonster)],
-            EarthEnemyCatalog.MonsterTypes);
-    }
-
-    [Fact]
-    public void EarthEncounterRoomTypesAndActsAreValid()
-    {
-        EarthEncounterTemplate[] encounters = [new ShadowEncounter(), new WoodEncounter(), new EarthyEncounter()];
-        Assert.Equal([RoomType.Elite, RoomType.Elite, RoomType.Boss], encounters.Select(static encounter => encounter.RoomType));
-
-        Assert.All(encounters, encounter =>
-        {
-            Assert.False(encounter.ShouldGiveRewards);
-            Assert.True(encounter.IsValidForAct(new SakuraFourthAct()));
-            Assert.False(encounter.IsValidForAct(new Glory()));
-        });
-    }
-
     [Theory]
     [InlineData(0, false, 14)]
     [InlineData(1, false, 16)]

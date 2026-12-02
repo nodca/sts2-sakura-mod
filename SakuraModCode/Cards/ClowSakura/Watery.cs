@@ -32,8 +32,8 @@ public class ClowWatery() : ClowCard(1, CardType.Skill, CardRarity.Uncommon, Tar
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        var spellCount = ReleasedMagic()
-            + (SakuraElementState.Has(Owner, SakuraElement.Water) ? ReleasedValue("BonusSpells") : 0);
+        var spellCount = DynamicVars["Magic"].IntValue
+            + (SakuraElementState.Has(Owner, SakuraElement.Water) ? DynamicVars["BonusSpells"].IntValue : 0);
         await EnterElementState<ClassicWateryPower>(choiceContext);
         await AddGeneratedSpells<SpellShuiLong>(choiceContext, spellCount);
     }

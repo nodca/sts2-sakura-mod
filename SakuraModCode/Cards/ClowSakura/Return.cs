@@ -38,11 +38,11 @@ public class ClowReturn() : ClowCard(1, CardType.Power, CardRarity.Rare, TargetT
     {
         if (Owner.Creature.GetPower<ClassicReturnPower>() is { } existing)
         {
-            existing.SetAmount(ReleasedMagic());
+            existing.SetAmount(DynamicVars["Magic"].IntValue);
         }
         else
         {
-            await ApplyPower<ClassicReturnPower>(choiceContext, Owner.Creature, ReleasedMagic());
+            await ApplyPower<ClassicReturnPower>(choiceContext, Owner.Creature, DynamicVars["Magic"].IntValue);
         }
 
         if (!IsUpgraded)

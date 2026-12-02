@@ -1,3 +1,5 @@
+using MegaCrit.Sts2.Core.Nodes.Vfx.Utilities;
+using SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Ascension;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -9,10 +11,27 @@ using MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine;
 using SakuraMod.SakuraModCode.FourthAct.Visuals;
 using SakuraMod.SakuraModCode.FourthAct.Wind.Powers;
 
+using Cue = SakuraMod.SakuraModCode.FourthAct.Visuals.FourthActAudioCue;
+using Fx = SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation.FourthActFxId;
+
 namespace SakuraMod.SakuraModCode.FourthAct.Wind.Models;
 
 public sealed class IllusionMonster : WindMonsterTemplate
 {
+    private static readonly FourthActMove BeguilingStrikeMove = new("BEGUILING_STRIKE", new(FourthActElement.Wind,
+        Cue.IllusionAttack, Cue.BluntHit, Fx.MirageRipple, Fx.MirageShatter, Pose: true));
+    private static readonly FourthActMove LuredFallMove = new("LURED_FALL", new(FourthActElement.Wind,
+        Cue.IllusionAttack, Cue.HeavyHit, Fx.MirageRipple, Fx.LureVortex, Pose: true,
+        ImpactAnchor: FourthActFxAnchor.Feet, Shake: ShakeStrength.Weak));
+    private static readonly FourthActMove ReweaveBeforeLuredMove = new("REWEAVE_BEFORE_LURED",
+        new(FourthActElement.Wind, Cue.IllusionReweave, CastFx: Fx.ReweaveMist, Pose: true));
+    private static readonly FourthActMove ReweaveBeforeBeguilingMove = new("REWEAVE_BEFORE_BEGUILING",
+        new(FourthActElement.Wind, Cue.IllusionReweave, CastFx: Fx.ReweaveMist, Pose: true));
+
+    internal override FourthActElement Element => FourthActElement.Wind;
+    internal override IReadOnlyList<FourthActMove> Moves => [BeguilingStrikeMove, LuredFallMove,
+        ReweaveBeforeLuredMove, ReweaveBeforeBeguilingMove];
+
     public const int BaseHp = 295;
     public const int ToughHp = 315;
     public const int BaseBeguilingDamage = 18;
@@ -31,9 +50,8 @@ public sealed class IllusionMonster : WindMonsterTemplate
         new BuffIntent()
     ];
 
-    public override int MinInitialHp =>
-        AscensionHelper.GetValueIfAscension(AscensionLevel.ToughEnemies, ToughHp, BaseHp);
-    public override int MaxInitialHp => MinInitialHp;
+    protected override int BaseInitialHp => BaseHp;
+    protected override int ToughInitialHp => ToughHp;
     public int BeguilingDamage =>
         AscensionHelper.GetValueIfAscension(AscensionLevel.DeadlyEnemies, DeadlyBeguilingDamage, BaseBeguilingDamage);
     public int LuredFallDamage =>
@@ -54,13 +72,13 @@ public sealed class IllusionMonster : WindMonsterTemplate
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
         var beguiling = new MoveState(
-            "BEGUILING_STRIKE",
+            BeguilingStrikeMove.Id,
             BeguilingStrike,
             new SingleAttackIntent(() => BeguilingDamage),
             new DebuffIntent());
-        var luredFall = new MoveState("LURED_FALL", LuredFall, new SingleAttackIntent(() => LuredFallDamage));
-        var reweaveBeforeLured = new MoveState("REWEAVE_BEFORE_LURED", Reweave, new BuffIntent());
-        var reweaveBeforeBeguiling = new MoveState("REWEAVE_BEFORE_BEGUILING", Reweave, new BuffIntent());
+        var luredFall = new MoveState(LuredFallMove.Id, LuredFall, new SingleAttackIntent(() => LuredFallDamage));
+        var reweaveBeforeLured = new MoveState(ReweaveBeforeLuredMove.Id, Reweave, new BuffIntent());
+        var reweaveBeforeBeguiling = new MoveState(ReweaveBeforeBeguilingMove.Id, Reweave, new BuffIntent());
         var afterBeguiling = new ConditionalBranchState("AFTER_BEGUILING");
         var afterLured = new ConditionalBranchState("AFTER_LURED");
 
@@ -117,11 +135,16 @@ public sealed class IllusionMonster : WindMonsterTemplate
 
 public sealed class IllusionProjectionMonster : WindMonsterTemplate
 {
+    private static readonly FourthActMove ProjectionMove = new("PROJECTION", new(FourthActElement.Wind, Charge: false));
+
+    internal override FourthActElement Element => FourthActElement.Wind;
+    internal override IReadOnlyList<FourthActMove> Moves => [ProjectionMove];
+
     protected override string StandeePath => WindEnemyAssets.Illusion;
     protected override string StandeeLabel => "Illusion Projection";
     protected override IEnumerable<AbstractIntent> DeclaredIntents => [new StunIntent()];
-    public override int MinInitialHp => 1;
-    public override int MaxInitialHp => 1;
+    protected override int BaseInitialHp => 1;
+    protected override int ToughInitialHp => 1;
     public override bool HasDeathSfx => false;
 
     public override async Task AfterAddedToRoom()
@@ -135,7 +158,7 @@ public sealed class IllusionProjectionMonster : WindMonsterTemplate
 
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
-        var projection = new MoveState("PROJECTION", static _ => Task.CompletedTask, new StunIntent());
+        var projection = new MoveState(ProjectionMove.Id, static _ => Task.CompletedTask, new StunIntent());
         projection.FollowUpState = projection;
         return new MonsterMoveStateMachine([projection], projection);
     }

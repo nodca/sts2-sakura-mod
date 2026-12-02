@@ -1,3 +1,5 @@
+using MegaCrit.Sts2.Core.Nodes.Vfx.Utilities;
+using SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation;
 using MegaCrit.Sts2.Core.Entities.Ascension;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Models;
@@ -14,23 +16,37 @@ using MegaCrit.Sts2.Core.Commands;
 using SakuraMod.SakuraModCode.FourthAct.Water.Powers;
 using SakuraMod.SakuraModCode.Character;
 
+using Cue = SakuraMod.SakuraModCode.FourthAct.Visuals.FourthActAudioCue;
+using Fx = SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation.FourthActFxId;
+
 namespace SakuraMod.SakuraModCode.FourthAct.Water.Models;
 
 public sealed class RainMonster : FourthActMonsterTemplate
 {
+    private static readonly FourthActMove DownpourMove = new("DOWNPOUR", new(FourthActElement.Water, Cue.WaterWave,
+        Cue.BluntHit, Fx.RainCloud, Fx.DownpourSplash, CastAnchor: FourthActFxAnchor.Head,
+        ImpactAnchor: FourthActFxAnchor.Feet));
+    private static readonly FourthActMove CloudCoverMove = new("CLOUD_COVER", new(FourthActElement.Water,
+        Cue.WaterWave, ImpactFx: Fx.CloudVeil));
+    private static readonly FourthActMove FloodMove = new("FLOOD", new(FourthActElement.Water, Cue.WaterEruption,
+        Cue.HeavyHit, Fx.FloodRise, Fx.FloodCrash, TravelFx: Fx.FloodWave, CastAnchor: FourthActFxAnchor.Feet,
+        ImpactAnchor: FourthActFxAnchor.Feet, Shake: ShakeStrength.Medium));
+
+    internal override FourthActElement Element => FourthActElement.Water;
+    internal override FourthActFxId? Ambient => FourthActFxId.RainFall;
+    internal override IReadOnlyList<FourthActMove> Moves => [DownpourMove, CloudCoverMove, FloodMove];
+
     public const int BaseHp = 370, ToughHp = 390, DownpourDamage = 22, DeadlyDownpourDamage = 25, FloodDamage = 34, DeadlyFloodDamage = 40;
     public const int CoverBlock = 14, DeadlyCoverBlock = 16;
-    public override int MinInitialHp => AscensionHelper.GetValueIfAscension(AscensionLevel.ToughEnemies, ToughHp, BaseHp);
-    public override int MaxInitialHp => MinInitialHp;
+    protected override int BaseInitialHp => BaseHp;
+    protected override int ToughInitialHp => ToughHp;
     public override string? CustomVisualsPath => WaterEnemyAssets.Rain;
-    protected override IEnumerable<string> MonsterAssetPaths => [CustomVisualsPath!];
-    protected override NCreatureVisuals? CreateStandee() =>
-        SakuraStandeeVisuals.CreateFourthActEnemy(CustomVisualsPath!, "The Rain");
+    protected override string StandeeLabel => "The Rain";
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
-        var downpour = new MoveState("DOWNPOUR", t => Hit(t, CurrentDownpour), new SingleAttackIntent(() => CurrentDownpour));
-        var cover = new MoveState("CLOUD_COVER", Cover, new DefendIntent());
-        var flood = new MoveState("FLOOD", t => Hit(t, CurrentFlood), new SingleAttackIntent(() => CurrentFlood));
+        var downpour = new MoveState(DownpourMove.Id, t => Hit(t, CurrentDownpour), new SingleAttackIntent(() => CurrentDownpour));
+        var cover = new MoveState(CloudCoverMove.Id, Cover, new DefendIntent());
+        var flood = new MoveState(FloodMove.Id, t => Hit(t, CurrentFlood), new SingleAttackIntent(() => CurrentFlood));
         downpour.FollowUpState = cover; cover.FollowUpState = flood; flood.FollowUpState = downpour;
         return new MonsterMoveStateMachine([downpour, cover, flood], downpour);
     }

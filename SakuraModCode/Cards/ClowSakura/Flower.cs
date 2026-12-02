@@ -50,7 +50,7 @@ public class ClowFlower() : ClowExtraEffectCard(0, CardType.Skill, CardRarity.Un
         FlowerRules.TryRemoveExhaust(this, card, FlowerRules.KeepsThisTurn(this, _keptOnTurn), keywords);
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play) =>
-        await PlayerCmd.GainEnergy(ReleasedValue("Energy"), Owner);
+        await PlayerCmd.GainEnergy(DynamicVars["Energy"].IntValue, Owner);
 
     protected override async Task PlayActivatedCard(PlayerChoiceContext choiceContext, CardPlay play)
     {
@@ -84,7 +84,7 @@ public class SakuraFlower() : SakuraFormCard(0, CardType.Skill, TargetType.None)
         FlowerRules.TryRemoveExhaust(this, card, FlowerRules.KeepsThisTurn(this, _keptOnTurn), keywords);
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play) =>
-        await PlayerCmd.GainEnergy(ReleasedValue("Energy"), Owner);
+        await PlayerCmd.GainEnergy(DynamicVars["Energy"].IntValue, Owner);
 }
 
 internal static class FlowerRules

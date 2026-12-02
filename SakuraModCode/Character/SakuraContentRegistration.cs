@@ -6,13 +6,8 @@ using SakuraMod.SakuraModCode.Character;
 using SakuraMod.SakuraModCode.Powers;
 using SakuraMod.SakuraModCode.Relics;
 using SakuraMod.SakuraModCode.FourthAct.Dark.Cards;
-using SakuraMod.SakuraModCode.FourthAct.Dark;
 using SakuraMod.SakuraModCode.FourthAct.Dark.Powers;
-using SakuraMod.SakuraModCode.FourthAct.Fire;
 using SakuraMod.SakuraModCode.FourthAct.Fire.Cards;
-using SakuraMod.SakuraModCode.FourthAct.Wind;
-using SakuraMod.SakuraModCode.FourthAct.Water;
-using SakuraMod.SakuraModCode.FourthAct.Earth;
 using SakuraMod.SakuraModCode.FourthAct.Wind.CardState;
 using SakuraMod.SakuraModCode.FourthAct.Routing;
 using STS2RitsuLib.Content;
@@ -37,11 +32,7 @@ internal static class SakuraContentRegistration
         registry.RegisterAffliction<BuriedAffliction>();
         registry.RegisterAffliction<FrozenAffliction>();
         RegisterFourthAct(registry);
-        foreach (var monsterType in WindEnemyCatalog.MonsterTypes
-                     .Concat(WaterEnemyCatalog.MonsterTypes)
-                     .Concat(DarkEnemyCatalog.MonsterTypes)
-                     .Concat(FireEnemyCatalog.MonsterTypes)
-                     .Concat(EarthEnemyCatalog.MonsterTypes))
+        foreach (var monsterType in FourthActRouteCatalog.MonsterTypes)
             registry.RegisterMonster(monsterType);
         RegisterPowers(registry, AllPowerTypesForRegistration());
         RegisterRelics(registry, typeof(ClassicSakuraRelicPool), SakuraRelicCatalog.AllRelicTypes());
@@ -92,7 +83,11 @@ internal static class SakuraContentRegistration
     {
         registry.ConfigureDefaultModelCapabilities<SakuraCardModel>(
             "SakuraMod:DefaultSakuraCardText",
-            static (_, capabilities) => capabilities.Add<SakuraCardHoverTipCapability>(),
+            static (_, capabilities) =>
+            {
+                capabilities.Add<SakuraCardHoverTipCapability>();
+                capabilities.Add<SakuraExtraEffectTextCapability>();
+            },
             0);
         registry.ConfigureDefaultModelCapabilities<SakuraOptionCard>(
             "SakuraMod:DefaultSakuraOptionCardText",

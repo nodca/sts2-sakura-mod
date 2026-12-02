@@ -42,7 +42,7 @@ public class ClowBig() : ClowCard(1, CardType.Power, CardRarity.Uncommon, Target
                 await ApplyPower<StrengthPower>(
                     choiceContext,
                     Owner.Creature,
-                    ReleasedValue("StrengthPower"));
+                    DynamicVars["StrengthPower"].IntValue);
                 if (IsUpgraded)
                     await ApplyPower<ClassicBigUpgradedPower>(choiceContext, Owner.Creature, DynamicVars["ExtraTimes"].IntValue);
             });

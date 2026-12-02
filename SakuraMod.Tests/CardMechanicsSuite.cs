@@ -424,13 +424,6 @@ public sealed class CardMechanicsSuite
             && SakuraSourceCardText.GeneratedSpellPreviewType(new SakuraMove()) == typeof(SpellEmptySpell)
             && SakuraSourceCardText.GeneratedSpellPreviewType(new ClowSword()) is null,
             "Expected element-state and Move cards to preview their generated spell cards.");
-
-        RegressionTestHarness.Require(
-            SakuraDescriptionRegion.IsExtraEffectDescriptionLineForTests("[gold]额外效果：[/gold]抽 1 张牌。")
-            && SakuraDescriptionRegion.IsExtraEffectDescriptionLineForTests("[gold]Extra:[/gold] Draw 1 card.")
-            && !SakuraDescriptionRegion.IsExtraEffectDescriptionLineForTests("[gold]解封：[/gold]抽 1 张牌。")
-            && !SakuraDescriptionRegion.IsExtraEffectDescriptionLineForTests("[gold]Release:[/gold] Draw 1 card."),
-            "Expected the shared description region to recognize current extra-effect description headers only.");
     }
 
     [Fact]

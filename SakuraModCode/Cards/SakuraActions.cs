@@ -73,16 +73,6 @@ public static class SakuraActions
         await PowerCmd.Apply<SakuraExtraEffectCountThisTurnPower>(choiceContext, owner.Creature, 1, owner.Creature, null, false);
     }
 
-    public static async Task ReduceCostThisTurn(PlayerChoiceContext choiceContext, SakuraCardModel source, CardModel card, int amount = 1)
-    {
-        if (amount <= 0)
-            return;
-
-        var power = source.Owner.Creature.GetPower<SakuraCostReductionPower>()
-                    ?? await PowerCmd.Apply<SakuraCostReductionPower>(choiceContext, source.Owner.Creature, amount, source.Owner.Creature, source, false);
-        power?.AddTarget(card);
-    }
-
     public static SakuraElementSet ElementSetOf(CardModel? card) =>
         card switch
         {
@@ -172,12 +162,6 @@ public static class SakuraActions
 
     public static IReadOnlyList<CardModel> StabilizeCandidates(SakuraCardModel source) =>
         StabilizeCandidates(source.Owner);
-
-    public static async Task<CardModel?> SelectStabilizeCandidate(
-        SakuraCardModel source,
-        PlayerChoiceContext context,
-        bool cancelable = true) =>
-        await SelectFromCards(source, context, StabilizeCandidates(source), cancelable);
 
     private static bool CanGenericStabilize(CardModel card) =>
         card.IsTemporary();

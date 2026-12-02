@@ -1,5 +1,4 @@
-using MegaCrit.Sts2.Core.Rooms;
-using STS2RitsuLib.Scaffolding.Content;
+using Godot;
 
 namespace SakuraMod.SakuraModCode.FourthAct.Visuals;
 
@@ -58,21 +57,36 @@ public static class FourthActCombatBackgrounds
     public static IReadOnlyList<string> LightEternalDayLayers { get; } = [LightEternalDayLayerPath];
     public static IReadOnlyList<string> EarthPenguinParkLayers { get; } = [EarthPenguinParkLayerPath];
 
-    public static BackgroundAssets CreateWindRooftop() =>
-        CombatBackgroundAssetsFactory.Create(MainScenePath, WindRooftopLayers, null);
+    internal static SakuraCombatBackground WindRooftop { get; } =
+        new(WindRooftopLayers, StaticCombatBackgroundVisuals.RooftopPaintingNodeName, StaticCombatBackgroundVisuals.Attach)
+        {
+            EnemyOffset = new Vector2(80f, 110f),
+            AllyOffset = new Vector2(0f, 110f)
+        };
 
-    public static BackgroundAssets CreateWaterAquarium() =>
-        CombatBackgroundAssetsFactory.Create(MainScenePath, WaterAquariumLayers, null);
+    internal static SakuraCombatBackground WaterAquarium { get; } =
+        new(WaterAquariumLayers, WaterAquariumVisuals.PaintingNodeName, WaterAquariumVisuals.Attach);
 
-    public static BackgroundAssets CreateFireTokyoTower() =>
-        CombatBackgroundAssetsFactory.Create(MainScenePath, FireTokyoTowerLayers, null);
+    internal static SakuraCombatBackground FireTokyoTower { get; } =
+        new(FireTokyoTowerLayers, StaticCombatBackgroundVisuals.FireTokyoTowerPaintingNodeName,
+            static (painting, room, background) =>
+            {
+                StaticCombatBackgroundVisuals.Attach(painting, room, background);
+                TokyoTowerPetalVisuals.Attach(painting);
+            });
 
-    public static BackgroundAssets CreateLightEternalDay() =>
-        CombatBackgroundAssetsFactory.Create(MainScenePath, LightEternalDayLayers, null);
+    internal static SakuraCombatBackground LightEternalDay { get; } =
+        new(LightEternalDayLayers, StaticCombatBackgroundVisuals.LightPaintingNodeName,
+            static (painting, room, background) =>
+            {
+                StaticCombatBackgroundVisuals.Attach(painting, room, background);
+                LightEternalDayVisuals.Attach(painting, room);
+            });
 
-    public static BackgroundAssets CreateEarthPenguinPark() =>
-        CombatBackgroundAssetsFactory.Create(MainScenePath, EarthPenguinParkLayers, null);
+    internal static SakuraCombatBackground EarthPenguinPark { get; } =
+        new(EarthPenguinParkLayers, StaticCombatBackgroundVisuals.EarthPenguinParkPaintingNodeName,
+            StaticCombatBackgroundVisuals.Attach);
 
-    public static BackgroundAssets CreateDarkShrine() =>
-        CombatBackgroundAssetsFactory.Create(MainScenePath, DarkShrineLayers, null);
+    // The eclipse overlay binds through FourthActCombatFeedbackVisuals; nothing mounts here.
+    internal static SakuraCombatBackground DarkShrine { get; } = new(DarkShrineLayers);
 }

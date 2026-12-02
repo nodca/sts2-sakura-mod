@@ -25,7 +25,7 @@ public class ClowNothing() : ClowCard(2, CardType.Power, CardRarity.Event, Targe
         if (Owner.Creature.GetPower<ClassicNothingPower>() is null)
             await ApplyPower<ClassicNothingPower>(choiceContext, Owner.Creature, 1);
 
-        Owner.Creature.GetPower<ClassicNothingPower>()?.SetValues(ReleasedDamage(), ReleasedBlock(), IsUpgraded);
+        Owner.Creature.GetPower<ClassicNothingPower>()?.SetValues(DynamicVars["Damage"].IntValue, DynamicVars["Block"].IntValue, IsUpgraded);
     }
 
     protected override void OnUpgrade()
