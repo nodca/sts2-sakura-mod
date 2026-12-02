@@ -42,6 +42,8 @@ internal static class WandTurnPersistenceScenario
         assertions.Equal("deck_body_pile", PileType.Deck, deckTurns[0].Pile?.Type);
         assertions.Equal("wand_description_threshold_after_grant", 60m, wand.DynamicDescription.Variables["TriggerThreshold"]);
         assertions.Equal("wand_description_remaining_after_grant", 40m, wand.DynamicDescription.Variables["RemainingCharge"]);
+        await CombatScenarioContext.EndTurnAndWaitForNextPlayAsync(player);
+        assertions.True("granted_wand_turn_stays_in_hand", firstCombat.Hand.Cards.Contains(handTurns[0]));
         RuntimeTestHost.WriteCheckpoint(
             request,
             "wand_granted_one_linked_turn",
@@ -58,6 +60,7 @@ internal static class WandTurnPersistenceScenario
         assertions.True(
             "later_combat_turn_links_to_same_body",
             ReferenceEquals(drawnTurn.DeckVersion, survivingBody[0]));
+        assertions.True("later_combat_turn_has_no_retain", !drawnTurn.Keywords.Contains(CardKeyword.Retain));
         RuntimeTestHost.WriteCheckpoint(
             request,
             "unplayed_turn_survived_into_next_combat",
@@ -119,6 +122,7 @@ internal static class WandTurnPersistenceScenario
         assertions.True(
             "moon_bell_turn_links_to_deck_body",
             ReferenceEquals(bellHandTurns[0].DeckVersion, bellDeckTurns[0]));
+        assertions.True("granted_moon_bell_turn_has_retain", bellHandTurns[0].Keywords.Contains(CardKeyword.Retain));
         RuntimeTestHost.WriteCheckpoint(
             request,
             "moon_bell_granted_one_linked_turn",

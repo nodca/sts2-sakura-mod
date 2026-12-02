@@ -6,7 +6,7 @@
   "SAKURA_MOD_RELIC_CLASSIC_SEALED_BOOK_RELIC.description": "每当你打出库洛牌、小樱牌或透明牌，获得{ChargeGain}点[gold]魔力充能[/gold]（能力牌为{PowerChargeGain}点）。",
   "SAKURA_MOD_RELIC_CLASSIC_SEALED_BOOK_RELIC.flavor": "库洛牌在封印的书页中等待。",
   "SAKURA_MOD_RELIC_CLASSIC_SEALED_WAND_RELIC.title": "封印之杖",
-  "SAKURA_MOD_RELIC_CLASSIC_SEALED_WAND_RELIC.description": "非爪牙敌人死亡时，获得{ChargeGain}点充能（精英和首领战中+{EliteBossExtraGain}）。\n充能达到{TriggerThreshold}点后，在下个回合开始时将其消耗，并将{Cards}张[gold]转牌[/gold]加入你的牌组和[gold]手牌[/gold]。\n牌组中每有1张小樱牌或转牌，所需充能+{TriggerIncrease}。\n下次获得转牌还需{RemainingCharge}点充能。",
+  "SAKURA_MOD_RELIC_CLASSIC_SEALED_WAND_RELIC.description": "非爪牙敌人死亡时，获得{ChargeGain}点充能（精英和首领战中+{EliteBossExtraGain}）。\n充能达到{TriggerThreshold}点后，在下个回合开始时将其消耗，并将{Cards}张[gold]转牌[/gold]加入你的牌组和[gold]手牌[/gold]（本场战斗具有[gold]保留[/gold]）。\n牌组中每有1张小樱牌或转牌，所需充能+{TriggerIncrease}。\n下次获得转牌还需{RemainingCharge}点充能。",
   "SAKURA_MOD_RELIC_CLASSIC_SEALED_WAND_RELIC.flavor": "钥匙形的魔杖汇聚光芒，将库洛牌转为小樱牌。",
   "SAKURA_MOD_RELIC_CLASSIC_STAR_WAND_RELIC.title": "星之杖",
   "SAKURA_MOD_RELIC_CLASSIC_STAR_WAND_RELIC.description": "替换封印之杖。非爪牙敌人死亡时，获得{ChargeGain}点充能（精英和首领战中+{EliteBossExtraGain}）。\n充能达到{TriggerThreshold}点后，在下个回合开始时将其消耗，并将{Cards}张[gold]转牌[/gold]加入你的牌组和[gold]手牌[/gold]。你的[gold]转牌[/gold]具有[gold]保留[/gold]。\n牌组中每有1张小樱牌或转牌，所需充能+{TriggerIncrease}。\n若同时拥有可鲁贝洛斯和月，三者合为日月星杖。\n下次获得转牌还需{RemainingCharge}点充能。",
@@ -60,6 +60,6 @@
   "SAKURA_MOD_RELIC_CLASSIC_YUE_RELIC.description": "每回合每打出{Trigger}张元素库洛牌或小樱牌，若拥有封印之书，获得{MagicCharge}点魔力充能。\n在你的回合开始时，升级{Cards}张随机手牌。\n若同时拥有星之杖和可鲁贝洛斯，三者合为日月星杖。",
   "SAKURA_MOD_RELIC_CLASSIC_YUE_RELIC.flavor": "月光只回应经受过审判的心。",
   "SAKURA_MOD_RELIC_CLASSIC_MOON_BELL_RELIC.title": "月之铃",
-  "SAKURA_MOD_RELIC_CLASSIC_MOON_BELL_RELIC.description": "每当你打出基础耗能不低于{TriggerCost}的牌，回复{Heal}点生命。\n第一次将要死亡时，改为回复最大生命值{DeathPreventHealPercent}%的生命，并将转牌加入你的[gold]手牌[/gold]。未打出的转牌会保留到之后的战斗。",
+  "SAKURA_MOD_RELIC_CLASSIC_MOON_BELL_RELIC.description": "每当你打出基础耗能不低于{TriggerCost}的牌，回复{Heal}点生命。\n第一次将要死亡时，改为回复最大生命值{DeathPreventHealPercent}%的生命，并将[gold]转牌[/gold]加入你的牌组和[gold]手牌[/gold]（本场战斗具有[gold]保留[/gold]）。",
   "SAKURA_MOD_RELIC_CLASSIC_MOON_BELL_RELIC.flavor": "来自月峰神社的铃铛，只在失去的边缘响起。"
 }
