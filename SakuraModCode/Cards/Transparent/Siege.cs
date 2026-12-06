@@ -24,11 +24,10 @@ public class Siege() : TransparentExtraEffectCard(0, CardType.Skill, CardRarity.
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play, SakuraExtraEffectActivation activation)
     {
-        var enemyCount = CombatState!.HittableEnemies.Count();
-        var block = SiegeRules.BlockAmount(
-            DynamicVars.Block.IntValue,
-            enemyCount);
-        await CreatureCmd.GainBlock(Owner.Creature, block, ValueProp.Move, play, false);
+        var enemyCount = CombatState!.HittableEnemies.Count;
+        for (var i = 0; i < enemyCount; i++)
+            await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, play, fast: true);
+
         if (activation.IsActive)
             await ApplyExtraWeak(choiceContext);
         var pending = await PowerCmd.Apply<SiegePendingPower>(
@@ -68,9 +67,6 @@ internal static class SiegeRules
     internal const int BlockPerEnemy = 3;
     internal const int WeakAmount = 1;
     internal const int ExtraWeak = 2;
-
-    internal static int BlockAmount(int blockPerEnemy, int enemyCount) =>
-        Math.Max(0, blockPerEnemy) * Math.Max(0, enemyCount);
 
     internal static bool ShouldTrigger(int block) => block > 0;
 }

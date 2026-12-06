@@ -56,8 +56,7 @@ public class Reversal() : TransparentExtraEffectCard(0, CardType.Attack, CardRar
         await ClassicLoopPower.AfterPileExchange(choiceContext, Owner, exchangedCards);
 
         var block = ReversalRules.ScaledValue(DynamicVars.Block.IntValue, exchangedCards, PileCards, PileBonus);
-        if (block > 0)
-            await CreatureCmd.GainBlock(Owner.Creature, block, ValueProp.Move, play, false);
+        await CreatureCmd.GainBlock(Owner.Creature, block, ValueProp.Move, play, false);
 
         var damage = ReversalRules.ScaledValue(DynamicVars.Damage.IntValue, exchangedCards, PileCards, PileBonus);
         await DealDamage(choiceContext, play, RequiredTarget(play), damage, hitVfx: SakuraNativeHitFx.Slash);
