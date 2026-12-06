@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
@@ -10,7 +11,7 @@ using SakuraMod.SakuraModCode.Cards;
 namespace SakuraMod.SakuraModCode.Powers;
 
 // False: a Forgotten card showing up in hand hits a random enemy, like Juggernaut.
-// True: a card coming back from Memory grants Block.
+// True: a card leaving Memory, by any route, grants Block.
 public class TrueOrFalsePower : SakuraPowerModel
 {
     internal const string BlockVar = "Block";
@@ -62,20 +63,21 @@ public class TrueOrFalsePower : SakuraPowerModel
         await CreatureCmd.Damage(choiceContext, target, Amount, SakuraPowerValueProps.Damage, Owner);
     }
 
-    // Each recalled card grants Block, so a 2X Remind pays out per card.
-    internal static async Task AfterRecalledFromMemory(Player player, int count)
+    // Every card that leaves Memory pays out once: recall to hand, Exchange
+    // swapping the pile away, and Blaze burning it into the Exhaust pile.
+    public override async Task AfterCardChangedPiles(CardModel card, PileType oldPileType, AbstractModel? clonedBy)
     {
-        if (count <= 0 || player.Creature.GetPower<TrueOrFalsePower>() is not { } power)
+        if (oldPileType != SakuraMemoryPile.PileType
+            || card.Owner?.Creature != Owner
+            || card.Pile?.Type == SakuraMemoryPile.PileType
+            || CombatManager.Instance.IsOverOrEnding)
             return;
 
-        var block = power.DynamicVars[BlockVar].IntValue;
+        var block = DynamicVars[BlockVar].IntValue;
         if (block <= 0)
             return;
 
-        for (var i = 0; i < count; i++)
-        {
-            power.Flash();
-            await CreatureCmd.GainBlock(power.Owner, block, SakuraPowerValueProps.Block, null, false);
-        }
+        Flash();
+        await CreatureCmd.GainBlock(Owner, block, SakuraPowerValueProps.Block, null, false);
     }
 }

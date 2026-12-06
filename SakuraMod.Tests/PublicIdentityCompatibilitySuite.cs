@@ -10,7 +10,7 @@ using STS2RitsuLib.Content;
 public sealed class PublicIdentityCompatibilitySuite
 {
     private const string ExpectedRegisteredEntryHash =
-        "88C3C64EBAFABA628D7E8B1B483DCB17076EBF5A7036264E855018AC8D89F2B4";
+        "86FB4021430CAC4E9FF61E3529AC08E96EC65EEFC4FF8DC843B9DFB24FDE80ED";
 
     [Fact]
     public void RegisteredPublicEntriesRemainSaveCompatible()

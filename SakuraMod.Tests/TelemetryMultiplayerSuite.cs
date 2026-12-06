@@ -50,12 +50,11 @@ public sealed class TelemetryMultiplayerSuite
     {
         var local = new SakuraTelemetryLocalRun();
         var identity = local.Resolve("team-a", 20242);
-        identity.Usage = [new SakuraTelemetryUsageRow("OWN_CARD", 0, "Common", "Skill", "1",
-            "clow", "SakuraMod", "deck_owned", 0, 8, 1)];
+        identity.RewardChoices = [new(1, 1, 0, new("OWN_CARD", 0), true, "voluntary")];
         var restored = JsonSerializer.Deserialize<SakuraTelemetryLocalRun>(JsonSerializer.Serialize(local))!;
         var resumed = restored.Resolve("team-a", 20242);
         Assert.Equal(identity.RunKey, resumed.RunKey);
-        Assert.Equal(8, Assert.Single(resumed.Usage).DrawCount);
+        Assert.Equal(Assert.Single(identity.RewardChoices), Assert.Single(resumed.RewardChoices));
         Assert.NotEqual(identity.RunKey, restored.Resolve("team-a", 10142).RunKey);
         Assert.NotEqual(identity.RunKey, restored.Resolve("team-b", 20242).RunKey);
     }

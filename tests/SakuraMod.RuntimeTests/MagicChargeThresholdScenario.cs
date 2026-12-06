@@ -170,26 +170,26 @@ internal static class MagicChargeThresholdScenario
         await CombatScenarioContext.PlayCardAsync(earthySakuraFlower);
         assertions.Equal("earthy_sakura_flower_enters_discard", PileType.Discard, earthySakuraFlower.Pile?.Type);
 
-        // Check the pre-play state: entering Fire on the first play must not grant the bonus.
+        // Clow Fire generates its Magic count of spells whether or not Fire state is already active.
         await CombatScenarioContext.EnqueueAndWaitAsync(new RuntimeFixtureAction(player, async choiceContext =>
         {
             if (player.Creature.GetPower<ClassicFireyPower>() is { } firey)
                 await PowerCmd.Remove(firey);
             await PlayerCmd.GainEnergy(3, player);
         }));
-        foreach (var expectedCount in new[] { 1, 2, 3 })
+        foreach (var (step, upgrade, expectedCount) in new[] { (1, false, 1), (2, false, 1), (3, true, 2) })
         {
             await CombatScenarioContext.EnqueueAndWaitAsync(new RuntimeFixtureAction(player, async choiceContext =>
                 await CardCmd.Discard(choiceContext, player.PlayerCombatState!.Hand.Cards.ToList())));
             var fireyCard = await CombatScenarioContext.AddGeneratedCardToHandAsync<ClowFirey>(combat, player);
-            if (expectedCount == 3)
+            if (upgrade)
                 await CombatScenarioContext.EnqueueAndWaitAsync(new RuntimeFixtureAction(player, _ =>
                 {
                     fireyCard.UpgradeInternal();
                     return Task.CompletedTask;
                 }));
             await CombatScenarioContext.PlayCardAsync(fireyCard);
-            assertions.Equal($"firey_generates_{expectedCount}_spells", expectedCount,
+            assertions.Equal($"firey_play_{step}_generates_{expectedCount}_spells", expectedCount,
                 player.PlayerCombatState!.Hand.Cards.OfType<SpellHuoShen>().Count());
         }
 

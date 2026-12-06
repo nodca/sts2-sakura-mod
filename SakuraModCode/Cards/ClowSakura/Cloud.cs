@@ -31,25 +31,16 @@ public class ClowCloud() : ClowExtraEffectCard(1, CardType.Skill, CardRarity.Com
 
     public override bool GainsBlock => true;
     public override SakuraElementSet Elements => SakuraElementSet.Water;
-    protected override IEnumerable<DynamicVar> CanonicalVars =>
-    [
-        new CalculationBaseVar(5),
-        new CalculationExtraVar(5),
-        new CalculatedBlockVar(ValueProp.Move).WithMultiplier(SakuraCloudEffects.WateryHandMultiplier)
-    ];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new SakuraSourceBlockVar(7, ValueProp.Move)];
 
     protected override Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play) =>
-        CloudRainWeatherVfx.PlayOrResolveAsync(
-            this,
-            Owner.Creature,
-            WeatherMode.Cloud,
-            async cues =>
-            {
-                cues.Impact();
-                await GainBlock(play, CalculatedBlock());
-            });
+        ResolveCloud(choiceContext, play, 0);
 
+    // The Extra Block joins the same gain, so Dexterity applies once.
     protected override Task PlayActivatedCard(PlayerChoiceContext choiceContext, CardPlay play) =>
+        ResolveCloud(choiceContext, play, ExtraBlock);
+
+    private Task ResolveCloud(PlayerChoiceContext choiceContext, CardPlay play, int extraBlock) =>
         CloudRainWeatherVfx.PlayOrResolveAsync(
             this,
             Owner.Creature,
@@ -57,30 +48,18 @@ public class ClowCloud() : ClowExtraEffectCard(1, CardType.Skill, CardRarity.Com
             async cues =>
             {
                 cues.Impact();
-                // The Extra Block joins the same gain, so Dexterity applies once.
-                await GainBlock(play, CalculatedBlock() + ExtraBlock);
+                await GainBlock(play, DynamicVars.Block.IntValue + extraBlock);
+                await ApplyPower<ClassicCloudPower>(choiceContext, Owner.Creature, 1);
             });
 
-    private int CalculatedBlock() =>
-        Math.Max(0, (int)DynamicVars.CalculatedBlock.Calculate(null));
-
-    protected override void OnUpgrade()
-    {
-        DynamicVars.CalculationBase.UpgradeValueBy(2);
-        DynamicVars.CalculationExtra.UpgradeValueBy(2);
-    }
+    protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(3);
 }
 
 public class SakuraCloud() : SakuraFormCard(1, CardType.Skill, TargetType.None)
 {
     public override bool GainsBlock => true;
     public override SakuraElementSet Elements => SakuraElementSet.Water;
-    protected override IEnumerable<DynamicVar> CanonicalVars =>
-    [
-        new CalculationBaseVar(7),
-        new CalculationExtraVar(3),
-        new CalculatedBlockVar(ValueProp.Move).WithMultiplier(SakuraCloudEffects.WateryDeckMultiplier)
-    ];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new SakuraSourceBlockVar(16, ValueProp.Move)];
 
     protected override Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play) =>
         CloudRainWeatherVfx.PlayOrResolveAsync(
@@ -90,31 +69,7 @@ public class SakuraCloud() : SakuraFormCard(1, CardType.Skill, TargetType.None)
             async cues =>
             {
                 cues.Impact();
-                await GainBlock(play, CalculatedBlock());
+                await GainBlock(play, DynamicVars.Block.IntValue);
+                await ApplyPower<ClassicCloudSakuraPower>(choiceContext, Owner.Creature, 1);
             });
-
-    private int CalculatedBlock() =>
-        Math.Max(0, (int)DynamicVars.CalculatedBlock.Calculate(null));
-}
-
-internal static class SakuraCloudEffects
-{
-    // The source card is never part of its own count. CardModel.OnPlayWrapper moves the played card
-    // into PileType.Play before OnPlay runs, so the resolution count already excludes Cloud while the
-    // hand preview would otherwise count it as one of its own Watery cards and overstate the Block.
-    internal static int CountWateryCardsInHand(Player owner, CardModel source) =>
-        CountWateryCards(
-            CardPile.GetCards(owner, PileType.Hand),
-            source);
-
-    internal static decimal WateryHandMultiplier(CardModel card, Creature? _) =>
-        card.Owner is { } owner ? CountWateryCardsInHand(owner, card) : 0;
-
-    // Deck counts read the run deck, whose cards are cloned into combat and never leave the pile, so
-    // the Sakura form's own count is stable between preview and resolution.
-    internal static decimal WateryDeckMultiplier(CardModel card, Creature? _) =>
-        card.Owner is { } owner ? CountWateryCards(owner.Deck.Cards, source: null) : 0;
-
-    internal static int CountWateryCards(IEnumerable<CardModel> cards, CardModel? source) =>
-        cards.Count(card => card != source && SakuraActions.HasElement(card, SakuraElement.Water));
 }

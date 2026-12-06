@@ -23,7 +23,7 @@ internal static class SakuraTelemetryRewardCapture
     internal static void RegisterSet(RewardsSet set) => Guard(() =>
     {
         if (set.Player.RunState is not RunState run || set.Player != SakuraTelemetry.LocalPlayer(run)
-            || !SakuraTelemetryRunHooks.CanObserveRewards(run)) return;
+            || !SakuraTelemetryRuns.CanObserveRewards(run)) return;
         foreach (var reward in set.Rewards)
         {
             // Linked/custom rewards have additional choice rules that this observer cannot prove.
@@ -42,7 +42,7 @@ internal static class SakuraTelemetryRewardCapture
             if (reward.SuccessfullySelected || reward.ParentRewardSet is not null
                 || !Contexts.TryGetValue(reward, out var context) || reward.Player.RunState is not RunState run
                 || reward.Player != SakuraTelemetry.LocalPlayer(run)
-                || !SakuraTelemetryRunHooks.CanObserveRewards(run)
+                || !SakuraTelemetryRuns.CanObserveRewards(run)
                 || run.CurrentMapPointHistoryEntry is not { } point) return;
             var entry = point.GetEntry(reward.Player.NetId);
             var kind = "unknown";
@@ -72,7 +72,7 @@ internal static class SakuraTelemetryRewardCapture
         if (observation is not { } state) return;
         Guard(() =>
         {
-            if (!SakuraTelemetryRunHooks.CanObserveRewards(state.Run)) return;
+            if (!SakuraTelemetryRuns.CanObserveRewards(state.Run)) return;
             var choices = new List<SakuraTelemetryRewardChoice>();
             // If a hook replaced the selected card with a different model, native
             // history no longer proves which original option was selected. Do not
@@ -98,7 +98,7 @@ internal static class SakuraTelemetryRewardCapture
                 if (gainIndex >= 0)
                     choices.Add(new(state.Floor, state.Act, -1, special, true, state.Kind, gainIndex));
             }
-            SakuraTelemetryRunHooks.RecordRewardChoices(state.Run, choices);
+            SakuraTelemetryRuns.RecordRewardChoices(state.Run, choices);
         });
     }
 

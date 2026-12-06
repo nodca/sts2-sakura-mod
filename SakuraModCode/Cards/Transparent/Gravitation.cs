@@ -26,7 +26,7 @@ public class Gravitation() : TransparentCard(0, CardType.Skill, CardRarity.Rare,
 {
     public override IEnumerable<CardKeyword> CanonicalKeywords => [SakuraKeywords.Wind];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new DynamicVar(GravitationHoldPower.ReturnDamageVar, 3)];
+        [new DynamicVar(GravitationHoldPower.ReturnDamageVar, 5)];
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play, SakuraExtraEffectActivation activation)
     {
@@ -49,6 +49,6 @@ public class Gravitation() : TransparentCard(0, CardType.Skill, CardRarity.Rare,
     protected override void OnUpgrade()
     {
         AddKeywordIfMissing(CardKeyword.Retain);
-        DynamicVars[GravitationHoldPower.ReturnDamageVar].UpgradeValueBy(1);
+        DynamicVars[GravitationHoldPower.ReturnDamageVar].UpgradeValueBy(2);
     }
 }
