@@ -24,6 +24,7 @@ public class Blaze() : TransparentExtraEffectCard(3, CardType.Attack, CardRarity
     internal const int MaxCardsToExhaust = 3;
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => [SakuraKeywords.Fire];
+    internal override IEnumerable<string> ReferencedStaticHoverTipKeys => [SakuraMemoryPile.PileId];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new CalculationBaseVar(30),
@@ -33,7 +34,7 @@ public class Blaze() : TransparentExtraEffectCard(3, CardType.Attack, CardRarity
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play, SakuraExtraEffectActivation activation)
     {
-        await ExhaustSelectedHandCards(choiceContext);
+        await ExhaustSelectedFuel(choiceContext);
 
         var target = RequiredTarget(play);
         // Presentation input only: the exhaust pile is the bird's fuel, and the
@@ -56,11 +57,44 @@ public class Blaze() : TransparentExtraEffectCard(3, CardType.Attack, CardRarity
         });
     }
 
-    private async Task ExhaustSelectedHandCards(PlayerChoiceContext choiceContext)
+    // Fuel comes from the hand and Memory. With an empty Memory the native hand
+    // selection stays; otherwise one grid offers both, hand cards first.
+    private async Task ExhaustSelectedFuel(PlayerChoiceContext choiceContext)
     {
         var hand = CardPile.GetCards(Owner, PileType.Hand)
             .Where(card => card != this)
             .ToList();
+        var memory = (SakuraMemoryPile.Get(Owner)?.Cards ?? [])
+            .Where(SakuraSourceCardRules.CanBeTargetedByClearCardEffects)
+            .ToList();
+        if (memory.Count == 0)
+        {
+            await ExhaustSelectedHandCards(choiceContext, hand);
+            return;
+        }
+
+        List<CardModel> choices = [.. hand, .. memory];
+        var maxSelect = Math.Min(MaxCardsToExhaust, choices.Count);
+        var previews = choices.Select(card => card.CreateClone()).ToList();
+        var picked = await CardSelectCmd.FromSimpleGrid(
+            choiceContext,
+            previews,
+            Owner,
+            new CardSelectorPrefs(CardSelectorPrefs.ExhaustSelectionPrompt, 0, maxSelect)
+            {
+                Cancelable = true
+            });
+        var selected = picked
+            .Select(preview => previews.IndexOf(preview))
+            .Where(index => index >= 0)
+            .Select(index => choices[index])
+            .ToList();
+        foreach (var card in selected)
+            await CardCmd.Exhaust(choiceContext, card);
+    }
+
+    private async Task ExhaustSelectedHandCards(PlayerChoiceContext choiceContext, List<CardModel> hand)
+    {
         var maxSelect = Math.Min(MaxCardsToExhaust, hand.Count);
         if (maxSelect == 0)
             return;

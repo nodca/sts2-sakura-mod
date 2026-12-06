@@ -10,7 +10,6 @@ using SakuraMod.SakuraModCode.Cards;
 using SakuraMod.SakuraModCode.Character;
 using SakuraMod.SakuraModCode.Telemetry;
 using SakuraMod.SakuraModCode;
-using System.Reflection;
 using System.Text.Json.Nodes;
 using System.Text.Json;
 using VanillaStrikeIronclad = MegaCrit.Sts2.Core.Models.Cards.StrikeIronclad;
@@ -212,15 +211,6 @@ public sealed class TelemetryContractSuite
                 }
             ]
         };
-        RegressionTestHarness.Require(
-            typeof(SakuraTelemetryRunHook).GetConstructor(Type.EmptyTypes) is not null
-            && Activator.CreateInstance(typeof(SakuraTelemetryRunHook)) is SakuraTelemetryRunHook
-            && typeof(SakuraTelemetryRunHook).GetConstructor(
-                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
-                binder: null,
-                [typeof(RunState)],
-                modifiers: null) is null,
-            "Expected the telemetry run hook to expose only ModelDb-compatible construction.");
         RegressionTestHarness.Require(telemetryApplicant.ApplicantId == MainFile.ModId, "Expected Sakura telemetry applicant id to match the mod id.");
         RegressionTestHarness.Require(telemetryApplicant.OwnerModId == MainFile.ModId, "Expected Sakura telemetry owner mod id to match the mod id.");
         RegressionTestHarness.Require(telemetryApplicant.Requests.Count == 1, "Expected the correlated balance dataset to require one atomic authorization.");
@@ -264,15 +254,15 @@ public sealed class TelemetryContractSuite
                 new RunEndedEvent(vanillaRun, IsVictory: true, IsAbandoned: false, DateTimeOffset.UnixEpoch))),
             "Expected the capture filter to accept vanilla run-history events.");
         RegressionTestHarness.Require(
-            runHistoryRequest.CaptureFilter!(new TelemetryCaptureContext(
-                SakuraTelemetryCoverage.SessionStartedEventName,
+            !runHistoryRequest.CaptureFilter!(new TelemetryCaptureContext(
+                "sakuramod.session.started",
                 SakuraTelemetry.RunHistoryRequestId,
                 TelemetryDataCategory.RunHistory,
                 "applicant")),
-            "Expected the capture filter to accept the authorized session started coverage event.");
+            "Expected the capture filter to reject the retired session marker.");
         RegressionTestHarness.Require(
             runHistoryRequest.CaptureFilter!(new TelemetryCaptureContext(
-                SakuraTelemetryCoverage.CoverageEventName,
+                SakuraTelemetryCoverage.EventName,
                 SakuraTelemetry.RunHistoryRequestId,
                 TelemetryDataCategory.RunHistory,
                 "applicant")),
@@ -326,38 +316,19 @@ public sealed class TelemetryContractSuite
                 JsonNode.Parse(File.ReadAllText(RegressionTestHarness.FindRepoFile(
                     "tools/telemetry-ingestion/internal/contracts/testdata/balance_run_context_v2.json")))),
             "Expected the client run-context JSON to match the server fixture field-for-field.");
-        var legacy = JsonNode.Parse(File.ReadAllText(RegressionTestHarness.FindRepoFile(
-            "tools/telemetry-ingestion/internal/contracts/testdata/balance_run_v2.json")))!;
-        var identity = new BalanceRunIdentity
-        {
-            RunKey = fixtureContext.RunKey, Context = fixtureContext, ContextChecksum = fixtureChecksum,
-            Usage = legacy["usage"]!.Deserialize<SakuraTelemetryUsageRow[]>()!
-        };
-        var reportFixture = JsonNode.Parse(File.ReadAllText(RegressionTestHarness.FindRepoFile(
-            "tools/telemetry-ingestion/internal/contracts/testdata/balance_run_v4.json")))!;
-        identity.RewardChoices = reportFixture["reward_choices"]!.Deserialize<List<SakuraTelemetryRewardChoice>>()!;
-        Assert.True(JsonNode.DeepEquals(SakuraTelemetryReport.Build(identity, null, _ => null),
-            JsonNode.Parse(File.ReadAllText(RegressionTestHarness.FindRepoFile(
-                "tools/telemetry-ingestion/internal/contracts/testdata/balance_run_v4.json")))));
-        RegressionTestHarness.Require(
-            JsonNode.DeepEquals(
-                SakuraTelemetryCoverage.BuildSessionStartedPayload("0.9.0"),
-                JsonNode.Parse(File.ReadAllText(RegressionTestHarness.FindRepoFile(
-                    "tools/telemetry-ingestion/internal/contracts/testdata/session_started_v2.json")))),
-            "Expected the client session-started JSON to match the server fixture field-for-field.");
-        var startedCoverage = new SakuraTelemetryCoverageAccumulator();
-        RegressionTestHarness.Require(
-            JsonNode.DeepEquals(
-                SakuraTelemetryCoverage.BuildCoveragePayload(
-                    fixtureContext.RunKey,
-                    SakuraTelemetryCoverage.StageStarted,
-                    gameMode: "Standard",
-                    playerCount: 1,
-                    sakuraPlayerCount: 1,
-                    startedCoverage),
-                JsonNode.Parse(File.ReadAllText(RegressionTestHarness.FindRepoFile(
-                    "tools/telemetry-ingestion/internal/contracts/testdata/balance_run_coverage_started_v2.json")))),
-            "Expected the client run-coverage JSON to match the started fixture field-for-field.");
+        var legacy = LoadContractFixture("balance_run_v4.json");
+        var generated = legacy["usage"]![0]!.DeepClone();
+        generated["id"] = "COMBAT_ONLY";
+        generated["provenance"] = "generated";
+        legacy["usage"]!.AsArray().Add(generated);
+        var identity = legacy.Deserialize<BalanceRunIdentity>()!;
+        Assert.True(identity.IsValid());
+        Assert.Equal(fixtureChecksum, identity.ContextChecksum);
+        var saved = JsonSerializer.SerializeToNode(identity)!;
+        Assert.Null(saved["usage"]);
+        Assert.Equal("Windy", Assert.Single(saved["deck_evidence"]!.AsArray())!["id"]!.GetValue<string>());
+        var report = SakuraTelemetryReport.Build(identity, null, _ => null);
+        Assert.True(JsonNode.DeepEquals(report, LoadContractFixture("balance_run_v4_minimal.json")));
     }
 
     [Fact]
@@ -403,66 +374,13 @@ public sealed class TelemetryContractSuite
             vanillaOwner == "vanilla",
             "Expected Strike Ironclad ownership to resolve to vanilla.");
         RegressionTestHarness.Require(
-            !SakuraTelemetryCardClassifier.TryClassifyOwner(typeof(SakuraTelemetryRunHook), out _, out _),
+            !SakuraTelemetryCardClassifier.TryClassifyOwner(typeof(SakuraTelemetryRun), out _, out _),
             "Expected telemetry classification to exclude unknown ownership.");
     }
 
     [Fact]
-    public void UsagePersistenceAndFailureContainmentRemainStable()
+    public void TelemetryFailuresAreContained()
     {
-        var fixtureContext = FixtureContext();
-        var usageCard = new SakuraTelemetryCardInfo("Windy", 0, "Common", "Skill", "1", "clow", MainFile.ModId);
-        var deckInstance = new object();
-        var generatedInstance = new object();
-        var usage = new SakuraTelemetryUsageAccumulator();
-        usage.BeginCombat([(deckInstance, usageCard)]);
-        usage.RecordDraw(deckInstance, usageCard);
-        usage.RecordGenerated(generatedInstance, usageCard);
-        usage.RecordDraw(generatedInstance, usageCard);
-        var usageRows = usage.Snapshot();
-        var deckUsage = usageRows.Single(row => row.Provenance == "deck_owned");
-        var generatedUsage = usageRows.Single(row => row.Provenance == "generated");
-        RegressionTestHarness.Require(
-            deckUsage.DrawCount == 1,
-            "Expected deck-owned usage telemetry to count one draw.");
-        RegressionTestHarness.Require(
-            deckUsage.CombatsSeen == 1,
-            "Expected deck-owned usage telemetry to count one combat.");
-        RegressionTestHarness.Require(
-            generatedUsage.GeneratedCount == 1,
-            "Expected generated usage telemetry to count one generation.");
-        RegressionTestHarness.Require(
-            generatedUsage.DrawCount == 1,
-            "Expected generated usage telemetry to count one draw.");
-        RegressionTestHarness.Require(
-            generatedUsage.CombatsSeen == 1,
-            "Expected generated usage telemetry to count one combat.");
-        var serializedUsage = JsonSerializer.Serialize(usageRows);
-        RegressionTestHarness.Require(
-            !serializedUsage.Contains("play", StringComparison.OrdinalIgnoreCase)
-            && !serializedUsage.Contains("execution", StringComparison.OrdinalIgnoreCase),
-            "Expected v2 usage telemetry to omit all card-play fields.");
-
-        var persistedRunData = BalanceRunIdentity.Create();
-        persistedRunData.Context = fixtureContext with { RunKey = persistedRunData.RunKey };
-        persistedRunData.ContextChecksum = SakuraTelemetryContract.ContextChecksum(persistedRunData.Context);
-        persistedRunData.Usage = usageRows;
-        var restoredRunData = JsonSerializer.Deserialize<BalanceRunIdentity>(JsonSerializer.Serialize(persistedRunData));
-        RegressionTestHarness.Require(
-            restoredRunData is not null,
-            "Expected the run data to deserialize after the save-data JSON round trip.");
-        RegressionTestHarness.Require(
-            restoredRunData!.IsValid(),
-            "Expected the restored run data to remain valid.");
-        RegressionTestHarness.Require(
-            restoredRunData!.RunKey == persistedRunData.RunKey,
-            "Expected the stable run key to survive the round trip.");
-        RegressionTestHarness.Require(
-            restoredRunData!.ContextChecksum == persistedRunData.ContextChecksum,
-            "Expected the context checksum to survive the round trip.");
-        RegressionTestHarness.Require(
-            restoredRunData!.Usage.Count == 2,
-            "Expected the aggregate usage to survive the round trip.");
         Exception? capturedTelemetryFailure = null;
         RegressionTestHarness.Require(
             !SakuraTelemetry.TryExecute(
@@ -472,68 +390,36 @@ public sealed class TelemetryContractSuite
             "Expected telemetry failures to be contained and reported without escaping into gameplay.");
     }
 
-    [Fact]
-    public void CoverageEmissionIsConsentGatedAndContainsLifecycleCounters()
+    [Theory]
+    [InlineData("started", 1)]
+    [InlineData("terminal_attempted", 3)]
+    public void CoverageEmissionMatchesLifecycleContractAndConsent(string stage, int partySize)
     {
-        var disabled = new RecordingTelemetryClient { Enabled = false };
-        RegressionTestHarness.Require(
-            SakuraTelemetryCoverage.CaptureIfEnabled(
-                disabled,
-                SakuraTelemetryCoverage.SessionStartedEventName,
-                SakuraTelemetryCoverage.BuildSessionStartedPayload("0.9.0"))
-            == false
-            && disabled.Captured.Count == 0,
-            "Expected coverage capture to emit nothing when run_history is not enabled.");
+        var client = new RecordingTelemetryClient();
+        Assert.False(SakuraTelemetryCoverage.CaptureIfEnabled(client, FixtureContext().RunKey,
+            stage, "Standard", partySize));
+        Assert.Empty(client.Captured);
 
-        var enabled = new RecordingTelemetryClient { Enabled = true };
-        var accumulator = new SakuraTelemetryCoverageAccumulator();
-        accumulator.RecordFailure(CoverageFailureKind.Unknown);
-        RegressionTestHarness.Require(
-            SakuraTelemetryCoverage.CaptureIfEnabled(
-                enabled,
-                SakuraTelemetryCoverage.CoverageEventName,
-                SakuraTelemetryCoverage.BuildCoveragePayload(
-                    "018f6b8d-78ef-7a63-8f4a-4d663f3f0e61",
-                    SakuraTelemetryCoverage.StageTerminalAttempted,
-                    gameMode: "Standard",
-                    playerCount: 1,
-                    sakuraPlayerCount: 1,
-                    accumulator))
-            &&
-            enabled.Captured.Count == 1
-            && enabled.Captured[0].EventName == SakuraTelemetryCoverage.CoverageEventName,
-            "Expected enabled coverage capture to send one run coverage event.");
-
-        var payload = enabled.Captured[0].Payload!.AsObject();
-        RegressionTestHarness.Require(
-            payload["stage"]!.GetValue<string>() == SakuraTelemetryCoverage.StageTerminalAttempted
-            && payload["expected"]!["completed"]!.GetValue<int>() == 1
-            && payload["expected"]!["reward_offers"] is null
-            && payload["last_offer_sequence"] is null
-            && payload["captured"]!["completed"]!.GetValue<int>() == 0
-            && payload["capture_failure_counts"]!["unknown"]!.GetValue<int>() == 1,
-            "Expected coverage lifecycle counters to record expected, captured, and bounded failure counts.");
-        RegressionTestHarness.Require(
-            !payload.ToJsonString().Contains("card_id", StringComparison.Ordinal)
-            && !payload.ToJsonString().Contains("exception", StringComparison.Ordinal),
-            "Expected coverage payloads to omit card identity and unrestricted exception text.");
-        RegressionTestHarness.Require(
-            SakuraTelemetryCoverage.ClassifyFailure(new JsonException("bad json")) == CoverageFailureKind.Serialization
-            && SakuraTelemetryCoverage.ClassifyFailure(new InvalidOperationException("other")) == CoverageFailureKind.Unknown,
-            "Expected coverage failures to stay in bounded reason codes.");
-        Exception? contained = null;
-        RegressionTestHarness.Require(
-            !SakuraTelemetry.TryExecute(
-                static () => throw new InvalidOperationException("coverage boom"),
-                exception => contained = exception)
-            && contained is InvalidOperationException,
-            "Expected coverage capture failures to stay contained.");
+        client.Enabled = true;
+        Assert.True(SakuraTelemetryCoverage.CaptureIfEnabled(client, FixtureContext().RunKey,
+            stage, "Standard", partySize));
+        var captured = Assert.Single(client.Captured);
+        Assert.Equal(SakuraTelemetryCoverage.EventName, captured.EventName);
+        Assert.Equal(SakuraTelemetry.RunHistoryRequestId, captured.RequestId);
+        Assert.True(JsonNode.DeepEquals(captured.Payload, LoadContractFixture($"balance_run_coverage_{stage}_v3.json")));
+        Assert.NotNull(captured.Properties);
+        Assert.Equal("player", captured.Properties["report_scope"]);
+        Assert.Equal(partySize, captured.Properties["party_player_count"]);
     }
+
+    private static JsonNode LoadContractFixture(string name) =>
+        JsonNode.Parse(File.ReadAllText(RegressionTestHarness.FindRepoFile(
+            $"tools/telemetry-ingestion/internal/contracts/testdata/{name}")))!;
 
     private sealed class RecordingTelemetryClient : ITelemetryClient
     {
         public bool Enabled { get; set; }
-        public List<(string EventName, JsonNode? Payload)> Captured { get; } = [];
+        public List<(string EventName, string RequestId, JsonNode Payload, IReadOnlyDictionary<string, object?>? Properties)> Captured { get; } = [];
         public string ApplicantId => MainFile.ModId;
         public bool IsEnabled(string requestId) => Enabled && requestId == SakuraTelemetry.RunHistoryRequestId;
         public void Capture(string eventName, string requestId, IReadOnlyDictionary<string, object?>? properties = null)
@@ -545,7 +431,7 @@ public sealed class TelemetryContractSuite
             JsonNode payload,
             IReadOnlyDictionary<string, object?>? properties = null)
         {
-            Captured.Add((eventName, payload));
+            Captured.Add((eventName, requestId, payload, properties));
         }
         public void CaptureException(Exception exception, IReadOnlyDictionary<string, object?>? properties = null)
         {
@@ -561,6 +447,20 @@ public sealed class TelemetryContractSuite
         var expected = document.RootElement.GetProperty("checksum").GetString();
         Assert.Equal(expected, SakuraTelemetryContract.ContextChecksum(context));
         Assert.Equal(expected, SakuraTelemetryContract.ContextChecksum(context with { GameplayMods = context.GameplayMods.Reverse().ToArray() }));
+    }
+
+    [Fact]
+    public void RunIdentityCreatesRfc9562Version7AndAcceptsLegacyVersion4()
+    {
+        var identity = BalanceRunIdentity.Create();
+        Assert.True(identity.IsValid());
+        Assert.Equal(36, identity.RunKey.Length);
+        Assert.True(Guid.TryParseExact(identity.RunKey, "D", out var parsed));
+        Assert.Equal(7, parsed.Version);
+        Assert.Equal(0b10, parsed.ToByteArray(bigEndian: true)[8] >> 6);
+
+        var legacy = new BalanceRunIdentity { RunKey = Guid.NewGuid().ToString("D") };
+        Assert.True(legacy.IsValid());
     }
 
     private static SakuraTelemetryRunContext FixtureContext() => new(

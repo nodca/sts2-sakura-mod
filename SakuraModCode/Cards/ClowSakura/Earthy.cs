@@ -28,14 +28,12 @@ namespace SakuraMod.SakuraModCode.Cards;
 public class ClowEarthy() : ClowCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.None)
 {
     public override SakuraElementSet Elements => SakuraElementSet.Earth;
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Magic", 1), new DynamicVar("BonusSpells", 1)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Magic", 1)];
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        var spellCount = DynamicVars["Magic"].IntValue
-            + (SakuraElementState.Has(Owner, SakuraElement.Earth) ? DynamicVars["BonusSpells"].IntValue : 0);
         await EnterElementState<ClassicEarthyPower>(choiceContext);
-        await AddGeneratedSpells<SpellLeiDi>(choiceContext, spellCount);
+        await AddGeneratedSpells<SpellLeiDi>(choiceContext, DynamicVars["Magic"].IntValue);
     }
 
     protected override void OnUpgrade() => DynamicVars["Magic"].UpgradeValueBy(1);

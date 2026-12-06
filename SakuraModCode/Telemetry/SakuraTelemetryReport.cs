@@ -1,8 +1,8 @@
-using SakuraMod.SakuraModCode.Character;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Saves.Runs;
+using STS2RitsuLib.Compat;
 
 namespace SakuraMod.SakuraModCode.Telemetry;
 
@@ -24,8 +24,13 @@ internal static class SakuraTelemetryReport
             var upgrade = 0;
             if (!modelIdOnly && value is JsonObject card && card["current_upgrade_level"] is JsonValue level
                 && !level.TryGetValue(out upgrade)) return;
-            if (id is not null && upgrade >= 0)
-                references.Add(new SakuraTelemetryCardReference(id, upgrade));
+            if (id is null || upgrade < 0)
+                return;
+            references.Add(new SakuraTelemetryCardReference(id, upgrade));
+            // Native upgraded_cards stores only the model ID. Include the first
+            // upgrade definition for catalog-based upgrade eligibility.
+            if (modelIdOnly)
+                references.Add(new SakuraTelemetryCardReference(id, 1));
         }
 
         void Visit(JsonNode? node)
@@ -50,40 +55,23 @@ internal static class SakuraTelemetryReport
         }
     }
 
-    internal static IEnumerable<SakuraTelemetryCardReference> CatalogCardReferences()
+    internal static JsonNode Build(BalanceRunIdentity identity, JsonNode? basePayload)
     {
-        foreach (var entry in SakuraCardCatalog.Entries)
-        {
-            string? id = null;
-            try
-            {
-                id = ModelDb.GetId(entry.CardType).Entry;
-            }
-            catch
-            {
-                // In case of any unmapped type in isolated environments
-            }
-
-            if (!string.IsNullOrEmpty(id))
-            {
-                yield return new SakuraTelemetryCardReference(id, 0);
-                yield return new SakuraTelemetryCardReference(id, 1);
-            }
-        }
+        var version = SakuraTelemetryContract.SakuraModVersion(
+            SakuraTelemetryContract.GameplayMods(RitsuModManager.GetKnownMods()));
+        return Build(identity, basePayload,
+            reference => identity.Context?.SakuraModVersion == version ? Resolve(reference) : null);
     }
 
     internal static JsonNode Build(
         BalanceRunIdentity identity, JsonNode? basePayload,
-        Func<SakuraTelemetryCardReference, SakuraTelemetryCardInfo?> resolve,
-        bool includeCatalogCards = false)
+        Func<SakuraTelemetryCardReference, SakuraTelemetryCardInfo?> resolve)
     {
+        var deck = (identity.DeckEvidence ?? []).OrderBy(static card => card.CardId, StringComparer.Ordinal)
+            .ThenBy(static card => card.UpgradeLevel).ToArray();
         var definitions = new Dictionary<SakuraTelemetryCardReference, SakuraTelemetryCardInfo>();
-        foreach (var usage in identity.Usage)
-        {
-            var card = new SakuraTelemetryCardInfo(usage.CardId, usage.UpgradeLevel, usage.Rarity,
-                usage.Type, usage.BaseCostBucket, usage.Category, usage.Owner);
+        foreach (var card in deck)
             definitions[new(card.CardId, card.UpgradeLevel)] = card;
-        }
         foreach (var reference in CardReferences((basePayload as JsonObject)?["run_history"]))
         {
             if (!definitions.ContainsKey(reference) && resolve(reference) is { } card)
@@ -95,19 +83,23 @@ internal static class SakuraTelemetryReport
             if (!definitions.ContainsKey(reference) && resolve(reference) is { } info)
                 definitions[reference] = info;
         }
-        if (includeCatalogCards)
-        {
-            foreach (var reference in CatalogCardReferences())
-            {
-                if (!definitions.ContainsKey(reference) && resolve(reference) is { } card)
-                    definitions.Add(reference, card);
-            }
-        }
         var cards = definitions.Values.OrderBy(static card => card.CardId, StringComparer.Ordinal)
             .ThenBy(static card => card.UpgradeLevel).ToArray();
         return JsonSerializer.SerializeToNode(new SakuraTelemetryBalanceRun(
-            SakuraTelemetryContract.ReportVersion, identity.RunKey, identity.ContextChecksum, identity.Usage,
-            identity.Context, cards, identity.RewardChoices ?? []))!;
+            SakuraTelemetryContract.ReportVersion, identity.RunKey, identity.ContextChecksum,
+            deck.Select(DeckOwnedEvidence).ToArray(), identity.Context, cards, identity.RewardChoices ?? []))!;
+    }
+
+    // v4 readers already merge deck_owned into ownership. These zeroes are
+    // required by the existing report format; no battle observations are sent.
+    private static JsonObject DeckOwnedEvidence(SakuraTelemetryCardInfo card)
+    {
+        var row = JsonSerializer.SerializeToNode(card)!.AsObject();
+        row["provenance"] = "deck_owned";
+        row["generated_count"] = 0;
+        row["draw_count"] = 0;
+        row["combats_seen"] = 0;
+        return row;
     }
 
     internal static SakuraTelemetryCardInfo? Resolve(SakuraTelemetryCardReference reference)

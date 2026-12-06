@@ -151,7 +151,7 @@ public sealed class CardMechanicsSuite
     }
 
     [Fact]
-    public void ClassicWaterySynergiesExcludeSelfAndCountAcrossFamilies()
+    public void ClassicWateryDetectionCountsAcrossFamilies()
     {
         var clowCloud = new ClowCloud();
         var hand = new List<CardModel>
@@ -163,9 +163,8 @@ public sealed class CardMechanicsSuite
             new Gale()
         };
         RegressionTestHarness.Require(
-            SakuraCloudEffects.CountWateryCards(hand, clowCloud) == 3
-            && SakuraCloudEffects.CountWateryCards(hand.Where(card => card != clowCloud).ToList(), clowCloud) == 3,
-            "Expected Clow Cloud to count other Watery cards and ignore itself in both preview and resolution.");
+            hand.Count(card => SakuraActions.HasElement(card, SakuraElement.Water)) == 4,
+            "Expected Watery detection to cover Clow, Sakura and Clear cards while excluding other elements.");
 
         RegressionTestHarness.Require(
             SakuraArrow.CountDistinctCardTypes([

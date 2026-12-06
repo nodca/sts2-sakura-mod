@@ -21,7 +21,7 @@ public sealed class TelemetryReportSuite
            {"map_point_type":"event","player_stats":[{
            "card_choices":[{"card":{"id":{"entry":"C"},"current_upgrade_level":1},"was_picked":false}],
            "cards_transformed":[{"original_card":{"id":"CARD.A"},"final_card":{"id":"CARD.C","current_upgrade_level":1}}],
-           "cards_removed":[{"id":"CARD.D"}],"upgraded_cards":["CARD.A"]}]}]]}
+           "cards_removed":[{"id":"CARD.D"}],"upgraded_cards":["CARD.A","CARD.E"]}]}]]}
         """)!;
         var original = history.ToJsonString();
         var identity = Identity();
@@ -31,10 +31,13 @@ public sealed class TelemetryReportSuite
             requested.Add(card);
             return new(card.CardId, card.UpgradeLevel, "Common", "Skill", "1", "clow", "SakuraMod");
         });
-        Assert.Equal(5, requested.Count);
+        Assert.Equal(7, requested.Count);
         Assert.Contains(new("B", 0), requested);
         Assert.Contains(new("C", 1), requested);
-        Assert.Equal(5, report["card_definitions"]!.AsArray().Count);
+        Assert.Contains(new("E", 0), requested);
+        Assert.Contains(new("E", 1), requested);
+        Assert.Equal(7, report["card_definitions"]!.AsArray().Count);
+        Assert.Empty(report["usage"]!.AsArray());
         Assert.Equal(4, report["balance_contract_version"]!.GetValue<int>());
         Assert.Equal(identity.RunKey, report["context"]!["run_key"]!.GetValue<string>());
         Assert.Equal(original, history.ToJsonString());

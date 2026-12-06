@@ -17,15 +17,8 @@ internal static class SakuraTelemetryTerminalCapture
 
     internal static bool IsCapturingTerminal => _terminalRun is not null;
 
-    internal static JsonNode? BuildTerminalContribution(JsonNode? basePayload = null)
-    {
-        if (_terminalRun is not { } data) return null;
-        var version = SakuraTelemetryContract.SakuraModVersion(
-            SakuraTelemetryContract.GameplayMods(STS2RitsuLib.Compat.RitsuModManager.GetKnownMods()));
-        return SakuraTelemetryReport.Build(data, basePayload,
-            reference => data.Context?.SakuraModVersion == version ? SakuraTelemetryReport.Resolve(reference) : null,
-            includeCatalogCards: true);
-    }
+    internal static JsonNode? BuildTerminalContribution(JsonNode? basePayload = null) =>
+        _terminalRun is { } data ? SakuraTelemetryReport.Build(data, basePayload) : null;
 
     internal static void WithTerminalContribution(BalanceRunIdentity data, Action capture)
     {
@@ -59,7 +52,7 @@ internal static class SakuraTelemetryTerminalCapture
 
     private static JsonObject? ReadSavedEntry(SerializableRun run)
     {
-        // RitsuLib 0.5.19 exposes RunState slots only. Read its attached save
+        // RitsuLib 0.6.14 exposes RunState slots only. Read its attached save
         // document without loading a run or reading a different save from disk.
         var runtime = typeof(RitsuLibFramework).Assembly.GetType("STS2RitsuLib.RunData.RunSavedDataRuntime", true)!;
         object?[] documentArgs = [run, null];
@@ -77,7 +70,7 @@ internal static class SakuraTelemetryTerminalCapture
         if (entry?["schema"]?.GetValue<int>() != 1 || entry["kind"]?.GetValue<string>() != "run")
             return null;
         var data = entry["data"]?.Deserialize<BalanceRunIdentity>();
-        return data is { Context: { } context, Usage: not null }
+        return data is { Context: { } context }
             && data.IsValid() && context.RunKey == data.RunKey
             && context.BalanceContractVersion is 1 or SakuraTelemetryContract.Version
             && SakuraTelemetryContract.ContextChecksum(context) == data.ContextChecksum
@@ -97,14 +90,10 @@ internal static class SakuraTelemetryTerminalCapture
             throw new InvalidOperationException("Abandoned save has no valid matching telemetry identity.");
 
         AttemptedAbandons.Add(run, new object());
-        var coverage = new SakuraTelemetryCoverageAccumulator();
-        SakuraTelemetryCoverage.CaptureIfEnabled(client, SakuraTelemetryCoverage.CoverageEventName,
-            SakuraTelemetryCoverage.BuildCoveragePayload(data.RunKey,
-                SakuraTelemetryCoverage.StageTerminalAttempted, run.GameMode.ToString(), 1, 1, coverage),
-            properties: new Dictionary<string, object?>
-            {
-                ["report_scope"] = "player", ["party_player_count"] = run.Players.Count
-            });
+        SakuraTelemetry.TryExecute(
+            () => SakuraTelemetryCoverage.CaptureIfEnabled(client, data.RunKey,
+                SakuraTelemetryCoverage.StageTerminalAttempted, run.GameMode.ToString(), run.Players.Count),
+            exception => SakuraTelemetry.LogCaptureFailure("main menu abandon coverage", exception));
         return data;
     }
 
@@ -153,7 +142,7 @@ internal static class SakuraTelemetryBeforeRunEndedPatch
     {
         if (!____runHistoryWasUploaded)
             SakuraTelemetry.TryExecute(
-                () => SakuraTelemetryRunHooks.ObserveTerminal(__instance.DebugOnlyGetState()),
+                () => SakuraTelemetryRuns.ObserveTerminal(__instance.DebugOnlyGetState()),
                 exception => SakuraTelemetry.LogCaptureFailure("before run serialization", exception));
     }
 }

@@ -28,14 +28,12 @@ namespace SakuraMod.SakuraModCode.Cards;
 public class ClowWindy() : ClowCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.None)
 {
     public override SakuraElementSet Elements => SakuraElementSet.Wind;
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Magic", 1), new DynamicVar("BonusSpells", 1)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Magic", 1)];
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        var spellCount = DynamicVars["Magic"].IntValue
-            + (SakuraElementState.Has(Owner, SakuraElement.Wind) ? DynamicVars["BonusSpells"].IntValue : 0);
         await EnterElementState<ClassicWindyPower>(choiceContext);
-        await AddGeneratedSpells<SpellFengHua>(choiceContext, spellCount);
+        await AddGeneratedSpells<SpellFengHua>(choiceContext, DynamicVars["Magic"].IntValue);
     }
 
     protected override void OnUpgrade() => DynamicVars["Magic"].UpgradeValueBy(1);

@@ -28,14 +28,12 @@ namespace SakuraMod.SakuraModCode.Cards;
 public class ClowFirey() : ClowCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.None)
 {
     public override SakuraElementSet Elements => SakuraElementSet.Fire;
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Magic", 1), new DynamicVar("BonusSpells", 1)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Magic", 1)];
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play)
     {
-        var spellCount = DynamicVars["Magic"].IntValue
-            + (SakuraElementState.Has(Owner, SakuraElement.Fire) ? DynamicVars["BonusSpells"].IntValue : 0);
         await EnterElementState<ClassicFireyPower>(choiceContext);
-        await AddGeneratedSpells<SpellHuoShen>(choiceContext, spellCount);
+        await AddGeneratedSpells<SpellHuoShen>(choiceContext, DynamicVars["Magic"].IntValue);
     }
 
     protected override void OnUpgrade() => DynamicVars["Magic"].UpgradeValueBy(1);

@@ -159,15 +159,15 @@ internal static class LabyrinthFieldScenario
         assertions.True("gravitation_in_field_returns_itself", gravitation.Pile?.Type == PileType.Hand);
         assertions.Equal(
             "gravitation_damage_stacks",
-            3,
+            5,
             player.Creature.GetPower<GravitationHoldPower>()!.DynamicVars[GravitationHoldPower.ReturnDamageVar].IntValue);
-        assertions.True("gravitation_return_hits_all_enemies", EachLost(beforeGravitation, 3));
+        assertions.True("gravitation_return_hits_all_enemies", EachLost(beforeGravitation, 5));
         var beforeLoop = Durability();
         var looped = await CombatScenarioContext.AddGeneratedCardToHandAsync<DefendIronclad>(combat, player);
         await CombatScenarioContext.PlayCardAsync(looped);
         await CombatScenarioContext.PlayCardAsync(looped);
         assertions.True("looped_card_returns", looped.Pile?.Type == PileType.Hand);
-        assertions.True("repeat_returns_deal_flat_damage", EachLost(beforeLoop, 3 + 3));
+        assertions.True("repeat_returns_deal_flat_damage", EachLost(beforeLoop, 5 + 5));
 
         // Discard follows native Sly: a card discarded from the Hand returns and counts as a return;
         // a card discarded straight from the Draw Pile does not.
@@ -189,7 +189,7 @@ internal static class LabyrinthFieldScenario
             await PowerCmd.Remove(otherField);
         }));
         assertions.True("discarded_hand_card_returns_with_two_gravitation_powers", discarded.Pile?.Type == PileType.Hand);
-        assertions.True("discard_return_uses_owners_damage", EachLost(durabilityBeforeDiscard, 3));
+        assertions.True("discard_return_uses_owners_damage", EachLost(durabilityBeforeDiscard, 5));
         assertions.Equal("removing_other_gravitation_keeps_return_cost",
             discardedCost + 1, discarded.EnergyCost.GetWithModifiers(CostModifiers.All));
         assertions.True("draw_pile_discard_stays_in_discard", fromDrawPile?.Pile?.Type == PileType.Discard);
