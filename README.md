@@ -22,8 +22,7 @@ SakuraMod.
 
 The public install and build flow is kept here. Current domain language,
 implementation contracts, local tool versions, and validation rules live in
-[CONTEXT.md](CONTEXT.md), [docs/README.md](docs/README.md), and the
-[Trellis specification map](.trellis/spec/index.md). The pinned package and
+[CONTEXT.md](CONTEXT.md) and [docs/README.md](docs/README.md). The pinned package and
 game versions are maintained in the project file and runtime safety spec,
 rather than duplicated in this README.
 

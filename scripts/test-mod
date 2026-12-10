@@ -2,4 +2,8 @@
 set -euo pipefail
 
 repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+# The fast layer needs no runner: build the test project and run its executable directly.
+if [[ $# -eq 1 && $1 == fast ]]; then
+  exec "$repo_root/scripts/check" cs
+fi
 exec dotnet run --project "$repo_root/tests/SakuraMod.TestRunner/SakuraMod.TestRunner.csproj" -- "$@"

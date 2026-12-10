@@ -13,8 +13,10 @@ namespace SakuraMod.SakuraModCode.Cards;
 /// <summary>
 /// The Clear card Blaze as its own firebird: the exhausted cards fly out of the
 /// exhaust pile as fuel, the bird forms above Sakura with a strength that tracks
-/// the pile, dives onto the target, flings its wings open on the hit, and the
-/// exhaust pile burns to ash where its button was when it leaves combat.
+/// the pile, dives onto the target, flings its wings open on the hit and leaves
+/// an inferno there — flame ribbons spiralling up round the target while
+/// crescent swathes of fire sweep out along the ground — and the exhaust pile
+/// burns to ash where its button was when it leaves combat.
 /// </summary>
 /// <remarks>
 /// Presentation only. The card owns selection, Exhaust, damage and the removal
@@ -39,7 +41,19 @@ internal sealed class BlazePhoenixVfx : CelVfxSession
     // The formed bird hovers in its raised-wing pose long enough to be read.
     internal const float PoseHold = 0.15f;
     internal const float DiveDuration = 0.25f;
-    internal const float TailDuration = 0.45f;
+    // The strike flare and its embers.
+    internal const float FlareDuration = 0.45f;
+    // The inferno, timed from the strike: it erupts as the flare opens, its
+    // column rises and its swathes sweep out, it holds, then burns down.
+    internal const float InfernoDelay = 0.05f;
+    internal const float InfernoRise = 0.32f;
+    internal const float InfernoSweep = 0.55f;
+    internal const float InfernoBurnAt = 0.72f;
+    internal const float InfernoBurn = 0.45f;
+    // The column sinks this share of its height as it burns down.
+    private const float InfernoSink = 0.35f;
+    /// <summary>Everything the strike starts: the inferno outlasts the flare.</summary>
+    internal const float TailDuration = InfernoDelay + InfernoBurnAt + InfernoBurn;
     internal const float AshDuration = 0.75f;
     private const float StreamFlight = 0.22f;
     private const float StreamFadeShare = 0.25f;
@@ -59,6 +73,12 @@ internal sealed class BlazePhoenixVfx : CelVfxSession
     private const int EmberCount = 8;
     private const float EmberGravity = 700f;
     private const int AshCount = 16;
+    private const int SparkCount = 14;
+    // The impact frame holds for two drawings before the fire moves on.
+    private const int ImpactHoldSteps = 2;
+    private const float SparkFlight = 0.65f;
+    // Negative: sparks accelerate upward on the column's draft.
+    private const float SparkLift = -320f;
     private const int UiLayerZIndex = 3000;
 
     // Layout, in screen pixels.
@@ -69,6 +89,11 @@ internal sealed class BlazePhoenixVfx : CelVfxSession
     private const float HoldLift = 6f;
     private const float FlareRaise = 0.10f;
     private const float RestPitch = -0.12f;
+    // The inferno column's design height, and the target height it is drawn for.
+    internal const float InfernoHeight = 540f;
+    internal const float InfernoReferenceHeight = 330f;
+    private const float InfernoTopMargin = 40f;
+    private const float SparkSpread = 210f;
 
     private static readonly Color StreamHot = new(1f, 0.85f, 0.45f, 1f);
     private static readonly Color StreamMid = new(1f, 0.40f, 0.06f, 0.7f);
@@ -81,15 +106,20 @@ internal sealed class BlazePhoenixVfx : CelVfxSession
 
     private readonly ShaderMaterial _birdMaterial;
     private readonly ShaderMaterial _strikeMaterial;
+    private readonly ShaderMaterial _infernoMaterial;
     private readonly Node2D _bird;
     private readonly Node2D _strike;
     private readonly Node2D _strikeEmbers;
+    private readonly Node2D _inferno;
+    private readonly Node2D _infernoSparks;
     private readonly Node2D _fuel;
     private readonly Node2D _ash;
     private readonly Vector2 _gather;
     private readonly Vector2 _target;
     private readonly Vector2 _diveControl;
     private readonly Vector2? _pileAnchor;
+    private readonly Vector2 _ground;
+    private readonly float _infernoScale;
     private readonly float _birdScale;
     private readonly float _facing;
     private readonly List<(Line2D Ribbon, Node2D Head)> _streams = [];
@@ -112,26 +142,33 @@ internal sealed class BlazePhoenixVfx : CelVfxSession
         Fuel fuel,
         Vector2 gather,
         Vector2 target,
+        Vector2 ground,
+        float infernoScale,
         Vector2? pileAnchor)
         : base(root, room)
     {
         _bird = root.GetNode<Node2D>("%Bird");
         _strike = root.GetNode<Node2D>("%Strike");
         _strikeEmbers = root.GetNode<Node2D>("%StrikeEmbers");
+        _inferno = root.GetNode<Node2D>("%Inferno");
+        _infernoSparks = root.GetNode<Node2D>("%InfernoSparks");
         _fuel = root.GetNode<Node2D>("%Fuel");
         _ash = root.GetNode<Node2D>("%Ash");
         _birdMaterial = CelVfxGeometry.DuplicateMaterial(root.GetNode<ColorRect>("%BirdBody"), "phoenix body");
         _strikeMaterial = CelVfxGeometry.DuplicateMaterial(root.GetNode<ColorRect>("%StrikeFlare"), "phoenix strike");
+        _infernoMaterial = CelVfxGeometry.DuplicateMaterial(root.GetNode<ColorRect>("%InfernoBody"), "phoenix inferno");
 
         _gather = gather;
         _target = target;
         _diveControl = new Vector2((gather.X + target.X) * 0.5f, Math.Min(gather.Y, target.Y) - DiveArcHeight);
         _pileAnchor = pileAnchor;
+        _ground = ground;
+        _infernoScale = infernoScale;
         _birdScale = BirdScale(fuel.ExhaustCount);
         _facing = target.X >= gather.X ? 1f : -1f;
 
         var seed = (float)Random.Shared.NextDouble() * 6.1f;
-        foreach (var material in new[] { _birdMaterial, _strikeMaterial })
+        foreach (var material in new[] { _birdMaterial, _strikeMaterial, _infernoMaterial })
         {
             material.SetShaderParameter("seed", seed);
             material.SetShaderParameter("strength", Strength(fuel.ExhaustCount));
@@ -155,7 +192,7 @@ internal sealed class BlazePhoenixVfx : CelVfxSession
             BuildFuel(FuelStreamCount(fuel.ExhaustCount));
     }
 
-    protected override IEnumerable<ShaderMaterial> Materials => [_birdMaterial, _strikeMaterial];
+    protected override IEnumerable<ShaderMaterial> Materials => [_birdMaterial, _strikeMaterial, _infernoMaterial];
 
     // Covers the prelude, the fuel/form/dive chain, slow gameplay and the ash tail.
     protected override float MaximumLifetime => 8.0f;
@@ -193,6 +230,18 @@ internal sealed class BlazePhoenixVfx : CelVfxSession
 
     internal static float BirdScale(int exhaustCount) =>
         MinBirdScale + (MaxBirdScale - MinBirdScale) * Strength(exhaustCount);
+
+    /// <summary>
+    /// The inferno's scale: sized to the target, grown by fuel and the extra
+    /// effect, and capped so the column's crown stays on screen.
+    /// </summary>
+    internal static float InfernoScale(float targetHeight, Fuel fuel, float groundBelowTop)
+    {
+        var bySize = Math.Clamp(targetHeight / InfernoReferenceHeight, 0.8f, 1.25f);
+        var byFuel = Mathf.Lerp(0.9f, 1.1f, Strength(fuel.ExhaustCount)) * (fuel.Empowered ? 1.08f : 1f);
+        var headroom = Math.Max(0.5f, (groundBelowTop - InfernoTopMargin) / InfernoHeight);
+        return Math.Min(bySize * byFuel, headroom);
+    }
 
     /// <summary>The fuel beat is skipped outright when there is nothing to burn.</summary>
     internal static float FuelSeconds(int exhaustCount) => exhaustCount > 0 ? FuelDuration : 0f;
@@ -276,6 +325,8 @@ internal sealed class BlazePhoenixVfx : CelVfxSession
             var viewport = room.CombatVfxContainer.GetViewportRect();
             var targetGeometry = CelVfxGeometry.Resolve(room, target, 0, Budget);
             var targetPoint = targetGeometry.Center - new Vector2(0f, targetGeometry.Size.Y * FlareRaise);
+            var ground = targetGeometry.Center + new Vector2(0f, targetGeometry.Size.Y * 0.5f);
+            var infernoScale = InfernoScale(targetGeometry.Size.Y, fuel, ground.Y - viewport.Position.Y);
             var forward = targetPoint.X >= casterAnchor.BodyCenter.X ? 1f : -1f;
             var headTop = casterAnchor.BodyCenter.Y - casterAnchor.BodySize.Y * 0.5f;
             var gather = new Vector2(
@@ -299,7 +350,7 @@ internal sealed class BlazePhoenixVfx : CelVfxSession
             room.CombatVfxContainer.AddChildSafely(root);
             root.GlobalPosition = Vector2.Zero;
 
-            var session = new BlazePhoenixVfx(root, room, fuel, gather, targetPoint, pileAnchor);
+            var session = new BlazePhoenixVfx(root, room, fuel, gather, targetPoint, ground, infernoScale, pileAnchor);
             // Started after construction, never inside it: the base clock pulls
             // Materials, and during a base constructor the subclass fields are empty.
             session.StartClock();
@@ -537,8 +588,8 @@ internal sealed class BlazePhoenixVfx : CelVfxSession
     // --- Strike ---------------------------------------------------------------
 
     /// <summary>
-    /// The bird burns away where it hit and a front-on flare flings its wings open
-    /// over the target. Damage lands on this frame.
+    /// The bird burns away where it hit, a front-on flare flings its wings open
+    /// over the target and the inferno erupts round it. Damage lands on this frame.
     /// </summary>
     /// <remarks>
     /// No <c>Creature</c> parameter: Blaze has one target, already resolved into
@@ -552,6 +603,7 @@ internal sealed class BlazePhoenixVfx : CelVfxSession
         _struck = true;
         _strikeAt = Elapsed;
         SfxCmd.Play(StrikeSfx);
+        BeginHold(ImpactHoldSteps);
         _bird.GlobalPosition = _target;
         _strike.GlobalPosition = _target;
         _strike.Scale = Vector2.One * _birdScale * 0.75f;
@@ -559,7 +611,7 @@ internal sealed class BlazePhoenixVfx : CelVfxSession
         _strike.Visible = true;
 
         var tween = Track(Root.CreateTween().SetParallel());
-        tween.TweenMethod(Callable.From<float>(UpdateStrike), 0f, TailDuration, TailDuration);
+        tween.TweenMethod(Callable.From<float>(UpdateStrike), 0f, FlareDuration, FlareDuration);
         for (var i = 0; i < EmberCount; i++)
         {
             var side = -1f + 2f * i / (EmberCount - 1);
@@ -571,7 +623,7 @@ internal sealed class BlazePhoenixVfx : CelVfxSession
                 i % 3 == 0 ? new Color(1f, 0.92f, 0.6f) : new Color(1f, 0.5f, 0.12f),
                 _target,
                 velocity,
-                TailDuration,
+                FlareDuration,
                 0f,
                 EmberGravity,
                 -0.6f + i * 0.2f,
@@ -579,6 +631,59 @@ internal sealed class BlazePhoenixVfx : CelVfxSession
                 zIndex: 1);
             ember.ZAsRelative = true;
         }
+
+        StartInferno(tween);
+    }
+
+    // --- Inferno --------------------------------------------------------------
+
+    /// <summary>
+    /// The fire the bird leaves where it hit, on the strike's own tween. Mirrored
+    /// with the dive, so its swathes sweep on past the target the way the bird flew.
+    /// </summary>
+    private void StartInferno(Tween tween)
+    {
+        _inferno.GlobalPosition = _ground;
+        _inferno.Scale = new Vector2(_facing, 1f) * _infernoScale;
+        _infernoMaterial.SetShaderParameter("opacity", 1f);
+        tween.TweenMethod(Callable.From<float>(UpdateInferno), 0f, TailDuration, TailDuration);
+
+        // Star sparks, the Clear Card's sparkle, ride the column's draft up from
+        // across its base.
+        for (var i = 0; i < SparkCount; i++)
+        {
+            var side = -1f + 2f * i / (SparkCount - 1);
+            var origin = _ground + new Vector2(side * SparkSpread * _infernoScale, -30f - i % 3 * 40f);
+            var velocity = new Vector2(side * 60f + 70f * _facing, -(300f + i * 53 % 220));
+            var spark = CelVfxGeometry.AddBallisticDebris(
+                tween,
+                _infernoSparks,
+                StarPoints(5f + i % 3 * 2f),
+                i % 2 == 0 ? new Color(1f, 0.98f, 0.86f) : new Color(1f, 0.84f, 0.38f),
+                origin,
+                velocity,
+                SparkFlight,
+                InfernoDelay + 0.06f + i % 4 * 0.07f,
+                SparkLift,
+                2.1f,
+                "BlazeInfernoSpark",
+                zIndex: 1);
+            spark.ZAsRelative = true;
+        }
+    }
+
+    private void UpdateInferno(float age)
+    {
+        var u = age - InfernoDelay;
+        _inferno.Visible = u >= 0f && u < InfernoBurnAt + InfernoBurn;
+        if (u < 0f)
+            return;
+
+        var burn = Math.Clamp((u - InfernoBurnAt) / InfernoBurn, 0f, 1f);
+        // In this mode `form` is the column's height and `spread` the swathes' sweep.
+        _infernoMaterial.SetShaderParameter("form", EaseOut(u / InfernoRise) * (1f - InfernoSink * burn));
+        _infernoMaterial.SetShaderParameter("spread", Math.Clamp(u / InfernoSweep, 0f, 1f));
+        _infernoMaterial.SetShaderParameter("dissolve", burn);
     }
 
     private void UpdateStrike(float age)
@@ -783,6 +888,18 @@ internal sealed class BlazePhoenixVfx : CelVfxSession
         new(size * 0.4f, size * 0.5f),
         new(-size * 0.6f, size * 0.35f)
     ];
+
+    /// <summary>A four-pointed sparkle star.</summary>
+    private static Vector2[] StarPoints(float radius)
+    {
+        var points = new Vector2[8];
+        for (var i = 0; i < points.Length; i++)
+        {
+            var reach = i % 2 == 0 ? radius : radius * 0.28f;
+            points[i] = Vector2.FromAngle(-Mathf.Pi * 0.5f + i * Mathf.Pi * 0.25f) * reach;
+        }
+        return points;
+    }
 
     /// <summary>A tapered ember flake, not the angular shard Hail throws.</summary>
     private static Vector2[] EmberPoints(float radius) =>

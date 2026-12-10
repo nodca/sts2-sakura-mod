@@ -6,7 +6,7 @@ using STS2RitsuLib.Telemetry;
 
 public sealed class TelemetryDeliverySuite
 {
-    private const string Token = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    private const string Credential = "sakuramod-balance-v2";
     private static readonly TelemetryApplicant Applicant = new()
     {
         ApplicantId = "SakuraMod", OwnerModId = "SakuraMod", DisplayName = "SakuraMod", Adapter = null!
@@ -20,8 +20,8 @@ public sealed class TelemetryDeliverySuite
         Payload = new JsonObject { ["value"] = value }
     };
 
-    private static InstallTokenHttpTelemetryAdapter Adapter(Transport transport, List<string>? diagnostics = null) =>
-        new("https://example.test/batch", "legacy", "SakuraMod", new Tokens(), transport, message => diagnostics?.Add(message));
+    private static SakuraHttpTelemetryAdapter Adapter(Transport transport, List<string>? diagnostics = null) =>
+        new("https://example.test/v1/ritsulib/batch", Credential, transport, message => diagnostics?.Add(message));
 
     [Fact]
     public async Task BatchesBoundActualEscapedUtf8BytesAndPreserveOrder()
@@ -30,7 +30,7 @@ public sealed class TelemetryDeliverySuite
         var events = Enumerable.Range(0, 4).Select(i => Envelope($"event{i}", new string('\u754c', 50_000))).ToArray();
         Assert.True((await Adapter(transport).SendAsync(Applicant, events, TestContext.Current.CancellationToken)).Success);
         Assert.Equal(2, transport.Bodies.Count);
-        Assert.All(transport.Bodies, body => Assert.InRange(Encoding.UTF8.GetByteCount(body), 1, InstallTokenHttpTelemetryAdapter.MaxBatchBytes));
+        Assert.All(transport.Bodies, body => Assert.InRange(Encoding.UTF8.GetByteCount(body), 1, SakuraHttpTelemetryAdapter.MaxBatchBytes));
         Assert.Equal(events.Select(e => e.EventName), transport.Bodies.SelectMany(EventNames));
     }
 
@@ -81,6 +81,7 @@ public sealed class TelemetryDeliverySuite
 
     [Theory]
     [InlineData(400)]
+    [InlineData(401)]
     [InlineData(403)]
     [InlineData(404)]
     public async Task OtherRejectionsRemainFailuresWithoutDropping(int status)
@@ -110,7 +111,73 @@ public sealed class TelemetryDeliverySuite
         Assert.Equal(1, adapter.Stats.Failed);
         Assert.True((await adapter.SendAsync(Applicant, events, TestContext.Current.CancellationToken)).Success);
         Assert.Equal(transport.Bodies[0], transport.Bodies[1]);
-        Assert.All(transport.Headers, headers => Assert.Equal([$"Authorization"], headers.Keys));
+        Assert.All(transport.Headers, headers =>
+        {
+            Assert.Single(headers);
+            Assert.Equal($"Bearer {Credential}", headers["Authorization"]);
+        });
+    }
+
+    [Fact]
+    public async Task BatchBodyMatchesServerContract()
+    {
+        var transport = new Transport();
+        var envelope = Envelope("run_history.completed");
+        envelope.Properties["anonymous_install_id"] = "anon-install-1";
+        var result = await Adapter(transport).SendAsync(Applicant, [envelope], TestContext.Current.CancellationToken);
+        Assert.True(result.Success);
+        var body = Assert.Single(transport.Bodies);
+        var expected = JsonNode.Parse(
+            "{\"schema\":\"ritsulib.telemetry.batch.v1\",\"applicant_id\":\"SakuraMod\",\"events\":[" +
+            "{\"schema\":\"ritsulib.telemetry.v1\",\"applicantId\":\"SakuraMod\",\"eventName\":\"run_history.completed\"," +
+            "\"requestId\":\"run_history\",\"category\":\"RunHistory\",\"timestampUtc\":" + JsonSerializer.Serialize(envelope.TimestampUtc) + "," +
+            "\"properties\":{\"anonymous_install_id\":\"anon-install-1\"},\"payload\":{\"value\":\"abc\"}}]}");
+        Assert.True(JsonNode.DeepEquals(expected, JsonNode.Parse(body)));
+        var headers = Assert.Single(transport.Headers);
+        Assert.Single(headers);
+        Assert.Equal($"Bearer {Credential}", headers["Authorization"]);
+    }
+
+    [Fact]
+    public async Task RateLimitingSurfacesStatusCodeAsFailure()
+    {
+        var transport = new Transport { Respond = _ => new(429, null, null) };
+        var result = await Adapter(transport).SendAsync(Applicant, [Envelope("a")], TestContext.Current.CancellationToken);
+        Assert.False(result.Success);
+        Assert.Equal("telemetry endpoint returned 429", result.ErrorMessage);
+        Assert.Single(transport.Bodies);
+    }
+
+    [Fact]
+    public void RewardEvidenceMergesOnlyNewPositionsAndKeepsFirstObservation()
+    {
+        var identity = BalanceRunIdentity.Create();
+        var observed = new HashSet<(int Floor, bool IsHistory, int Index)>();
+        var history = new SakuraTelemetryRewardChoice(1, 1, 0, new("OWN_CARD", 0), true, "voluntary");
+        var gained = history with { HistoryIndex = -1, GainedIndex = 0 };
+        identity.RewardChoices = [history]; // Simulate a resumed run.
+
+        Assert.False(SakuraTelemetryRun.MergeRewardChoices(identity, [], observed));
+        Assert.False(SakuraTelemetryRun.MergeRewardChoices(identity, [history with { SelectionKind = "unknown" }], observed));
+        Assert.Equal(history, Assert.Single(identity.RewardChoices));
+        Assert.True(SakuraTelemetryRun.MergeRewardChoices(identity, [gained], observed));
+        Assert.False(SakuraTelemetryRun.MergeRewardChoices(identity, [gained with { SelectionKind = "forced" }], observed));
+        Assert.True(SakuraTelemetryRun.MergeRewardChoices(identity, [history with { Floor = 2 }, gained with { GainedIndex = 1 }], observed));
+        Assert.Equal(4, identity.RewardChoices.Count);
+    }
+
+    [Fact]
+    public void RewardEvidenceCapStillAllowsDuplicateObservation()
+    {
+        var identity = BalanceRunIdentity.Create();
+        var observed = new HashSet<(int Floor, bool IsHistory, int Index)>();
+        var choice = new SakuraTelemetryRewardChoice(1, 1, 0, new("OWN_CARD", 0), true, "voluntary");
+        var limit = Enumerable.Range(0, 4096).Select(i => choice with { HistoryIndex = i }).ToArray();
+        Assert.True(SakuraTelemetryRun.MergeRewardChoices(identity, limit, observed));
+        Assert.False(SakuraTelemetryRun.MergeRewardChoices(identity, [choice], observed));
+        Assert.Throws<InvalidOperationException>(() => SakuraTelemetryRun.MergeRewardChoices(identity, [choice with { HistoryIndex = 4096 }], observed));
+        Assert.Equal(4096, identity.RewardChoices.Count);
+        Assert.Equal(4096, observed.Count);
     }
 
     private static string[] EventNames(string body) =>
@@ -122,20 +189,15 @@ public sealed class TelemetryDeliverySuite
         internal Func<string, TelemetryHttpResult> Respond { get; init; } = _ => new(202, null, null);
         internal List<string> Bodies { get; } = [];
         internal List<IReadOnlyDictionary<string, string>> Headers { get; } = [];
-        public Task<TelemetryHttpResult> PostAsync(string url, IReadOnlyDictionary<string, string> headers, string body, CancellationToken cancellationToken)
+        public Task<TelemetryHttpResult> PostAsync(string url, IReadOnlyDictionary<string, string> headers, ReadOnlyMemory<byte> utf8Body, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            Assert.EndsWith("/batch", url);
+            Assert.Equal("https://example.test/v1/ritsulib/batch", url);
+            var body = Encoding.UTF8.GetString(utf8Body.Span);
             Bodies.Add(body);
             Headers.Add(headers);
             return Task.FromResult(Results.Count > 0 ? Results.Dequeue() : Respond(body));
         }
     }
 
-    private sealed class Tokens : IInstallTokenStore
-    {
-        public string? Load() => Token;
-        public void Save(string token) { }
-        public void Clear() { }
-    }
 }

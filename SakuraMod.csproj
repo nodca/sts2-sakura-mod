@@ -29,7 +29,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="STS2.RitsuLib" Version="0.6.16" PrivateAssets="All" />
+        <PackageReference Include="STS2.RitsuLib" Version="0.6.18" PrivateAssets="All" />
         <AdditionalFiles Include="SakuraMod/localization/**/*.json" /> <!-- Used by analyzer -->
     </ItemGroup>
 
@@ -45,6 +45,7 @@
         <Compile Remove="artifacts/**" />
         <Compile Remove="tmp/**" />
         <Compile Remove="docs/**" />
+        <Compile Remove="eval/**" />
         <Compile Remove=".cs" />
         <EmbeddedResource Remove="SakuraMod/**" />
         <EmbeddedResource Remove="materials/**" />

@@ -73,6 +73,7 @@ internal static class SakuraTelemetryRewardCapture
         Guard(() =>
         {
             if (!SakuraTelemetryRuns.CanObserveRewards(state.Run)) return;
+            if (state.HistoryStart >= state.Entry.CardChoices.Count && !(taken && state.SpecialCard is not null)) return;
             var choices = new List<SakuraTelemetryRewardChoice>();
             // If a hook replaced the selected card with a different model, native
             // history no longer proves which original option was selected. Do not
@@ -98,7 +99,7 @@ internal static class SakuraTelemetryRewardCapture
                 if (gainIndex >= 0)
                     choices.Add(new(state.Floor, state.Act, -1, special, true, state.Kind, gainIndex));
             }
-            SakuraTelemetryRuns.RecordRewardChoices(state.Run, choices);
+            if (choices.Count > 0) SakuraTelemetryRuns.RecordRewardChoices(state.Run, choices);
         });
     }
 

@@ -93,7 +93,6 @@ internal sealed partial class SakuraForgottenOverlay : Control
     private CanvasItem? _art;
     private CardModel? _shownModel;
     private bool _shown;
-    private bool _vfxEnabled = true;
     // While a recall develops the card out of the glass wash, the Forgotten state no longer decides
     // visibility. The transit belongs to one model: a pooled node switching cards ends it.
     private bool _inTransit;
@@ -243,10 +242,12 @@ internal sealed partial class SakuraForgottenOverlay : Control
             _frame.Size = frameBox.Size;
     }
 
-    private void RefreshVfxSetting()
+    // Read the preference live: character select can toggle it while this overlay exists.
+    private bool RefreshVfxSetting()
     {
-        _vfxEnabled = SakuraModConfig.IsCardVfxEnabled();
-        _material?.SetShaderParameter(MotesEnabledParameter, _vfxEnabled ? 1f : 0f);
+        var enabled = SakuraModConfig.IsCardVfxEnabled();
+        _material?.SetShaderParameter(MotesEnabledParameter, enabled ? 1f : 0f);
+        return enabled;
     }
 
     public override void _Process(double delta)
@@ -358,7 +359,7 @@ internal sealed partial class SakuraForgottenOverlay : Control
 
     private void PlayPulse()
     {
-        if (!_shown || !_vfxEnabled)
+        if (!_shown || !RefreshVfxSetting())
             return;
 
         _pulseTween?.Kill();

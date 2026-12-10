@@ -1,4 +1,4 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Shader" uid="uid://hyhcak6lq38i" path="res://SakuraMod/shaders/card_vfx/blaze_phoenix.gdshader" id="1_phoenix"]
 
@@ -30,6 +30,20 @@ shader_parameter/empowered = 0.0
 shader_parameter/dissolve = 0.0
 shader_parameter/opacity = 0.0
 
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_inferno"]
+resource_local_to_scene = true
+shader = ExtResource("1_phoenix")
+shader_parameter/region_size = Vector2(1200, 860)
+shader_parameter/mode = 2.0
+shader_parameter/elapsed = 0.0
+shader_parameter/seed = 0.0
+shader_parameter/form = 0.0
+shader_parameter/spread = 0.0
+shader_parameter/strength = 0.5
+shader_parameter/empowered = 0.0
+shader_parameter/dissolve = 0.0
+shader_parameter/opacity = 0.0
+
 [node name="BlazePhoenixVfx" type="Node2D"]
 
 [node name="StableCombatFrame" type="BackBufferCopy" parent="."]
@@ -52,6 +66,24 @@ offset_bottom = 160.0
 pivot_offset = Vector2(290, 300)
 mouse_filter = 2
 color = Color(1, 1, 1, 1)
+
+[node name="Inferno" type="Node2D" parent="."]
+unique_name_in_owner = true
+visible = false
+
+[node name="InfernoBody" type="ColorRect" parent="Inferno"]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_inferno")
+offset_left = -600.0
+offset_top = -640.0
+offset_right = 600.0
+offset_bottom = 220.0
+pivot_offset = Vector2(600, 640)
+mouse_filter = 2
+color = Color(1, 1, 1, 1)
+
+[node name="InfernoSparks" type="Node2D" parent="Inferno"]
+unique_name_in_owner = true
 
 [node name="Strike" type="Node2D" parent="."]
 unique_name_in_owner = true

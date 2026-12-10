@@ -27,11 +27,14 @@ rechecks containment before removal and never follows symlinks.
 scripts/test-mod fast
 ```
 
-Prerequisites: .NET 9 SDK plus the locally installed STS2 assemblies discovered
-by `Sts2PathDiscovery.props`. This is the normal edit-cycle gate and usually
-finishes in seconds. It runs discovered xUnit v3 tests without initializing
-Godot, `ModelDb`, or a game process. A non-zero exit identifies the failed test
-case; TRX output can be requested directly through `dotnet test` when needed.
+Prerequisites: the .NET SDK pinned by `global.json` plus the locally installed
+STS2 assemblies discovered by `Sts2PathDiscovery.props`. This is the normal
+edit-cycle gate: it is `scripts/check cs`, which skips MSBuild when no build
+input changed (about 3 seconds) and otherwise builds only the test project
+(about 12 seconds after a source edit), then runs the xUnit v3 executable
+directly without initializing Godot, `ModelDb`, or a game process. Pass
+executable options after `--`, e.g. `scripts/check cs -- --filter-class '*AquaSuite'`
+or `--report-xunit-trx`.
 
 ## Package verification
 
