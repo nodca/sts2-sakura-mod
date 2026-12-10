@@ -297,7 +297,7 @@
   "SAKURA_MOD_CARD_CLOW_CHANGE.title": "Change",
   "SAKURA_MOD_CARD_CLOW_CHANGE.description": "[gold]Earthy[/gold]\nSwap a card in your [gold]Hand[/gold] with a card in your [gold]Discard Pile[/gold].\nDraw {Cards:diff()} {Cards:plural:card|cards}.",
   "SAKURA_MOD_CARD_CLOW_CHANGE.handPrompt": "Choose a card in your Hand to swap out.",
-  "SAKURA_MOD_CARD_CLOW_CHANGE.extraDescription": "[gold]Extra Effect:[/gold] Draw {ExtraCards:diff()} additional cards.",
+  "SAKURA_MOD_CARD_CLOW_CHANGE.extraDescription": "[gold]Extra:[/gold] Draw {ExtraCards:diff()} additional cards.",
   "SAKURA_MOD_CARD_CLOW_CHANGE.discardPrompt": "Choose a card in your Discard Pile to swap in.",
   "SAKURA_MOD_CARD_SAKURA_CHANGE.title": "Change",
   "SAKURA_MOD_CARD_SAKURA_CHANGE.description": "[gold]Sakura Card[/gold] [gold]Earthy[/gold]\nDiscard your [gold]Hand[/gold].\nDraw {Cards:diff()} {Cards:plural:card|cards}. Then you may choose 2 of them to swap their costs this turn.",

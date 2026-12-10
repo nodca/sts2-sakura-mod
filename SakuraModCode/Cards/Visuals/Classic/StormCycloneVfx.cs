@@ -931,7 +931,7 @@ internal sealed class StormCycloneVfx : CelVfxSession
         SetParameters(material,
             ("head", 0f), ("tail", 0f), ("path_length_px", 1f), ("half_width_px", halfWidth),
             ("clean_side", 0f), ("fade_px", 0f), ("end_fade_px", 0f), ("flash", 0f), ("alpha", 1f),
-            ("seed", (float)_random.NextDouble()), ("elapsed", 0f));
+            ("seed", (float)_random.NextDouble()), ("elapsed", 0f), ("wave_px", 90f));
         _materials.Add(material);
         return material;
     }

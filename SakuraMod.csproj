@@ -45,6 +45,7 @@
         <Compile Remove="artifacts/**" />
         <Compile Remove="tmp/**" />
         <Compile Remove="docs/**" />
+        <Compile Remove="eval/**" />
         <Compile Remove=".cs" />
         <EmbeddedResource Remove="SakuraMod/**" />
         <EmbeddedResource Remove="materials/**" />

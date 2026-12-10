@@ -26,7 +26,7 @@ internal static class SakuraTelemetry
 
     private const string DisplayName = "SakuraMod";
     private const string ConsentDescriptionKey = "SAKURAMOD-TELEMETRY_CONSENT.description";
-    private const string ConsentDescriptionFallback = "Sends your completed Standard- and Dread-mode run history for Kinomoto Sakura and the vanilla characters in solo and multiplayer games, your starting deck, card choices and their definitions, an opaque run key, exact ascension and party size, SakuraMod version, and loaded gameplay Mod ids/versions for balance diagnostics. Vanilla character runs serve as the balance baseline. Multiplayer reports contain only your player data and join the same balance statistics. SakuraMod adds no card-play data, card text, local path, or personal identifier.";
+    private const string ConsentDescriptionFallback = "Sends run records: starting deck, card choices, relics, ascension, and SakuraMod and gameplay Mod versions. Used only for balance tuning. Contains no personal information.";
     internal const string RunHistoryEventName = "run_history.completed";
     internal const string RunSavedDataKey = "balance_run_v1";
 
@@ -98,11 +98,9 @@ internal static class SakuraTelemetry
         };
 
     internal static ITelemetryAdapter CreateAdapter() =>
-        new InstallTokenHttpTelemetryAdapter(
+        new SakuraHttpTelemetryAdapter(
             EndpointUrl,
             PublicWriteCredential,
-            ApplicantId,
-            new GodotInstallTokenStore(),
             HttpClientTelemetryTransport.Shared,
             static message => MainFile.Logger.Warn(message));
 
@@ -322,6 +320,7 @@ internal sealed class SakuraTelemetryRun(RunState runState, Player reportingPlay
     private BalanceRunIdentity? _runData;
     private bool _activated;
     private bool _terminalCoverageSent;
+    private HashSet<(int Floor, bool IsHistory, int Index)>? _observedRewardPositions;
 
     internal void Activate(bool isNewRun)
     {
@@ -371,21 +370,36 @@ internal sealed class SakuraTelemetryRun(RunState runState, Player reportingPlay
 
     internal void RecordRewardChoices(IReadOnlyList<SakuraTelemetryRewardChoice> choices)
     {
-        if (!CanObserveRewards || _runData is null) return;
-        _runData.RewardChoices ??= [];
+        if (choices.Count == 0 || !CanObserveRewards || _runData is null) return;
+        if (MergeRewardChoices(_runData, choices, _observedRewardPositions ??= []))
+            SakuraTelemetry.PersistRunData(runState, _runData);
+    }
+
+    internal static bool MergeRewardChoices(BalanceRunIdentity runData, IReadOnlyList<SakuraTelemetryRewardChoice> choices,
+        HashSet<(int Floor, bool IsHistory, int Index)>? seen = null)
+    {
+        if (choices.Count == 0) return false;
+        var storedChoices = runData.RewardChoices ??= [];
+        seen ??= [];
+        if (seen.Count == 0)
+            foreach (var existing in storedChoices) seen.Add(Position(existing));
+
+        var added = false;
         foreach (var choice in choices)
         {
-            // Nested native rewards may resolve while an outer reward awaits selection.
-            // A history position already observed by the inner reward keeps its evidence.
-            if (_runData.RewardChoices.Any(existing => existing.Floor == choice.Floor
-                    && (choice.HistoryIndex >= 0
-                        ? existing.HistoryIndex == choice.HistoryIndex
-                        : existing.HistoryIndex < 0 && existing.GainedIndex == choice.GainedIndex))) continue;
-            if (_runData.RewardChoices.Count >= 4096)
+            // Nested rewards keep the evidence first recorded at a native history position.
+            var key = Position(choice);
+            if (seen.Contains(key)) continue;
+            if (storedChoices.Count >= 4096)
                 throw new InvalidOperationException("Reward telemetry reached its bounded observation limit.");
-            _runData.RewardChoices.Add(choice);
+            storedChoices.Add(choice);
+            seen.Add(key);
+            added = true;
         }
-        SakuraTelemetry.PersistRunData(runState, _runData);
+        return added;
+
+        static (int Floor, bool IsHistory, int Index) Position(SakuraTelemetryRewardChoice choice) =>
+            choice.HistoryIndex >= 0 ? (choice.Floor, true, choice.HistoryIndex) : (choice.Floor, false, choice.GainedIndex);
     }
 
     internal JsonNode? BuildContribution(JsonNode? basePayload) =>

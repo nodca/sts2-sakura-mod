@@ -227,8 +227,9 @@ public sealed class TelemetryContractSuite
             runHistoryRequest.DescriptionText is not null,
             "Expected the single authorization to include localized disclosure text.");
         RegressionTestHarness.Require(
-            runHistoryRequest.Description.Contains("Standard- and Dread-mode run history for Kinomoto Sakura and the vanilla characters", StringComparison.Ordinal),
-            "Expected the single authorization disclosure to name Kinomoto Sakura and the vanilla characters.");
+            runHistoryRequest.Description.Contains("starting deck, card choices, relics, ascension", StringComparison.Ordinal)
+            && runHistoryRequest.Description.Contains("Contains no personal information", StringComparison.Ordinal),
+            "Expected the single authorization disclosure to list the collected run data and exclude personal information.");
         RegressionTestHarness.Require(
             runHistoryRequest.CaptureFilter!(new TelemetryCaptureContext(
                 SakuraTelemetry.RunHistoryEventName,
@@ -297,7 +298,7 @@ public sealed class TelemetryContractSuite
                 "Expected the English and Simplified Chinese telemetry disclosures to differ.");
         }
         RegressionTestHarness.Require(
-            SakuraTelemetry.CreateAdapter() is InstallTokenHttpTelemetryAdapter
+            SakuraTelemetry.CreateAdapter() is SakuraHttpTelemetryAdapter
             && SakuraTelemetry.PublicWriteCredential == "sakuramod-balance-v2",
             "Expected the bundled public write credential to enable telemetry without player configuration.");
     }
