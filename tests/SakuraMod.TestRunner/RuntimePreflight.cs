@@ -19,7 +19,7 @@ public sealed record RuntimePrerequisites(
 
 public static class RuntimePreflight
 {
-    public const string ExpectedGameVersion = "0.114.0";
+    public const string ExpectedGameVersion = "0.115.0";
     public const string MinimumSupportedGameVersion = "0.114.0";
     public const string ExpectedRitsuVersion = "0.6.18";
     public const string ExpectedRitsuCompatibilityTarget = "0.114.0";
