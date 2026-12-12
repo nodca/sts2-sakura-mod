@@ -18,9 +18,7 @@ internal sealed partial class LibraVisualController : Node2D
 
     private const int BindFrameLimit = 180;
     private const float CentralX = 960f;
-    private const float CentralY = 180f;
-    // Beam root in central.png texels: just under the crest's lower wing layer.
-    private const float BeamRootTexels = 32f;
+    private const float CentralY = LibraVisualLayout.CentralY;
     private const float VoteDuration = 0.24f;
     private const float ImbalanceDuration = 0.14f;
     private const float RecenterDuration = 0.30f;
@@ -56,6 +54,11 @@ internal sealed partial class LibraVisualController : Node2D
     private bool _assemblyFading;
     private ColorRect? _vignette;
     private ShaderMaterial? _vignetteMaterial;
+    private GradientTexture2D? _shadow;
+    private float _leftSwing;
+    private float _rightSwing;
+    private float _leftVelocity;
+    private float _rightVelocity;
     private float _vignetteLevel;
     private float _vignetteTarget;
 
@@ -126,13 +129,11 @@ internal sealed partial class LibraVisualController : Node2D
                 Texture = ResourceLoader.Load<Texture2D>(LibraEnemyAssets.Central)
                     ?? throw new InvalidOperationException("Libra central texture could not be loaded."),
                 Position = new Vector2(CentralX, CentralY),
-                Scale = Vector2.One * LibraEnemyAssets.CentralScale,
-                ZIndex = 1
+                Scale = Vector2.One * LibraEnemyAssets.CentralScale
             };
             var unscale = Vector2.One / LibraEnemyAssets.CentralScale;
             _beam = new LibraBeamVisual
             {
-                Position = new Vector2(0f, BeamRootTexels),
                 Scale = unscale,
                 ShowBehindParent = true
             };
@@ -150,6 +151,15 @@ internal sealed partial class LibraVisualController : Node2D
             AddChild(_rightOutline);
             AddChild(_rightCore);
             AddChild(_central);
+            _shadow = new GradientTexture2D
+            {
+                Gradient = new Gradient { Colors = [new Color("110b28ac"), new Color("110b2800")] },
+                Fill = GradientTexture2D.FillEnum.Radial,
+                FillFrom = new Vector2(0.5f, 0.5f),
+                FillTo = new Vector2(0.5f, 0f),
+                Width = 128,
+                Height = 64
+            };
             CreateVignette();
         }
         catch (Exception ex)
@@ -171,19 +181,38 @@ internal sealed partial class LibraVisualController : Node2D
         }
 
         var time = Time.GetTicksMsec() * 0.001f;
-        if (!_cueActive)
-        {
-            if (_central is not null)
-                _central.Position = new Vector2(CentralX, CentralY + Mathf.Sin(time * 1.7f) * 4f);
-            ApplyIdle(_left, Mathf.Sin(time * 1.45f) * Mathf.DegToRad(1.5f));
-            ApplyIdle(_right, -Mathf.Sin(time * 1.45f) * Mathf.DegToRad(1.5f));
-        }
+        if (!_cueActive && _central is not null)
+            _central.Position = new Vector2(CentralX, CentralY + Mathf.Sin(time * 1.7f) * LibraVisualLayout.CentralBob);
+        var idle = Mathf.Sin(time * 1.45f) * Mathf.DegToRad(1.5f);
+        var step = (float)Math.Min(delta, 0.1);
+        Swing(_left, ref _leftSwing, ref _leftVelocity, 4.85f, idle, step);
+        Swing(_right, ref _rightSwing, ref _rightVelocity, 4.45f, -idle, step);
+        QueueRedraw();
         _beam?.Sway(time);
         RefreshLines(time);
         var tension = _extreme ? 1f : _critical ? 0.55f + Mathf.Sin(time * 8f) * 0.25f : 0f;
         _dial?.SetTension(tension);
         _beam?.SetTension(_criticalSide, tension);
         UpdateVignette((float)delta, time);
+    }
+
+    public override void _Draw()
+    {
+        if (_disposed || !_bound || _shadow is null)
+            return;
+        DrawShadow(_left, _shadow);
+        DrawShadow(_right, _shadow);
+    }
+
+    private void DrawShadow(NCreature? pan, Texture2D texture)
+    {
+        if (pan?.Entity.IsAlive != true)
+            return;
+        var center = ToLocal(pan.Body.GlobalPosition);
+        var drop = Mathf.Clamp((center.Y - LibraVisualLayout.NeutralPanCenterY) / 95f, -1f, 1f);
+        var size = new Vector2(540f, 100f) * (1f - 0.2f * drop);
+        var ground = new Vector2(center.X, 888f + 30f * drop);
+        DrawTextureRect(texture, new Rect2(ground - size * 0.5f, size), false);
     }
 
     internal const string VignetteShaderPath = MainFile.ResPath + "/shaders/fourth_act/libra_vignette.gdshader";
@@ -247,6 +276,13 @@ internal sealed partial class LibraVisualController : Node2D
             return;
         }
 
+        // Vanilla draws allies before enemies. Keep the scale above the background
+        // and behind the whole party, without raising actors into the combat VFX layer.
+        var enemies = _left.GetParent();
+        var allies = room?.CreatureNodes.FirstOrDefault(static n => n.Entity.IsPlayer)?.GetParent();
+        if (allies != null && enemies.GetParent() == allies.GetParent() && enemies.GetIndex() > allies.GetIndex())
+            enemies.GetParent().MoveChild(enemies, allies.GetIndex());
+
         _bound = true;
         _leftHalo = AttachHalo(_left, moon: true);
         _rightHalo = AttachHalo(_right, moon: false);
@@ -265,7 +301,7 @@ internal sealed partial class LibraVisualController : Node2D
     private static LibraHaloVisual? AttachHalo(NCreature pan, bool moon)
     {
         var size = moon
-            ? LibraEnemyAssets.MoonWidth * LibraEnemyAssets.MoonScale * 1.9f
+            ? LibraEnemyAssets.MoonWidth * LibraEnemyAssets.MoonScale * 1.52f
             : LibraEnemyAssets.SunHeight * LibraEnemyAssets.SunScale * 1.35f;
         if (LibraHaloVisual.TryCreate(moon, size) is not { } halo)
             return null;
@@ -317,6 +353,10 @@ internal sealed partial class LibraVisualController : Node2D
 
         try
         {
+            if (presentation.Left > presentation.OldLeft)
+                _leftVelocity = -0.68f;
+            if (presentation.Right > presentation.OldRight)
+                _rightVelocity = 0.68f;
             switch (presentation.Cause)
             {
                 case LibraPresentationCause.FacingRecorded:
@@ -375,7 +415,7 @@ internal sealed partial class LibraVisualController : Node2D
         }
     }
 
-    // The striking pan's line lights for the attack; the pans themselves never lunge.
+    // The impact callback stays synchronized with the native attack cue.
     internal async Task PlayAttackAsync(Creature actor, Func<Task> resolveAtContact)
     {
         ArgumentNullException.ThrowIfNull(resolveAtContact);
@@ -389,6 +429,10 @@ internal sealed partial class LibraVisualController : Node2D
         _cueActive = true;
         try
         {
+            if (node == _left)
+                _leftVelocity = -0.98f;
+            else
+                _rightVelocity = 0.98f;
             SetLineModulate(actor.SlotName, new Color(1.35f, 1.2f, 0.75f, 1f));
             await resolveAtContact();
         }
@@ -486,7 +530,7 @@ internal sealed partial class LibraVisualController : Node2D
     private async Task PlayExtremeAsync()
     {
         _extreme = true;
-        await PulseCentralAsync(0.20f, 1.10f);
+        await PulseCentralAsync(0.20f, LibraVisualLayout.CentralPulse);
         SetLineModulate(_criticalSide, new Color(1.45f, 1.35f, 1.2f, 1f));
     }
 
@@ -542,7 +586,7 @@ internal sealed partial class LibraVisualController : Node2D
     }
 
     private static float CentralRotation(int left, int right) =>
-        Mathf.DegToRad(Math.Clamp((right - left) * 0.15f, -3f, 3f));
+        Mathf.DegToRad(LibraVisualLayout.TiltDegrees(left, right));
 
     private float GlobalY(float encounterY) => ToGlobal(new Vector2(0f, encounterY)).Y;
 
@@ -604,7 +648,10 @@ internal sealed partial class LibraVisualController : Node2D
             return;
         var beamTipGlobal = _beam.LineAnchorGlobal(left);
         var halfHeight = (left ? LibraEnemyAssets.MoonHeight : LibraEnemyAssets.SunHeight) * 0.5f;
-        var panAnchorGlobal = pan.Body.ToGlobal(new Vector2(left ? -5f : 91f, -halfHeight));
+        var halo = left ? _leftHalo : _rightHalo;
+        if (halo is not null)
+            halo.Position = pan.Body.Position;
+        var panAnchorGlobal = pan.Body.ToGlobal(new Vector2(left ? 0f : 168f, -halfHeight));
         var points = new[] { ToLocal(beamTipGlobal), ToLocal(panAnchorGlobal) };
         outline.Points = points;
         core.Points = points;
@@ -635,10 +682,23 @@ internal sealed partial class LibraVisualController : Node2D
         return (outline, core);
     }
 
-    private static void ApplyIdle(NCreature? pan, float rotation)
+    private static void Swing(NCreature? pan, ref float angle, ref float velocity,
+        float frequency, float idle, float delta)
     {
-        if (pan?.Entity.IsAlive == true)
-            pan.Body.Rotation = rotation;
+        if (pan?.Entity.IsAlive != true)
+            return;
+        // Integrate the same damped pendulum as the Blender study, driven by combat cues.
+        while (delta > 0f)
+        {
+            var dt = Math.Min(delta, 1f / 120f);
+            velocity -= (frequency * frequency * Mathf.Sin(angle) + 0.73f * frequency * velocity) * dt;
+            angle = Mathf.Clamp(angle + velocity * dt, -0.19f, 0.19f);
+            delta -= dt;
+        }
+        var rotation = idle + angle;
+        pan.Body.Rotation = rotation;
+        pan.Body.Position = new Vector2(-Mathf.Sin(rotation) * 320f,
+            LibraVisualLayout.PanVisualCenterOffsetY + (Mathf.Cos(rotation) - 1f) * 320f);
     }
 
     private void SetLineVisible(string side, bool visible)

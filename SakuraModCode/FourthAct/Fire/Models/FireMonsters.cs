@@ -103,7 +103,7 @@ public sealed class LibraPanMonster : FourthActMonsterTemplate
             center,
             bounds,
             center,
-            new Vector2(0f, bounds.Position.Y - 42f),
+            new Vector2(IsLeftPan ? -118f : 156f, bounds.Position.Y - 42f),
             center,
             new Vector2(0f, bounds.Position.Y + 30f));
     }
