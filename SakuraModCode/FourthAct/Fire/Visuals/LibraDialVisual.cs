@@ -8,9 +8,9 @@ namespace SakuraMod.SakuraModCode.FourthAct.Fire.Visuals;
 internal sealed partial class LibraDialVisual : Node2D
 {
     // The ring's centre and band in central.png texels.
-    internal static readonly Vector2 RingCenterTexels = new(-2f, 28.5f);
-    private const float RingInnerTexels = 171f;
-    private const float RingOuterTexels = 222f;
+    internal static readonly Vector2 RingCenterTexels = new(0f, -36.72f);
+    private const float RingInnerTexels = 341.28f;
+    private const float RingOuterTexels = 451.44f;
     private const float StepDegrees = 11f;
     private static readonly Color Outline = new("533724");
     private static readonly Color Gold = new("e8b94f");

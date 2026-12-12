@@ -24,7 +24,7 @@ public sealed class LibraEncounter() : FourthActEncounterTemplate(RoomType.Elite
     public override bool FullyCenterPlayers => true;
     public override IReadOnlyList<Type> MonsterTypes => [typeof(LibraPanMonster)];
     protected override IReadOnlyList<(string Name, Vector2 Position)> SlotLayout =>
-        [("LEFT", new(400, 700)), ("RIGHT", new(1464, 700))];
+        [("LEFT", new(339, 594)), ("RIGHT", new(1484, 594))];
     internal override SakuraCombatBackground CombatBackground => FourthActCombatBackgrounds.FireTokyoTower;
     protected override IReadOnlyList<(MonsterModel, string?)> GenerateMonsters() =>
         [(ModelDb.Monster<LibraPanMonster>().ToMutable(), "LEFT"), (ModelDb.Monster<LibraPanMonster>().ToMutable(), "RIGHT")];

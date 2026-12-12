@@ -79,7 +79,7 @@ internal sealed partial class LibraHaloVisual : Node2D
     private void Write()
     {
         _material.SetShaderParameter(TimeParam, _time);
-        _material.SetShaderParameter(IntensityParam, (0.7f + 0.55f * _danger) * _fade);
+        _material.SetShaderParameter(IntensityParam, (0.32f + 0.93f * _danger) * _fade);
         _material.SetShaderParameter(ColorParam, (_moon ? MoonColor : SunColor).Lerp(Warning, _danger * 0.65f));
     }
 }

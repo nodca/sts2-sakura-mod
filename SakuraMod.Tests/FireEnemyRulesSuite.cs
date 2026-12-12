@@ -8,6 +8,24 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 
 public sealed class FireEnemyRulesSuite
 {
+    [Fact]
+    public void LibraPulseKeepsBothPointLabelsBelowHudAndDialAbovePlayer()
+    {
+        // Bounds in the 1920x1080 encounter. The furthest pendant is 621 px
+        // off-axis, its rays extend 37 px and the dial ends 415 texels below the pivot.
+        for (var left = 0; left <= 10; left++)
+        {
+            var tilt = LibraVisualLayout.TiltDegrees(left, 10 - left) * MathF.PI / 180f;
+            var rise = 372f * LibraVisualLayout.BeamScaleY * MathF.Cos(tilt) + 621f * MathF.Abs(MathF.Sin(tilt));
+            var top = LibraVisualLayout.CentralY - LibraVisualLayout.CentralBob
+                - (rise + 37f) * LibraVisualLayout.CentralPulse;
+            Assert.True(top >= 70f);
+        }
+        var bottom = LibraVisualLayout.CentralY + LibraVisualLayout.CentralBob
+            + 415f * LibraEnemyAssets.CentralScale * LibraVisualLayout.CentralPulse;
+        Assert.True(bottom <= 460f);
+    }
+
     [Theory]
     [InlineData(0, false, 12)]
     [InlineData(10, false, 42)]
@@ -61,12 +79,12 @@ public sealed class FireEnemyRulesSuite
     }
 
     [Theory]
-    [InlineData(0, 300f, 0.85f, 510f)]
-    [InlineData(5, 300f, 0.85f, 630f)]
-    [InlineData(10, 300f, 0.85f, 750f)]
-    [InlineData(0, 706f, 0.62f, 510f)]
-    [InlineData(5, 706f, 0.62f, 630f)]
-    [InlineData(10, 706f, 0.62f, 711.14f)]
+    [InlineData(0, LibraEnemyAssets.MoonHeight, LibraEnemyAssets.MoonScale, 459f)]
+    [InlineData(5, LibraEnemyAssets.MoonHeight, LibraEnemyAssets.MoonScale, 554f)]
+    [InlineData(10, LibraEnemyAssets.MoonHeight, LibraEnemyAssets.MoonScale, 649f)]
+    [InlineData(0, LibraEnemyAssets.SunHeight, LibraEnemyAssets.SunScale, 459f)]
+    [InlineData(5, LibraEnemyAssets.SunHeight, LibraEnemyAssets.SunScale, 554f)]
+    [InlineData(10, LibraEnemyAssets.SunHeight, LibraEnemyAssets.SunScale, 649f)]
     public void LibraPanCentersUseTheSafeVisibleInterval(
         int points,
         float height,

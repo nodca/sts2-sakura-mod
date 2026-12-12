@@ -2,31 +2,22 @@ using Godot;
 
 namespace SakuraMod.SakuraModCode.FourthAct.Fire.Visuals;
 
-// The beam is the crest's wings drawn out into a yoke: two tapering, gently rising arms with
-// layered feather undersides, each ending in a hanging pendant (crescent for the Moon Pan, sun
-// for the Sun Pan) that carries that Pan's points. Drawn in screen pixels under the crest.
+// The Blender beam is centered on the ruby. Keep point labels and line anchors live.
 internal sealed partial class LibraBeamVisual : Node2D
 {
-    internal const float TipX = 560f;
-    private const float RootX = 70f;
-    private const float Rise = 30f;
-    private const float RootThickness = 16f;
-    private const float TipThickness = 5f;
-    private const int Segments = 28;
-    private static readonly Color Outline = new("533724");
-    private static readonly Color Gold = new("e8b94f");
-    private static readonly Color HighlightGold = new("fff2b0");
-    private static readonly Color ShadowGold = new("b07a2c");
-    private static readonly Color Wash = new("f5a742");
-
     private readonly LibraPendantVisual _left;
     private readonly LibraPendantVisual _right;
 
     public LibraBeamVisual()
     {
         Name = "WingBeam";
-        _left = new LibraPendantVisual(moon: true) { Position = Tip(-1f) };
-        _right = new LibraPendantVisual(moon: false) { Position = Tip(1f) };
+        AddChild(new Sprite2D
+        {
+            Texture = ResourceLoader.Load<Texture2D>(LibraEnemyAssets.Beam),
+            Scale = new Vector2(0.5f, LibraVisualLayout.BeamScaleY)
+        });
+        _left = new LibraPendantVisual(moon: true) { Position = new Vector2(-621f, -372f * LibraVisualLayout.BeamScaleY) };
+        _right = new LibraPendantVisual(moon: false) { Position = new Vector2(595f, -372f * LibraVisualLayout.BeamScaleY) };
         AddChild(_left);
         AddChild(_right);
     }
@@ -52,118 +43,12 @@ internal sealed partial class LibraBeamVisual : Node2D
     }
 
     internal void SetPendantVisible(bool left, bool visible) => (left ? _left : _right).Visible = visible;
-
-    public override void _Draw()
-    {
-        foreach (var side in new[] { -1f, 1f })
-        {
-            DrawFeather(side, 0.62f, 7f, 12f, 7f);
-            DrawFeather(side, 0.34f, 4f, 8f, 5f);
-            DrawArm(side);
-        }
-    }
-
-    private void DrawArm(float side)
-    {
-        var top = new Vector2[Segments + 1];
-        var bottom = new Vector2[Segments + 1];
-        for (var i = 0; i <= Segments; i++)
-        {
-            var s = (float)i / Segments;
-            var center = Centerline(side, s);
-            var half = Thickness(s) * 0.5f;
-            top[i] = center - new Vector2(0f, half);
-            bottom[i] = center + new Vector2(0f, half);
-        }
-
-        DrawColoredPolygon(Band(top, bottom, 2.5f), Outline);
-        var body = Band(top, bottom, 0f);
-        var colors = new Color[body.Length];
-        for (var i = 0; i < colors.Length; i++)
-            colors[i] = i <= Segments ? HighlightGold.Lerp(Gold, 0.35f) : ShadowGold;
-        DrawPolygon(body, colors);
-
-        // Watercolor wash: soft, uneven blooms along the arm instead of hard-edged parts.
-        var rng = new RandomNumberGenerator { Seed = side < 0f ? 41UL : 73UL };
-        for (var i = 0; i < 22; i++)
-        {
-            var s = rng.RandfRange(0.12f, 0.96f);
-            var offset = rng.RandfRange(-0.25f, 0.3f) * Thickness(s);
-            var radius = rng.RandfRange(0.25f, 0.42f) * Thickness(s);
-            var tint = i % 3 == 0 ? Wash with { A = 0.28f } : HighlightGold with { A = 0.32f };
-            DrawCircle(Centerline(side, s) + new Vector2(0f, offset), radius, tint);
-        }
-
-        var highlight = new Vector2[Segments - 3];
-        for (var i = 0; i < highlight.Length; i++)
-        {
-            var s = (float)(i + 2) / Segments;
-            highlight[i] = Centerline(side, s) - new Vector2(0f, Thickness(s) * 0.22f);
-        }
-        DrawPolyline(highlight, HighlightGold with { A = 0.85f }, 1.6f, antialiased: true);
-        DrawCurl(side);
-    }
-
-    // A thinner feather layer under the arm, bowing down and rejoining it like the crest's wings.
-    private void DrawFeather(float side, float length, float drop, float width, float tipWidth)
-    {
-        const int Steps = 18;
-        var top = new Vector2[Steps + 1];
-        var bottom = new Vector2[Steps + 1];
-        for (var i = 0; i <= Steps; i++)
-        {
-            var u = (float)i / Steps;
-            var s = u * length;
-            var center = Centerline(side, s) + new Vector2(0f, Thickness(s) * 0.3f + drop * Mathf.Sin(u * Mathf.Pi * 0.85f));
-            var half = Mathf.Lerp(width, tipWidth * 0.3f, u) * 0.5f;
-            top[i] = center - new Vector2(0f, half);
-            bottom[i] = center + new Vector2(0f, half);
-        }
-        DrawColoredPolygon(Band(top, bottom, 2f), Outline);
-        DrawColoredPolygon(Band(top, bottom, 0f), Gold.Lerp(ShadowGold, 0.3f));
-    }
-
-    // The arm's end flicks upward into a small feather curl above the pendant.
-    private void DrawCurl(float side)
-    {
-        var tip = Tip(side);
-        Vector2[] curl =
-        [
-            tip + new Vector2(side * -6f, -1f),
-            tip + new Vector2(side * 6f, -6f),
-            tip + new Vector2(side * 10f, -16f),
-            tip + new Vector2(side * 4f, -24f),
-            tip + new Vector2(side * -3f, -21f)
-        ];
-        DrawPolyline(curl, Outline, 6f, antialiased: true);
-        DrawPolyline(curl, Gold, 3f, antialiased: true);
-        DrawCircle(curl[^1], 3.2f, Outline);
-        DrawCircle(curl[^1], 2f, HighlightGold);
-    }
-
-    private static Vector2[] Band(Vector2[] top, Vector2[] bottom, float grow)
-    {
-        var points = new Vector2[top.Length + bottom.Length];
-        for (var i = 0; i < top.Length; i++)
-            points[i] = top[i] - new Vector2(0f, grow);
-        for (var i = 0; i < bottom.Length; i++)
-            points[top.Length + i] = bottom[bottom.Length - 1 - i] + new Vector2(0f, grow);
-        return points;
-    }
-
-    private static Vector2 Centerline(float side, float s) =>
-        new(side * Mathf.Lerp(RootX, TipX, s), -Rise * Mathf.Pow(s, 1.8f));
-
-    private static float Thickness(float s) => Mathf.Lerp(RootThickness, TipThickness, Mathf.Pow(s, 0.8f));
-
-    private static Vector2 Tip(float side) => Centerline(side, 1f);
 }
 
 // A pendant hung from a beam tip: a gold medallion framed by a crescent or sun rays, showing
 // that Pan's points. Its bottom is where the suspension line starts.
 internal sealed partial class LibraPendantVisual : Node2D
 {
-    private const float Drop = 30f;
     private const float Radius = 21f;
     private static readonly Color Outline = new("533724");
     private static readonly Color Gold = new("e8b94f");
@@ -185,7 +70,7 @@ internal sealed partial class LibraPendantVisual : Node2D
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             Size = new Vector2(60f, 44f),
-            Position = new Vector2(-30f, Drop - 22f),
+            Position = new Vector2(-30f, -22f),
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
         _label.AddThemeFontSizeOverride("font_size", 28);
@@ -195,7 +80,7 @@ internal sealed partial class LibraPendantVisual : Node2D
         SetPoints(5);
     }
 
-    internal Vector2 LineAnchorGlobal => ToGlobal(new Vector2(0f, Drop + Radius + 2f));
+    internal Vector2 LineAnchorGlobal => ToGlobal(new Vector2(0f, Radius + 2f));
 
     internal void SetPoints(int points) => _label.Text = points.ToString();
 
@@ -210,9 +95,7 @@ internal sealed partial class LibraPendantVisual : Node2D
 
     public override void _Draw()
     {
-        var center = new Vector2(0f, Drop);
-        DrawLine(Vector2.Zero, center - new Vector2(0f, Radius), Outline, 5f, antialiased: true);
-        DrawLine(Vector2.Zero, center - new Vector2(0f, Radius), Gold, 2.5f, antialiased: true);
+        var center = Vector2.Zero;
         if (_moon)
             DrawCrescent(center);
         else
