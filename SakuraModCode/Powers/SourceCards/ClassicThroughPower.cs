@@ -1,5 +1,6 @@
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
@@ -10,7 +11,7 @@ using SakuraMod.SakuraModCode.Cards;
 namespace SakuraMod.SakuraModCode.Powers;
 
 // Clow Through: whenever one of the owner's cards enters Memory or the Exhaust
-// pile, apply Amount Poison to all enemies. Every card movement is
+// pile, apply Amount Poison to a random enemy. Every card movement is
 // one trigger, so swapping a pile into Memory triggers once per card.
 public class ClassicThroughPower : SakuraPowerModel
 {
@@ -28,14 +29,23 @@ public class ClassicThroughPower : SakuraPowerModel
             || !Triggers(oldPileType, newPileType))
             return;
 
-        if (Owner.CombatState?.HittableEnemies.ToList() is not { Count: > 0 } enemies)
+        if (Owner.Player is not { } player
+            || Owner.CombatState?.HittableEnemies.ToList() is not { Count: > 0 } enemies)
+            return;
+
+        IReadOnlyList<Creature> targets = PoisonsAllEnemies
+            ? enemies
+            : player.RunState.Rng.CombatTargets.NextItem(enemies) is { } target ? [target] : [];
+        if (targets.Count == 0)
             return;
 
         Flash();
         var choiceContext = new ThrowingPlayerChoiceContext();
-        foreach (var enemy in enemies)
+        foreach (var enemy in targets)
             await PowerCmd.Apply<PoisonPower>(choiceContext, enemy, Amount, Owner, null);
     }
+
+    protected virtual bool PoisonsAllEnemies => false;
 
     protected virtual bool Triggers(PileType oldPileType, PileType newPileType) =>
         IsThroughPile(newPileType);

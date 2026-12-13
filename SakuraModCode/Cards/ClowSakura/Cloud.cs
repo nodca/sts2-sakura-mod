@@ -31,7 +31,7 @@ public class ClowCloud() : ClowExtraEffectCard(1, CardType.Skill, CardRarity.Com
 
     public override bool GainsBlock => true;
     public override SakuraElementSet Elements => SakuraElementSet.Water;
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new SakuraSourceBlockVar(7, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new SakuraSourceBlockVar(8, ValueProp.Move)];
 
     protected override Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play) =>
         ResolveCloud(choiceContext, play, 0);
