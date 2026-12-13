@@ -12,7 +12,7 @@ using SakuraMod.SakuraModCode.Powers;
 namespace SakuraMod.SakuraModCode.Cards;
 
 public class AnotherMe() :
-    SakuraAncientCard(2, CardType.Power, TargetType.None)
+    SakuraAncientCard(3, CardType.Power, TargetType.None)
 {
     internal const int MagicChargeAmount = 5;
 

@@ -140,7 +140,7 @@ public sealed class SakuraCreateRunState
 
 internal static class SakuraCreateLegacy
 {
-    internal const int RewardsPerUse = 3;
+    internal const int RewardsPerUse = 2;
     internal const string RunSavedDataKey = "sakura_create_victory_rewards_v1";
 
     private static PlayerRunSavedData<SakuraCreateRunState>? _runData;
