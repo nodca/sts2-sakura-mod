@@ -1,7 +1,9 @@
 using System.Reflection;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Acts;
+using MegaCrit.Sts2.Core.MonsterMoves.Intents;
 using MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine;
+using MegaCrit.Sts2.Core.Nodes.Vfx.Utilities;
 using MegaCrit.Sts2.Core.Rooms;
 using SakuraMod.SakuraModCode.Cards;
 using SakuraMod.SakuraModCode.Character;
@@ -12,6 +14,8 @@ using SakuraMod.SakuraModCode.FourthAct.Earth.Encounters;
 using SakuraMod.SakuraModCode.FourthAct.Fire.Encounters;
 using SakuraMod.SakuraModCode.FourthAct.Routing;
 using SakuraMod.SakuraModCode.FourthAct.Visuals;
+using SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation;
+using MegaCrit.Sts2.Core.Settings;
 using SakuraMod.SakuraModCode.FourthAct.Water.Encounters;
 using SakuraMod.SakuraModCode.FourthAct.Wind.Encounters;
 using STS2RitsuLib.Scaffolding.Content;
@@ -138,6 +142,52 @@ public sealed class FourthActDefinitionContractSuite
                 .Invoke(monster, null)!)
             .States.Values.OfType<MoveState>().Select(static move => move.StateId);
         Assert.All(states, state => Assert.Contains(state, declared));
+    }
+
+    // Vanilla stops time only on a boss's signature single heavy blow; keep hit stop that rare.
+    [Fact]
+    public void HitStopIsReservedForSignatureSingleHeavyBlows()
+    {
+        var hitStops = new List<string>();
+        foreach (var monsterType in FourthActRouteCatalog.MonsterTypes.Append(typeof(ClassicTheNothingMonster)))
+        {
+            var monster = (FourthActMonsterTemplate)Activator.CreateInstance(monsterType)!;
+            var states = ((MonsterMoveStateMachine)monsterType
+                    .GetMethod("GenerateMoveStateMachine", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .Invoke(monster, null)!)
+                .States.Values.OfType<MoveState>().ToDictionary(static move => move.StateId);
+            foreach (var move in monster.Moves.Where(static move => move.Presentation.HitStop))
+            {
+                Assert.Equal(ShakeStrength.Strong, move.Presentation.Shake);
+                var intents = states[move.Id].Intents;
+                Assert.Single(intents.OfType<SingleAttackIntent>());
+                Assert.Empty(intents.OfType<MultiAttackIntent>());
+                hitStops.Add($"{monsterType.Name}.{move.Id}");
+            }
+        }
+
+        Assert.Equal(["DarkMonster.ULTIMATE", "EarthyMonster.LANDSLIDE", "WindyMonster.HEAVY_GALE"],
+            hitStops.Order(StringComparer.Ordinal));
+    }
+
+    // Instant waits for nothing, so it stops for nothing; Fast keeps vanilla's short stop.
+    [Fact]
+    public void HitStopFollowsFastMode()
+    {
+        Assert.Null(FourthActMoveFx.HitStopFor(FastModeType.Instant));
+        Assert.Equal((ShakeStrength.Weak, ShakeDuration.Short), FourthActMoveFx.HitStopFor(FastModeType.Fast));
+        Assert.Equal((ShakeStrength.Strong, ShakeDuration.Normal), FourthActMoveFx.HitStopFor(FastModeType.Normal));
+    }
+
+    // Trauma sits on top of the native damage punch: graded, and never past Medium (the cap).
+    [Fact]
+    public void PerHitTraumaStaysGradedAndBelowTheCap()
+    {
+        Assert.Null(FourthActMoveFx.TraumaFor(ShakeStrength.None));
+        var graded = new[] { ShakeStrength.VeryWeak, ShakeStrength.Weak, ShakeStrength.Medium, ShakeStrength.Strong }
+            .Select(static strength => FourthActMoveFx.TraumaFor(strength)!.Value).ToArray();
+        Assert.Equal(graded.Order(), graded);
+        Assert.All(graded, static trauma => Assert.True(trauma <= ShakeStrength.Medium));
     }
 
     private static void RequireBackground(SakuraCombatBackground background)

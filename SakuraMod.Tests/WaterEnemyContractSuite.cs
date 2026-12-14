@@ -43,6 +43,53 @@ public sealed class WaterEnemyContractSuite
     }
 
     [Fact]
+    public void FreezeUsesVanillaHurtCryAndSfxBus()
+    {
+        Assert.Equal("event:/sfx/enemy/enemy_attacks/skulking_colony/skulking_colony_hurt", new FreezeMonster().HurtSfx);
+        // Mod one-shots must follow the game's SFX slider: a RitsuLib FMOD core sound skips every game bus.
+        var source = File.ReadAllText(RegressionTestHarness.FindRepoFile(
+            "SakuraModCode/FourthAct/Visuals/FourthActEnemyAudio.cs"));
+        Assert.DoesNotContain("ResourceSoundFileSource", source);
+        Assert.Equal("SFX", FourthActEnemyAudio.SfxBus);
+    }
+
+    [Fact]
+    public void FreezeRigContainsCombatClipsAndSeparateContactSounds()
+    {
+        const string root = "SakuraMod/scenes/vfx/fourth_act/water/freeze/";
+        var moves = new[] { ("Idle", 0), ("HeavyStrike", 5), ("ColdBlow", 2),
+            ("IceFormation", 2), ("Hit", 0), ("Death", 1) };
+        long bytes = 0;
+        foreach (var rig in new[] { "Freeze", "Shatter" })
+        {
+            using var glb = new BinaryReader(File.OpenRead(RegressionTestHarness.FindRepoFile($"{root}{rig}.glb")));
+            bytes += glb.BaseStream.Length;
+            Assert.Equal("glTF", new string(glb.ReadChars(4)));
+            Assert.Equal(2, glb.ReadInt32());
+            Assert.Equal(glb.BaseStream.Length, (long)glb.ReadInt32());
+            var length = glb.ReadInt32();
+            Assert.Equal("JSON", new string(glb.ReadChars(4)));
+            using var model = JsonDocument.Parse(glb.ReadBytes(length));
+            Assert.True(model.RootElement.GetProperty("skins").GetArrayLength() > 0);
+            var clips = model.RootElement.GetProperty("animations").EnumerateArray()
+                .Select(animation => animation.GetProperty("name").GetString()).ToArray();
+            string[] expected = rig == "Freeze" ? moves.Select(m => m.Item1).ToArray() : ["Shatter"];
+            foreach (var clip in expected)
+                Assert.Contains(clip, clips);
+        }
+        foreach (var (name, sounds) in moves)
+        {
+            for (var i = 0; i < sounds; i++)
+            {
+                var cue = i == 0 ? name : $"{name}{i}";
+                bytes += new FileInfo(RegressionTestHarness.FindRepoFile(
+                    $"SakuraMod/sfx/fourth_act/freeze/{cue}.ogg")).Length;
+            }
+        }
+        Assert.True(bytes < 2_000_000);
+    }
+
+    [Fact]
     public void WaterLocalizationContractsAreComplete()
     {
         foreach (var locale in new[] { "eng", "zhs", "jpn" })

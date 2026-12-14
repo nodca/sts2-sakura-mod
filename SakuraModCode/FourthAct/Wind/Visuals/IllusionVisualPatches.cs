@@ -1,5 +1,6 @@
 using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Assets;
 using System.Runtime.CompilerServices;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Helpers;
@@ -41,7 +42,7 @@ internal static class IllusionVisualController
             return;
 
         foreach (var image in combatState.Enemies.Where(
-                     static creature => creature.IsAlive && creature.Monster is IllusionMonster or IllusionProjectionMonster))
+                     static creature => creature.IsAlive && creature.Monster is IllusionImage))
         {
             if (image.SlotName is { } slotName
                 && positions.TryGetValue(slotName, out var position)
@@ -58,7 +59,7 @@ internal static class IllusionVisualController
             return;
 
         foreach (var image in combatState.Enemies.Where(
-                     static creature => creature.IsAlive && creature.Monster is IllusionMonster or IllusionProjectionMonster))
+                     static creature => creature.IsAlive && creature.Monster is IllusionImage))
         {
             if (NCombatRoom.Instance.GetCreatureNode(image) is { } node)
                 node.Modulate = revealed && image != realBody ? HiddenProjectionTint : Colors.White;
@@ -68,7 +69,7 @@ internal static class IllusionVisualController
     internal static async Task ReshuffleWithOcclusionAsync(Creature realBody)
     {
         var images = realBody.CombatState?.Enemies
-            .Where(static creature => creature.IsAlive && creature.Monster is IllusionMonster or IllusionProjectionMonster)
+            .Where(static creature => creature.IsAlive && creature.Monster is IllusionImage)
             .ToList() ?? [];
         if (images.Count < 2)
         {
@@ -76,6 +77,8 @@ internal static class IllusionVisualController
             return;
         }
 
+        var actor = MegaCrit.Sts2.Core.TestSupport.TestMode.IsOn ? null
+            : IllusionActor.Begin(NCombatRoom.Instance?.GetCreatureNode(realBody), "Shuffle");
         await WithGroupOcclusionAsync(realBody, () =>
         {
             var other = realBody.Monster!.Rng.NextItem(images.Where(creature => creature != realBody).ToList());
@@ -83,20 +86,22 @@ internal static class IllusionVisualController
                 ExchangePositions(realBody, other);
             SetRealBodyRevealed(realBody, revealed: false);
             return Task.CompletedTask;
-        });
+        }, actor);
     }
 
-    internal static async Task WithGroupOcclusionAsync(Creature realBody, Func<Task> hiddenAction)
+    internal static async Task WithGroupOcclusionAsync(Creature realBody, Func<Task> hiddenAction, IllusionActor? actor)
     {
         if (MegaCrit.Sts2.Core.TestSupport.TestMode.IsOn || NCombatRoom.Instance is not { } room)
         {
+            if (actor is not null)
+                await actor.Contact();
             await hiddenAction();
             return;
         }
 
         CaptureDeclaredPositions(realBody);
         var points = realBody.CombatState?.Enemies
-            .Where(static creature => creature.IsAlive && creature.Monster is IllusionMonster or IllusionProjectionMonster)
+            .Where(static creature => creature.IsAlive && creature.Monster is IllusionImage)
             .Select(room.GetCreatureNode)
             .OfType<NCreature>()
             .Select(static node => node.VfxSpawnPosition)
@@ -109,47 +114,51 @@ internal static class IllusionVisualController
         }
         if (points.Count == 0)
         {
+            if (actor is not null)
+                await actor.Contact();
             await hiddenAction();
             return;
         }
 
-        var left = points.Min(static point => point.X) - 170f;
-        var right = points.Max(static point => point.X) + 170f;
-        var top = points.Min(static point => point.Y) - 190f;
-        var bottom = points.Max(static point => point.Y) + 190f;
-        var root = new Node2D
+        // Include the whole 450px crest, its raised tips, and both old and new slots
+        // inside the fully opaque part of the veil, not its feathered edge.
+        var left = points.Min(static point => point.X) - 255f;
+        var right = points.Max(static point => point.X) + 255f;
+        var top = points.Min(static point => point.Y) - 380f;
+        var bottom = points.Max(static point => point.Y) + 380f;
+        var size = new Vector2(right - left, bottom - top);
+        var root = new Polygon2D
         {
             Name = "SakuraIllusionGroupOcclusion",
             ZIndex = 120,
             ZAsRelative = false,
+            Position = new Vector2(left, (top + bottom) / 2),
+            Polygon = [new(0, -size.Y / 2), new(size.X, -size.Y / 2),
+                new(size.X, size.Y / 2), new(0, size.Y / 2)],
+            Color = new Color(0.08f, 0.07f, 0.16f),
             Modulate = Colors.Transparent
         };
-        var veil = new Polygon2D
+        try
         {
-            Color = new Color(0.08f, 0.07f, 0.16f, 0.98f),
-            Polygon = [new(left, top), new(right, top), new(right, bottom), new(left, bottom)]
-        };
-        root.AddChild(veil);
-        for (var index = 0; index < 7; index++)
+            var veil = new ShaderMaterial { Shader = PreloadManager.Cache.GetAsset<Shader>(IllusionActor.Veil) };
+            veil.SetShaderParameter("span", size);
+            root.Material = veil;
+        }
+        catch (Exception exception)
         {
-            var y = Mathf.Lerp(top, bottom, (index + 1f) / 8f);
-            root.AddChild(new Line2D
-            {
-                Width = 3f,
-                DefaultColor = new Color(0.42f, 0.76f, 0.88f, 0.34f),
-                Antialiased = true,
-                Points = [new(left, y), new((left + right) * 0.5f, y + (index % 2 == 0 ? 16f : -16f)), new(right, y)]
-            });
+            MainFile.Logger.Warn($"Illusion veil using solid occlusion: {exception.Message}");
         }
         room.CombatVfxContainer.AddChildSafely(root);
 
         try
         {
             var close = root.CreateTween();
-            close.TweenProperty(root, "modulate", Colors.White, 0.15f)
+            close.TweenProperty(root, "modulate", Colors.White, 4f / 24f)
                 .SetEase(Tween.EaseType.In).SetTrans(Tween.TransitionType.Cubic);
             await root.ToSignal(close, Tween.SignalName.Finished);
             await hiddenAction();
+            if (actor is not null)
+                await actor.Contact();
             var open = root.CreateTween().SetParallel();
             open.TweenProperty(root, "modulate:a", 0f, 0.18f)
                 .SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Cubic);
@@ -177,50 +186,18 @@ internal static class IllusionVisualController
             return;
         }
 
-        var anchor = node.Visuals.VfxSpawnPosition;
-        var originalModulate = node.Modulate;
-        var anticipate = node.CreateTween();
-        anticipate.TweenProperty(node, "modulate", anticipationColor, 0.09f);
-        await node.ToSignal(anticipate, Tween.SignalName.Finished);
-
-        var root = new Node2D { Name = "SakuraIllusionProjectionDissolve", ZIndex = 18 };
-        anchor.AddChildSafely(root);
-        var ripple = new Line2D
-        {
-            Width = 5f,
-            DefaultColor = new Color(0.68f, 0.94f, 1f, 0.9f),
-            Antialiased = true,
-            Closed = true,
-            Points = CirclePoints(34f, 24),
-            Scale = Vector2.One * 0.45f
-        };
-        root.AddChild(ripple);
-        for (var index = 0; index < 9; index++)
-        {
-            var angle = Mathf.Tau * index / 9f;
-            var direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-            var shard = new Polygon2D
-            {
-                Color = index % 3 == 0
-                    ? new Color(0.62f, 0.52f, 0.88f, 0.78f)
-                    : new Color(0.52f, 0.86f, 0.94f, 0.72f),
-                Polygon = [new(0f, -10f), new(6f, 3f), new(-4f, 8f)]
-            };
-            root.AddChild(shard);
-            var shardTween = shard.CreateTween().SetParallel();
-            shardTween.TweenProperty(shard, "position", direction * (58f + index % 3 * 16f), 0.22f)
-                .SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Cubic);
-            shardTween.TweenProperty(shard, "rotation", angle + 1.4f, 0.22f);
-            shardTween.TweenProperty(shard, "modulate:a", 0f, 0.12f).SetDelay(0.1f);
-        }
-        var dissolve = root.CreateTween().SetParallel();
-        dissolve.TweenProperty(ripple, "scale", Vector2.One * 1.55f, 0.2f)
-            .SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Cubic);
-        dissolve.TweenProperty(ripple, "modulate:a", 0f, 0.15f).SetDelay(0.05f);
-        dissolve.TweenProperty(node, "modulate:a", 0f, 0.18f);
-        await root.ToSignal(dissolve, Tween.SignalName.Finished);
-        node.Modulate = new Color(originalModulate, 0f);
-        root.QueueFreeSafely();
+        // Keep the silhouette intact for the whole fade. The rig controls its own
+        // opacity; if it is unavailable, fade the original sprite over the same time.
+        const float tintDuration = 0.09f;
+        var animated = IllusionActor.Begin(node, "ProjectionFade") != null;
+        var original = node.Modulate;
+        var fade = node.CreateTween();
+        fade.TweenProperty(node, "modulate", anticipationColor, tintDuration);
+        fade.TweenProperty(node, "modulate", animated ? original : new Color(original, 0f),
+                IllusionActor.ProjectionFadeDuration - tintDuration)
+            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        await node.ToSignal(fade, Tween.SignalName.Finished);
+        node.Modulate = new Color(original, 0f);
     }
 
     internal static Color StatusColor(PowerModel power) => power.Type switch
@@ -236,7 +213,7 @@ internal static class IllusionVisualController
             return;
         var roots = new List<Node2D>();
         foreach (var image in realBody.CombatState?.Enemies.Where(
-                     static creature => creature.IsAlive && creature.Monster is IllusionMonster or IllusionProjectionMonster) ?? [])
+                     static creature => creature.IsAlive && creature.Monster is IllusionImage) ?? [])
         {
             if (room.GetCreatureNode(image) is not { } node)
                 continue;
@@ -280,7 +257,7 @@ internal static class IllusionVisualController
 
         var positions = new Dictionary<string, Vector2>(StringComparer.Ordinal);
         foreach (var image in combatState.Enemies.Where(
-                     static creature => creature.IsAlive && creature.Monster is IllusionMonster or IllusionProjectionMonster))
+                     static creature => creature.IsAlive && creature.Monster is IllusionImage))
         {
             if (image.SlotName is { } slotName && NCombatRoom.Instance.GetCreatureNode(image) is { } node)
                 positions[slotName] = node.GlobalPosition;

@@ -1,7 +1,8 @@
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Audio.Debug;
 using MegaCrit.Sts2.Core.TestSupport;
-using STS2RitsuLib.Audio;
+using Godot;
+using MegaCrit.Sts2.Core.Helpers;
 
 namespace SakuraMod.SakuraModCode.FourthAct.Visuals;
 
@@ -93,6 +94,7 @@ internal static class FourthActEnemyAudio
 {
     private const string Enemy = "event:/sfx/enemy/enemy_attacks";
     private const string Local = MainFile.ResPath + "/sfx/fourth_act";
+    internal const string SfxBus = "SFX";
 
     internal static string PathFor(FourthActAudioCue cue) => cue switch
     {
@@ -202,16 +204,43 @@ internal static class FourthActEnemyAudio
                 return;
             }
 
-            var result = GameAudioService.Shared.PlayOneShot(
-                new ResourceSoundFileSource(path),
-                new AudioPlaybackOptions
-                {
-                    Volume = 1f,
-                    Scope = AudioLifecycleScope.Combat,
-                    DebugName = $"FourthAct.{cue}"
-                });
-            if (!result.Succeeded)
-                MainFile.Logger.Warn($"Fourth-act audio cue {cue} failed: {result.Status} {result.Message}");
+            PlayResource(path, cue.ToString());
+        }
+        catch (Exception exception)
+        {
+            MainFile.Logger.Warn($"Fourth-act audio cue {cue} failed: {exception.Message}");
+        }
+    }
+
+    // Mod one-shots ride the Godot "SFX" bus like vanilla's plain hit sounds (NDebugAudioManager),
+    // so the master and SFX sliders apply; a raw FMOD core sound would bypass both.
+    internal static void PlayResource(string path, string cue)
+    {
+        if (TestMode.IsOn)
+            return;
+
+        try
+        {
+            var stream = ResourceLoader.Load<AudioStream>(path);
+            if (stream is null)
+            {
+                MainFile.Logger.Warn($"Fourth-act audio cue {cue} failed: missing {path}");
+                return;
+            }
+
+            Node? parent = (Node?)NDebugAudioManager.Instance ?? (Engine.GetMainLoop() as SceneTree)?.Root;
+            if (parent is null)
+                return;
+
+            var player = new AudioStreamPlayer
+            {
+                Name = $"FourthAct-{cue}",
+                Stream = stream,
+                Bus = SfxBus,
+                Autoplay = true
+            };
+            player.Finished += player.QueueFree;
+            parent.AddChildSafely(player);
         }
         catch (Exception exception)
         {

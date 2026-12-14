@@ -43,7 +43,26 @@ public sealed class FreezeMonster : FourthActMonsterTemplate
     protected override int BaseInitialHp => BaseHp;
     protected override int ToughInitialHp => ToughHp;
     public override string? CustomVisualsPath => WaterEnemyAssets.Freeze;
+    // Vanilla's stone-bodied Skulking Colony pairs this hurt cry with the same Stone impact.
+    public override string? HurtSfx => "event:/sfx/enemy/enemy_attacks/skulking_colony/skulking_colony_hurt";
     protected override string StandeeLabel => "The Freeze";
+    protected override IEnumerable<string> MonsterAssetPaths => [WaterEnemyAssets.Freeze, FreezeActor.Scene];
+    internal override float DissolveDuration => (60 - 6) / 24f;
+
+    protected override NCreatureVisuals? CreateStandee()
+    {
+        var visuals = base.CreateStandee();
+        if (visuals is not null)
+            FreezeActor.Attach(visuals);
+        return visuals;
+    }
+
+    internal override bool TryPlayStandeeHit(NCreature node)
+    {
+        FreezeActor.Find(node)?.Begin("Hit");
+        return false; // Keep the element flash, even during a retaliatory hit.
+    }
+
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
         var heavy = new MoveState(HeavyStrikeMove.Id, Heavy, new MultiAttackIntent(CurrentHeavyDamage, HeavyHits), new DebuffIntent());

@@ -1,3 +1,5 @@
+using SakuraMod.SakuraModCode.FourthAct.Water;
+using SakuraMod.SakuraModCode.FourthAct.Wind.Models;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -5,6 +7,8 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes.Vfx.Utilities;
+using MegaCrit.Sts2.Core.Saves;
+using MegaCrit.Sts2.Core.Settings;
 using MegaCrit.Sts2.Core.TestSupport;
 using SakuraMod.SakuraModCode.FourthAct.Fire.Visuals;
 
@@ -24,8 +28,9 @@ internal static class FourthActMoveFx
     internal static Task AttackAsync(FourthActMonsterTemplate monster, string id, AttackCommand command, int variant = 0, Creature? aim = null)
     {
         var presentation = monster.Presentation(id);
-        Dress(monster, presentation, command, variant);
-        return PerformCoreAsync(monster, presentation, () => command.Execute(null), aim is null ? [] : [aim], attack: true);
+        var freeze = FreezeActor.Cast(monster, id);
+        Dress(monster, presentation, command, variant, freeze);
+        return PerformCoreAsync(monster, presentation, () => command.Execute(null), aim is null ? [] : [aim], attack: true, freeze);
     }
 
     // Gives a native attack the move's per-hit effect and sound without wrapping it, for a
@@ -33,7 +38,7 @@ internal static class FourthActMoveFx
     internal static AttackCommand Dress(FourthActMonsterTemplate monster, string id, AttackCommand command, int variant = 0) =>
         Dress(monster, monster.Presentation(id), command, variant);
 
-    private static AttackCommand Dress(FourthActMonsterTemplate monster, FourthActMovePresentation presentation, AttackCommand command, int variant)
+    private static AttackCommand Dress(FourthActMonsterTemplate monster, FourthActMovePresentation presentation, AttackCommand command, int variant, FreezeActor? freeze = null)
     {
         var attacker = monster.Creature;
         var hit = 0;
@@ -43,10 +48,22 @@ internal static class FourthActMoveFx
             .WithHitVfxNode(target =>
             {
                 Shake(presentation.Shake);
-                return FourthActFxPlayer.CreateHit(presentation.ImpactFor(variant, hit++), attacker, target, presentation.ImpactAnchor);
+                var index = freeze is null ? hit++ : command.Results.Count();
+                var effect = FourthActFxPlayer.CreateHit(presentation.ImpactFor(variant, index), attacker, target, presentation.ImpactAnchor);
+                freeze?.StyleImpact(effect);
+                return effect;
             })
             .WithWaitBeforeHit(0.02f, 0.05f);
-        if (presentation.ImpactCue is { } cue)
+        if (freeze is not null)
+        {
+            // Native BeforeDamage runs once per strike, unlike the per-target VFX callback.
+            command.BeforeDamage(() =>
+            {
+                freeze.Contact(command.Results.Count());
+                return Task.CompletedTask;
+            });
+        }
+        else if (presentation.ImpactCue is { } cue)
         {
             var (sfx, plainSound) = FourthActEnemyAudio.HitArguments(cue);
             command.WithHitFx(null, sfx, plainSound);
@@ -65,14 +82,15 @@ internal static class FourthActMoveFx
             monster.Presentation(id),
             resolve,
             impactTargets ?? [],
-            attack: false);
+            attack: false, FreezeActor.Cast(monster, id));
 
     private static async Task PerformCoreAsync(
         FourthActMonsterTemplate monster,
         FourthActMovePresentation presentation,
         Func<Task> resolve,
         IEnumerable<Creature> impactTargets,
-        bool attack)
+        bool attack,
+        FreezeActor? freeze)
     {
         if (TestMode.IsOn)
         {
@@ -86,7 +104,7 @@ internal static class FourthActMoveFx
         var shown = false;
         try
         {
-            if (presentation.CastCue is { } castCue)
+            if (freeze is null && presentation.CastCue is { } castCue)
                 FourthActEnemyAudio.Play(castCue);
             if (presentation.Charge && standee is not null)
             {
@@ -102,7 +120,22 @@ internal static class FourthActMoveFx
             var contact = presentation.CastFx is { } castFx
                 ? FourthActFxPlayer.SpawnAt(castFx, actor, presentation.CastAnchor)
                 : null;
-            if (contact is { } seconds)
+            // A ripple on just the caster would identify the real body.
+            if (monster is IllusionMonster && presentation.CastFx is { } mirrorFx)
+            {
+                foreach (var image in monster.CombatState.Enemies)
+                {
+                    if (image.IsAlive && image.Monster is IllusionProjectionMonster)
+                        FourthActFxPlayer.SpawnAt(mirrorFx, image, presentation.CastAnchor);
+                }
+            }
+            if (freeze is not null && !attack)
+            {
+                const float rise = (35 - 6) / 24f;
+                await Cmd.CustomScaledWait(rise * 0.5f, rise);
+                freeze.Contact(0);
+            }
+            else if (contact is { } seconds)
                 await Cmd.CustomScaledWait(seconds * 0.5f, seconds);
             else if (shown)
                 await Cmd.CustomScaledWait(WindupFast, WindupStandard);
@@ -122,15 +155,18 @@ internal static class FourthActMoveFx
                 await libra.PlayAttackAsync(actor, resolve);
             else
                 await resolve();
+            if (attack)
+                HitStop(presentation);
         }
         finally
         {
+            freeze?.Finish();
             standee?.SetCharge(false);
             controller?.SetActionPose(false);
         }
 
         // An attack's impact rides each native hit; anything else lands once it resolved.
-        if (attack)
+        if (attack || freeze is not null)
             return;
         if (presentation.ImpactCue is { } impactCue)
             FourthActEnemyAudio.Play(impactCue);
@@ -161,13 +197,41 @@ internal static class FourthActMoveFx
         }
     }
 
-    // The native camera shake (it honours the player's screen-shake setting), as vanilla
-    // CeremonialBeast plays it on its stomp.
+    // Native trauma, layered on the damage-graded punch that CreatureCmd.Damage plays right
+    // after this hit callback. A punch here would be replaced by that one within the frame;
+    // trauma rides its own channel, adds up over quick hits and honours the shake setting.
     private static void Shake(ShakeStrength strength)
     {
-        if (strength != ShakeStrength.None)
-            NGame.Instance?.ScreenShake(strength, strength >= ShakeStrength.Strong ? ShakeDuration.Normal : ShakeDuration.Short);
+        if (TraumaFor(strength) is { } trauma)
+            NGame.Instance?.ScreenShakeTrauma(trauma);
     }
+
+    // One step below the declared strength: trauma peaks far above a punch of the same name
+    // (Medium already reaches the 50px cap) and sits on top of the native punch.
+    internal static ShakeStrength? TraumaFor(ShakeStrength strength) => strength switch
+    {
+        ShakeStrength.None => null,
+        ShakeStrength.VeryWeak or ShakeStrength.Weak => ShakeStrength.VeryWeak,
+        ShakeStrength.Medium => ShakeStrength.Weak,
+        _ => ShakeStrength.Medium
+    };
+
+    // Once per move, after every hit resolved: the per-target hit callback would repeat it.
+    private static void HitStop(FourthActMovePresentation presentation)
+    {
+        if (presentation.HitStop
+            && HitStopFor(SaveManager.Instance?.PrefsSave.FastMode ?? FastModeType.Normal) is var (strength, duration))
+            NGame.Instance?.DoHitStop(strength, duration);
+    }
+
+    // Normal matches vanilla's heavy blows (0.3s); Fast keeps Vantom's short stop (0.15s);
+    // Instant waits for nothing, so it stops for nothing.
+    internal static (ShakeStrength, ShakeDuration)? HitStopFor(FastModeType mode) => mode switch
+    {
+        FastModeType.Instant => null,
+        FastModeType.Fast => (ShakeStrength.Weak, ShakeDuration.Short),
+        _ => (ShakeStrength.Strong, ShakeDuration.Normal)
+    };
 
     private static Creature? AimOf(FourthActMonsterTemplate monster, IEnumerable<Creature> targets) =>
         targets.FirstOrDefault(static target => target.IsAlive)

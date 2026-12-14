@@ -41,9 +41,7 @@ public static class WindEnemyAssets
 
     public static IEnumerable<string> ActionFramesFor(string standeePath)
     {
-        if (standeePath == Illusion)
-            yield return IllusionCast;
-        else if (standeePath == Windy)
+        if (standeePath == Windy)
             yield return WindyAction;
         else if (standeePath == Dash)
             yield return DashAttack;

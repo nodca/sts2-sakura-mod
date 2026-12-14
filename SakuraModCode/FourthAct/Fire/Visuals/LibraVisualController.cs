@@ -420,27 +420,45 @@ internal sealed partial class LibraVisualController : Node2D
     {
         ArgumentNullException.ThrowIfNull(resolveAtContact);
         var node = actor.SlotName == "LEFT" ? _left : _right;
-        if (_disposed || node is null || node.Entity.IsDead)
-        {
-            await resolveAtContact();
-            return;
-        }
+        var cue = !_disposed && node is not null && !node.Entity.IsDead;
+        // The swing is decoration around the native attack: whatever it throws, the attack
+        // still resolves exactly once.
+        if (cue)
+            Present(() =>
+            {
+                _cueActive = true;
+                if (node == _left)
+                    _leftVelocity = -0.98f;
+                else
+                    _rightVelocity = 0.98f;
+                SetLineModulate(actor.SlotName, new Color(1.35f, 1.2f, 0.75f, 1f));
+            });
 
-        _cueActive = true;
         try
         {
-            if (node == _left)
-                _leftVelocity = -0.98f;
-            else
-                _rightVelocity = 0.98f;
-            SetLineModulate(actor.SlotName, new Color(1.35f, 1.2f, 0.75f, 1f));
             await resolveAtContact();
         }
         finally
         {
-            SetLineModulate(actor.SlotName, Colors.White);
-            _cueActive = false;
-            SnapToCurrentState();
+            if (cue)
+                Present(() =>
+                {
+                    SetLineModulate(actor.SlotName, Colors.White);
+                    _cueActive = false;
+                    SnapToCurrentState();
+                });
+        }
+    }
+
+    private static void Present(Action show)
+    {
+        try
+        {
+            show();
+        }
+        catch (Exception exception)
+        {
+            MainFile.Logger.Warn($"Libra attack swing failed open: {exception.Message}");
         }
     }
 
