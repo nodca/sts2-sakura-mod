@@ -24,7 +24,7 @@ public class ClowThrough() : ClowCard(2, CardType.Power, CardRarity.Rare, Target
 
 public class SakuraThrough() : SakuraFormCard(1, CardType.Power, TargetType.None)
 {
-    private const int PoisonPerCard = 3;
+    private const int PoisonPerCard = 4;
 
     public override SakuraElementSet Elements => SakuraElementSet.Earth;
     protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<PoisonPower>(PoisonPerCard)];

@@ -275,7 +275,7 @@ public sealed class EarthyMonster : FourthActMonsterTemplate
         Cue.EarthCharge, ImpactFx: Fx.EarthArmor, Charge: false));
     private static readonly FourthActMove LandslideMove = new("LANDSLIDE", new(FourthActElement.Earth, Cue.EarthPlow,
         Cue.LandslideSlam, Fx.DustChurn, Fx.LandslideBurst, TravelFx: Fx.LandslideWave,
-        CastAnchor: FourthActFxAnchor.Feet, ImpactAnchor: FourthActFxAnchor.Feet, Shake: ShakeStrength.Strong));
+        CastAnchor: FourthActFxAnchor.Feet, ImpactAnchor: FourthActFxAnchor.Feet, Shake: ShakeStrength.Strong, HitStop: true));
 
     internal override FourthActElement Element => FourthActElement.Earth;
     internal override FourthActFxId? Ambient => FourthActFxId.SovereignDust;

@@ -1,3 +1,4 @@
+using SakuraMod.SakuraModCode.FourthAct.Water;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Assets;
@@ -9,6 +10,7 @@ using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.TestSupport;
 using SakuraMod.SakuraModCode.FourthAct.Wind.Models;
+using SakuraMod.SakuraModCode.FourthAct.Wind.Visuals;
 
 namespace SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation;
 
@@ -56,6 +58,7 @@ internal sealed partial class FourthActStandeeMaterial : Node
     private float _chargeTarget;
     private float _flash;
     private float _dissolve = -1f;
+    private bool _animatedDeath;
     private float _state;
     private FourthActMonsterTemplate? _monster;
     private NCreatureVisuals? _visuals;
@@ -140,8 +143,9 @@ internal sealed partial class FourthActStandeeMaterial : Node
         return true;
     }
 
-    internal void Dissolve()
+    internal void Dissolve(bool animatedDeath = false)
     {
+        _animatedDeath = animatedDeath;
         _chargeTarget = 0f;
         _dissolve = Mathf.Max(_dissolve, 0f);
     }
@@ -186,7 +190,7 @@ internal sealed partial class FourthActStandeeMaterial : Node
         material.SetShaderParameter(TimeParam, _time);
         material.SetShaderParameter(ChargeParam, _charge);
         material.SetShaderParameter(FlashParam, _flash);
-        material.SetShaderParameter(DissolveParam, Mathf.Max(_dissolve, 0f));
+        material.SetShaderParameter(DissolveParam, _animatedDeath ? 0f : Mathf.Max(_dissolve, 0f));
         material.SetShaderParameter(StateParam, _state);
         if (_monster is not null)
             material.SetShaderParameter(StateColorParam, _monster.StandeeStateColor);
@@ -357,8 +361,12 @@ internal static class FourthActStandeeDeathPatch
 
         if (FourthActStandeeMaterial.TryGet(__instance) is { IsDissolving: false } standee)
         {
-            standee.Dissolve();
-            if (__instance.Entity.Monster is FourthActMonsterTemplate { DeathFx: { } deathFx })
+            var iceDeath = FreezeActor.Find(__instance)?.Begin("Death") == true;
+            var animatedDeath = iceDeath || IllusionActor.Begin(__instance, "Death") != null;
+            standee.Dissolve(animatedDeath);
+            if (iceDeath)
+                return;
+            if (!animatedDeath && __instance.Entity.Monster is FourthActMonsterTemplate { DeathFx: { } deathFx })
                 FourthActFxPlayer.Spawn(deathFx, __instance.VfxSpawnPosition);
         }
 

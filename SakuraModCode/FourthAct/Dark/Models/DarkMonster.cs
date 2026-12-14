@@ -29,7 +29,7 @@ public sealed class DarkMonster : FourthActMonsterTemplate
         Cue.DarkAttack, Cue.SlashHit, Fx.NightBladeGather, Fx.NightCrescent, Pose: true));
     private static readonly FourthActMove UltimateMove = new("ULTIMATE", new(FourthActElement.Dark, Cue.DarkEclipse,
         Cue.HeavyHit, Fx.EclipseOrb, Fx.EclipseCollapse, Pose: true, CastAnchor: FourthActFxAnchor.Head,
-        Shake: ShakeStrength.Strong));
+        Shake: ShakeStrength.Strong, HitStop: true));
     private static readonly FourthActMove DarkTransitionMove = new("DARK_TRANSITION", new(FourthActElement.Dark,
         Cue.DarkTransition, ImpactFx: Fx.VeilReform, Pose: true));
 

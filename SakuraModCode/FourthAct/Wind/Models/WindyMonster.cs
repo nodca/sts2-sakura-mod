@@ -33,7 +33,7 @@ public sealed class WindyMonster : WindMonsterTemplate
         Cue.WindySummon, CastFx: Fx.SummonSwirl, Pose: true));
     private static readonly FourthActMove HeavyGaleMove = new("HEAVY_GALE", new(FourthActElement.Wind,
         Cue.HeavyWindAttack, Cue.HeavyHit, Fx.TornadoForm, Fx.TornadoHit, Pose: true, TravelFx: Fx.TornadoTravel,
-        CastAnchor: FourthActFxAnchor.Feet, ImpactAnchor: FourthActFxAnchor.Feet, Shake: ShakeStrength.Strong));
+        CastAnchor: FourthActFxAnchor.Feet, ImpactAnchor: FourthActFxAnchor.Feet, Shake: ShakeStrength.Strong, HitStop: true));
 
     internal override FourthActElement Element => FourthActElement.Wind;
     internal override FourthActFxId? Ambient => FourthActFxId.GaleStreaks;

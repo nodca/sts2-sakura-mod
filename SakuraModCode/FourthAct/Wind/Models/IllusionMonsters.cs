@@ -1,4 +1,7 @@
 using MegaCrit.Sts2.Core.Nodes.Vfx.Utilities;
+using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.TestSupport;
+using SakuraMod.SakuraModCode.FourthAct.Wind.Visuals;
 using SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Ascension;
@@ -16,17 +19,31 @@ using Fx = SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation.FourthActFxId;
 
 namespace SakuraMod.SakuraModCode.FourthAct.Wind.Models;
 
-public sealed class IllusionMonster : WindMonsterTemplate
+public abstract class IllusionImage : WindMonsterTemplate
+{
+    protected sealed override string StandeePath => WindEnemyAssets.Illusion;
+    protected sealed override IEnumerable<string> AdditionalAssetPaths => [IllusionActor.Scene, IllusionActor.Veil];
+
+    protected sealed override NCreatureVisuals? CreateStandee()
+    {
+        var visuals = base.CreateStandee();
+        if (visuals is not null)
+            IllusionActor.Attach(visuals, this is IllusionProjectionMonster);
+        return visuals;
+    }
+}
+
+public sealed class IllusionMonster : IllusionImage
 {
     private static readonly FourthActMove BeguilingStrikeMove = new("BEGUILING_STRIKE", new(FourthActElement.Wind,
-        Cue.IllusionAttack, Cue.BluntHit, Fx.MirageRipple, Fx.MirageShatter, Pose: true));
+        Cue.IllusionAttack, Cue.BluntHit, Fx.MirageRipple, Fx.MirageShatter, Charge: false));
     private static readonly FourthActMove LuredFallMove = new("LURED_FALL", new(FourthActElement.Wind,
-        Cue.IllusionAttack, Cue.HeavyHit, Fx.MirageRipple, Fx.LureVortex, Pose: true,
+        Cue.IllusionAttack, Cue.HeavyHit, Fx.MirageRipple, Fx.LureVortex, Charge: false,
         ImpactAnchor: FourthActFxAnchor.Feet, Shake: ShakeStrength.Weak));
     private static readonly FourthActMove ReweaveBeforeLuredMove = new("REWEAVE_BEFORE_LURED",
-        new(FourthActElement.Wind, Cue.IllusionReweave, CastFx: Fx.ReweaveMist, Pose: true));
+        new(FourthActElement.Wind, Cue.IllusionReweave, CastFx: Fx.ReweaveMist, Charge: false));
     private static readonly FourthActMove ReweaveBeforeBeguilingMove = new("REWEAVE_BEFORE_BEGUILING",
-        new(FourthActElement.Wind, Cue.IllusionReweave, CastFx: Fx.ReweaveMist, Pose: true));
+        new(FourthActElement.Wind, Cue.IllusionReweave, CastFx: Fx.ReweaveMist, Charge: false));
 
     internal override FourthActElement Element => FourthActElement.Wind;
     internal override IReadOnlyList<FourthActMove> Moves => [BeguilingStrikeMove, LuredFallMove,
@@ -40,7 +57,8 @@ public sealed class IllusionMonster : WindMonsterTemplate
     public const int BaseLuredFallDamage = 30;
     public const int DeadlyLuredFallDamage = 36;
 
-    protected override string StandeePath => WindEnemyAssets.Illusion;
+    internal override float DissolveDuration => 36 / 24f;
+    internal override bool TryPlayStandeeHit(NCreature node) => IllusionActor.Begin(node, "Hit") != null;
     protected override string StandeeLabel => "Illusion";
     protected override IEnumerable<AbstractIntent> DeclaredIntents =>
     [
@@ -58,7 +76,7 @@ public sealed class IllusionMonster : WindMonsterTemplate
         AscensionHelper.GetValueIfAscension(AscensionLevel.DeadlyEnemies, DeadlyLuredFallDamage, BaseLuredFallDamage);
 
     internal Task ReshufflePresentationAsync() =>
-        Visuals.IllusionVisualController.ReshuffleWithOcclusionAsync(Creature);
+        IllusionVisualController.ReshuffleWithOcclusionAsync(Creature);
 
     private bool HasProjection =>
         CombatState.Enemies.Any(static creature => creature.IsAlive && creature.Monster is IllusionProjectionMonster);
@@ -98,21 +116,43 @@ public sealed class IllusionMonster : WindMonsterTemplate
 
     private async Task BeguilingStrike(IReadOnlyList<Creature> targets)
     {
-        await AttackAsync(DamageCmd.Attack(BeguilingDamage).FromMonster(this));
+        await Strike("BeguilingStrike", BeguilingDamage);
         foreach (var target in targets.Where(static target => target.IsAlive))
             await PowerCmd.Apply<VulnerablePower>(new ThrowingPlayerChoiceContext(), target, VulnerableAmount, Creature, null);
     }
 
     private Task LuredFall(IReadOnlyList<Creature> targets) =>
-        AttackAsync(DamageCmd.Attack(LuredFallDamage).FromMonster(this));
+        Strike("LuredFall", LuredFallDamage);
+
+    private IllusionActor? Begin(string clip) =>
+        TestMode.IsOn ? null : IllusionActor.Begin(Creature.GetCreatureNode(), clip);
+
+    private async Task Strike(string clip, int damage)
+    {
+        var command = DamageCmd.Attack(damage).FromMonster(this);
+        var actor = Begin(clip);
+        if (actor is not null)
+            command.BeforeDamage(actor.Contact);
+        try
+        {
+            await AttackAsync(command);
+        }
+        finally
+        {
+            // Release a held wind-up even if no native hit ran (e.g. target died).
+            if (actor is not null)
+                await actor.Contact();
+        }
+    }
 
     private async Task Reweave(IReadOnlyList<Creature> targets)
     {
+        var actor = Begin("Reweave");
         await PerformAsync(async () =>
         {
-            await Visuals.IllusionVisualController.WithGroupOcclusionAsync(Creature, async () =>
+            await IllusionVisualController.WithGroupOcclusionAsync(Creature, async () =>
             {
-                Visuals.IllusionVisualController.ResetDeclaredPositions(Creature);
+                IllusionVisualController.ResetDeclaredPositions(Creature);
                 var occupiedSlots = CombatState.Enemies
                     .Where(static creature => creature.IsAlive && creature.Monster is IllusionProjectionMonster)
                     .Select(static creature => creature.SlotName)
@@ -126,21 +166,20 @@ public sealed class IllusionMonster : WindMonsterTemplate
                 var projection = Rng.NextItem(CombatState.Enemies.Where(
                     static creature => creature.IsAlive && creature.Monster is IllusionProjectionMonster).ToList());
                 if (projection is not null)
-                    Visuals.IllusionVisualController.ExchangePositions(Creature, projection);
-                Visuals.IllusionVisualController.SetRealBodyRevealed(Creature, revealed: false);
-            });
+                    IllusionVisualController.ExchangePositions(Creature, projection);
+                IllusionVisualController.SetRealBodyRevealed(Creature, revealed: false);
+            }, actor);
         });
     }
 }
 
-public sealed class IllusionProjectionMonster : WindMonsterTemplate
+public sealed class IllusionProjectionMonster : IllusionImage
 {
     private static readonly FourthActMove ProjectionMove = new("PROJECTION", new(FourthActElement.Wind, Charge: false));
 
     internal override FourthActElement Element => FourthActElement.Wind;
     internal override IReadOnlyList<FourthActMove> Moves => [ProjectionMove];
 
-    protected override string StandeePath => WindEnemyAssets.Illusion;
     protected override string StandeeLabel => "Illusion Projection";
     protected override IEnumerable<AbstractIntent> DeclaredIntents => [new StunIntent()];
     protected override int BaseInitialHp => 1;

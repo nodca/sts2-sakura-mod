@@ -8,9 +8,43 @@ using SakuraMod.SakuraModCode.FourthAct.Wind.CardState;
 using SakuraMod.SakuraModCode.FourthAct.Wind.Encounters;
 using SakuraMod.SakuraModCode.FourthAct.Wind.Models;
 using SakuraMod.SakuraModCode.FourthAct.Wind.Powers;
+using SakuraMod.SakuraModCode.FourthAct.Wind.Visuals;
 
 public sealed class WindEnemyContractSuite
 {
+    [Fact]
+    public void IllusionImagesShareTheRigAndNeverChargeOnlyTheCaster()
+    {
+        foreach (IllusionImage image in new IllusionImage[] { new IllusionMonster(), new IllusionProjectionMonster() })
+        {
+            Assert.Contains(IllusionActor.Scene, image.AssetPaths);
+            Assert.Contains(IllusionActor.Veil, image.AssetPaths);
+            Assert.DoesNotContain(WindEnemyAssets.IllusionCast, image.AssetPaths);
+            Assert.All(image.Moves, move =>
+            {
+                Assert.False(move.Presentation.Charge);
+                Assert.False(move.Presentation.Pose);
+            });
+        }
+
+        using var file = new BinaryReader(File.OpenRead(RegressionTestHarness.FindRepoFile(
+            "SakuraMod/scenes/vfx/fourth_act/wind/illusion/Illusion.glb")));
+        file.BaseStream.Position = 12;
+        var length = file.ReadInt32();
+        Assert.Equal("JSON", new string(file.ReadChars(4)));
+        using var data = JsonDocument.Parse(file.ReadBytes(length));
+        var root = data.RootElement;
+        Assert.NotEmpty(root.GetProperty("skins").EnumerateArray());
+        var clips = root.GetProperty("animations").EnumerateArray()
+            .ToDictionary(a => a.GetProperty("name").GetString()!);
+        foreach (var name in new[] { "Idle", "BeguilingStrike", "LuredFall", "Shuffle", "Reweave", "Hit", "ProjectionFade", "Death" })
+            Assert.Contains(name, clips.Keys);
+        float Duration(string clip) => clips[clip].GetProperty("samplers").EnumerateArray()
+            .Max(s => root.GetProperty("accessors")[s.GetProperty("input").GetInt32()].GetProperty("max")[0].GetSingle());
+        Assert.Equal(new IllusionMonster().DeathAnimLengthOverride, Duration("Death"));
+        Assert.Equal(IllusionActor.ProjectionFadeDuration, Duration("ProjectionFade"));
+    }
+
     [Fact]
     public void SleepingUsesOneAfflictionStateAndBlocksOnlyManualPlay()
     {

@@ -10,7 +10,9 @@ namespace SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation;
 // CastFx plays on the caster at CastAnchor; TravelFx then flies (or aims) from there at the
 // target, and the move resolves once it arrives. ImpactCycle replaces ImpactFx with one
 // variant per hit, starting at the variant the move passes (a pan, a fireball's size).
-// A travel lands at ImpactAnchor; Shake runs the native screen shake on every hit.
+// A travel lands at ImpactAnchor; Shake adds native screen trauma on every hit.
+// HitStop runs the native hit stop once after an attack resolves, as vanilla does only for a
+// boss's signature single heavy blow (CeremonialBeast's Plow, MechaKnight's Heavy Cleave).
 internal sealed record FourthActMovePresentation(
     FourthActElement Element,
     FourthActAudioCue? CastCue = null,
@@ -23,7 +25,8 @@ internal sealed record FourthActMovePresentation(
     IReadOnlyList<FourthActFxId>? ImpactCycle = null,
     FourthActFxAnchor CastAnchor = FourthActFxAnchor.Center,
     FourthActFxAnchor ImpactAnchor = FourthActFxAnchor.Center,
-    ShakeStrength Shake = ShakeStrength.None)
+    ShakeStrength Shake = ShakeStrength.None,
+    bool HitStop = false)
 {
     internal FourthActFxId ImpactFor(int variant, int hit) =>
         ImpactCycle is { Count: > 0 } cycle
