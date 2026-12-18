@@ -13,10 +13,9 @@ public sealed class CardMechanicsSuite
     [Fact]
     public void ElementSpellAddedEffectsExposeTheirMechanicTips()
     {
-        Assert.True(SakuraSourceCardText.ReferencesMagicChargeTip(new SpellHuoShen()));
-        Assert.Contains(SakuraKeywords.Frostbite, SakuraSourceCardText.KeywordTips(new SpellShuiLong()));
-        Assert.DoesNotContain(SakuraKeywords.Stabilize, SakuraSourceCardText.KeywordTips(new SpellLeiDi()));
-        Assert.DoesNotContain(SakuraKeywords.Stabilize, SakuraSourceCardText.KeywordTips(new SpellFengHua()));
+        Assert.Contains(SakuraKeywords.Frostbite, SakuraCardHoverTips.KeywordTips(new SpellShuiLong()));
+        Assert.DoesNotContain(SakuraKeywords.Stabilize, SakuraCardHoverTips.KeywordTips(new SpellLeiDi()));
+        Assert.DoesNotContain(SakuraKeywords.Stabilize, SakuraCardHoverTips.KeywordTips(new SpellFengHua()));
     }
 
     [Fact]
@@ -53,14 +52,14 @@ public sealed class CardMechanicsSuite
         foreach (var power in powers)
             amountField.SetValue(power, power is DexterityPower ? -2 : 2);
 
-        Assert.Equal(new PowerModel[] { strength, buffer }, SakuraSourceCardText.BubblesPreviewBuffs(new SakuraBubbles(), powers));
-        Assert.Equal(new PowerModel[] { strength }, SakuraSourceCardText.BubblesPreviewBuffs(new ClowBubbles(), powers));
-        Assert.Empty(SakuraSourceCardText.BubblesPreviewBuffs(new SakuraBubbles(), [powers[2], powers[4]]));
+        Assert.Equal(new PowerModel[] { strength, buffer }, BubblesPreview.Buffs(new SakuraBubbles(), powers));
+        Assert.Equal(new PowerModel[] { strength }, BubblesPreview.Buffs(new ClowBubbles(), powers));
+        Assert.Empty(BubblesPreview.Buffs(new SakuraBubbles(), [powers[2], powers[4]]));
         Assert.Equal("SAKURAMOD-BUBBLES.previewNone",
-            SakuraSourceCardText.BubblesBuffDescription(new ClowBubbles(), null)?.LocEntryKey);
+            new ClowBubbles().PreviewDescription(null)?.LocEntryKey);
         Assert.Equal("SAKURAMOD-BUBBLES.previewNone",
-            SakuraSourceCardText.BubblesBuffDescription(new SakuraBubbles(), null)?.LocEntryKey);
-        Assert.Null(SakuraSourceCardText.BubblesBuffDescription(new ClowJump(), null));
+            new SakuraBubbles().PreviewDescription(null)?.LocEntryKey);
+        Assert.Null(new ClowJump().PreviewDescription(null));
     }
 
     [Fact]
@@ -97,9 +96,9 @@ public sealed class CardMechanicsSuite
         Assert.True(SakuraPowerRules.IsBubblesBasicBuff(ritual));
         Assert.False(SakuraPowerRules.IsBubblesBasicBuff(intangible));
         Assert.True(SakuraPowerRules.IsBubblesRemovableBuff(intangible));
-        Assert.Contains(SakuraCardHoverTips.BubblesBasicBuffTipKey, SakuraSourceCardText.StaticTipKeys(new ClowBubbles()));
-        Assert.DoesNotContain(SakuraCardHoverTips.BubblesBuffTipKey, SakuraSourceCardText.StaticTipKeys(new ClowBubbles()));
-        Assert.Contains(SakuraCardHoverTips.BubblesBuffTipKey, SakuraSourceCardText.StaticTipKeys(new SakuraBubbles()));
+        Assert.Contains(SakuraCardHoverTips.BubblesBasicBuffTipKey, SakuraCardHoverTips.StaticTipKeys(new ClowBubbles()));
+        Assert.DoesNotContain(SakuraCardHoverTips.BubblesBuffTipKey, SakuraCardHoverTips.StaticTipKeys(new ClowBubbles()));
+        Assert.Contains(SakuraCardHoverTips.BubblesBuffTipKey, SakuraCardHoverTips.StaticTipKeys(new SakuraBubbles()));
     }
 
     [Fact]
@@ -109,9 +108,9 @@ public sealed class CardMechanicsSuite
             Assert.True(SakuraActions.IsCleansableDebuff(power));
         foreach (var power in new PowerModel[] { new TenderPower(), new ChainsOfBindingPower(), new ClassicMagicChargePower() })
             Assert.False(SakuraActions.IsCleansableDebuff(power));
-        Assert.Contains(SakuraCardHoverTips.DebuffTipKey, SakuraSourceCardText.StaticTipKeys(new ClowJump()));
-        Assert.Contains(SakuraCardHoverTips.DebuffTipKey, SakuraSourceCardText.StaticTipKeys(new SakuraJump()));
-        Assert.Contains(SakuraCardHoverTips.ReleaseTipKey, SakuraSourceCardText.StaticTipKeys(new SpellRelease()));
+        Assert.Contains(SakuraCardHoverTips.DebuffTipKey, SakuraCardHoverTips.StaticTipKeys(new ClowJump()));
+        Assert.Contains(SakuraCardHoverTips.DebuffTipKey, SakuraCardHoverTips.StaticTipKeys(new SakuraJump()));
+        Assert.Contains(SakuraCardHoverTips.ReleaseTipKey, SakuraCardHoverTips.StaticTipKeys(new SpellRelease()));
         Assert.DoesNotContain(SakuraCardHoverTips.DebuffTipKey, SakuraCardHoverTips.StaticTipKeys(new Blank()));
     }
 
@@ -124,7 +123,7 @@ public sealed class CardMechanicsSuite
             && !new SpellTurn().Keywords.Contains(CardKeyword.Retain),
             "Expected Spell Turn to no longer advertise Exhaust or Retain.");
         RegressionTestHarness.Require(
-            SakuraSourceCardText.KeywordTips(new SpellTurn()).Contains(SakuraKeywords.Purge),
+            SakuraCardHoverTips.KeywordTips(new SpellTurn()).Contains(SakuraKeywords.Purge),
             "Expected Spell Turn to source its Purge hover tip from the card text capability.");
         RegressionTestHarness.Require(
             SpellTurn.ResultPileFor(PileType.Discard) == PileType.None
@@ -407,22 +406,54 @@ public sealed class CardMechanicsSuite
     public void ClassicAndClearHoverTextContractsRemainStable()
     {
         RegressionTestHarness.Require(
-            SakuraSourceCardText.CounterpartPreviewIdentity(new ClowSword()) == SourceCardIdentity.Sword,
-            "Expected Clow hover tips to request the matching Sakura counterpart preview.");
+            SakuraCardHoverTips.Plan(new ClowSword()).Cards.SequenceEqual([typeof(SakuraSword)]),
+            "Expected Clow hover tips to preview the matching Sakura counterpart.");
 
+        var generatedSpells = new (CardModel Card, Type Spell)[]
+        {
+            (new ClowEarthy(), typeof(SpellLeiDi)), (new SakuraEarthy(), typeof(SpellLeiDi)),
+            (new ClowFirey(), typeof(SpellHuoShen)), (new SakuraFirey(), typeof(SpellHuoShen)),
+            (new ClowWatery(), typeof(SpellShuiLong)), (new SakuraWatery(), typeof(SpellShuiLong)),
+            (new ClowWindy(), typeof(SpellFengHua)), (new SakuraWindy(), typeof(SpellFengHua)),
+            (new ClowMove(), typeof(SpellEmptySpell)), (new SakuraMove(), typeof(SpellEmptySpell))
+        };
+        foreach (var (card, spell) in generatedSpells)
+        {
+            RegressionTestHarness.Require(
+                SakuraCardHoverTips.Plan(card).Cards.Contains(spell),
+                $"Expected {card.GetType().Name} to preview its generated {spell.Name}.");
+        }
+    }
+
+    [Fact]
+    public void SakuraCardsDeclareOnlyCardAndPowerModelReferences()
+    {
+        foreach (var type in SakuraContentRegistration.AllCardTypesForRegistration()
+                     .Where(static type => typeof(SakuraCardModel).IsAssignableFrom(type)))
+        {
+            var card = (SakuraCardModel)Activator.CreateInstance(type)!;
+            RegressionTestHarness.Require(
+                card.ReferencedCardTypes.All(typeof(CardModel).IsAssignableFrom)
+                && card.ReferencedPowerTypes.All(typeof(PowerModel).IsAssignableFrom),
+                $"Expected {type.Name} to reference only card and power model types.");
+        }
+    }
+
+    [Fact]
+    public void SakuraCardsAddTheirVoidAndClowTipsOnTopOfDeclarations()
+    {
+        var voidType = typeof(MegaCrit.Sts2.Core.Models.Cards.Void);
         RegressionTestHarness.Require(
-            SakuraSourceCardText.GeneratedSpellPreviewType(new ClowEarthy()) == typeof(SpellLeiDi)
-            && SakuraSourceCardText.GeneratedSpellPreviewType(new ClowFirey()) == typeof(SpellHuoShen)
-            && SakuraSourceCardText.GeneratedSpellPreviewType(new ClowWatery()) == typeof(SpellShuiLong)
-            && SakuraSourceCardText.GeneratedSpellPreviewType(new ClowWindy()) == typeof(SpellFengHua)
-            && SakuraSourceCardText.GeneratedSpellPreviewType(new SakuraEarthy()) == typeof(SpellLeiDi)
-            && SakuraSourceCardText.GeneratedSpellPreviewType(new SakuraFirey()) == typeof(SpellHuoShen)
-            && SakuraSourceCardText.GeneratedSpellPreviewType(new SakuraWatery()) == typeof(SpellShuiLong)
-            && SakuraSourceCardText.GeneratedSpellPreviewType(new SakuraWindy()) == typeof(SpellFengHua)
-            && SakuraSourceCardText.GeneratedSpellPreviewType(new ClowMove()) == typeof(SpellEmptySpell)
-            && SakuraSourceCardText.GeneratedSpellPreviewType(new SakuraMove()) == typeof(SpellEmptySpell)
-            && SakuraSourceCardText.GeneratedSpellPreviewType(new ClowSword()) is null,
-            "Expected element-state and Move cards to preview their generated spell cards.");
+            SakuraCardHoverTips.Plan(new SakuraSword()).Cards.Contains(voidType)
+            && SakuraCardHoverTips.Plan(new SakuraSword()).Keywords.Contains(SakuraKeywords.SakuraCard),
+            "Expected Sakura Cards that add Void to preview Void and explain Sakura Card.");
+        RegressionTestHarness.Require(
+            SakuraCardHoverTips.Plan(new ClowShadow()).Powers.SequenceEqual([typeof(BlurPower)])
+            && SakuraCardHoverTips.Plan(new ClowShadow()).StaticKeys.Contains("SAKURAMOD-EARTHY_CARD"),
+            "Expected a Clow Card's declared power tip to sit beside its element rule tip.");
+        RegressionTestHarness.Require(
+            SakuraCardHoverTips.Plan(new ClowSnow()).DependentPowers.SequenceEqual([typeof(ClassicFreezePower)]),
+            "Expected Frostbite to bring its Freeze power tip.");
     }
 
     [Fact]

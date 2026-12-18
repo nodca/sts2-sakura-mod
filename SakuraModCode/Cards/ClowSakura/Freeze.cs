@@ -27,6 +27,11 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class ClowFreeze() : ClowExtraEffectCard(2, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
 {
+    internal override IEnumerable<CardKeyword> ReferencedKeywords => [SakuraKeywords.Frostbite];
+
+    private protected override IEnumerable<string> EffectRunAssetPaths =>
+        CelVfxSession.WithSharedAssets(FreezeCageVfx.AssetPaths, FreezeShellVisual.AssetPaths);
+
     public override bool GainsBlock => true;
     public override SakuraElementSet Elements => SakuraElementSet.Water;
     protected override IEnumerable<DynamicVar> CanonicalVars =>
@@ -95,6 +100,9 @@ public class ClowFreeze() : ClowExtraEffectCard(2, CardType.Attack, CardRarity.U
 
 public class SakuraFreeze() : SakuraFormCard(2, CardType.Attack, TargetType.AnyEnemy)
 {
+    private protected override IEnumerable<string> EffectRunAssetPaths =>
+        CelVfxSession.WithSharedAssets(FreezeCageVfx.AssetPaths, FreezeShellVisual.AssetPaths);
+
     public override bool GainsBlock => true;
     public override SakuraElementSet Elements => SakuraElementSet.Water;
     protected override IEnumerable<DynamicVar> CanonicalVars =>

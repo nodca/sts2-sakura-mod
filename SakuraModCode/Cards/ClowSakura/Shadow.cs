@@ -27,6 +27,9 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class ClowShadow() : ClowExtraEffectCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.None)
 {
+    internal override IEnumerable<Type> ReferencedPowerTypes =>
+        [typeof(MegaCrit.Sts2.Core.Models.Powers.BlurPower)];
+
     private const int ExtraBlur = 1;
 
     public override bool GainsBlock => true;
@@ -50,6 +53,9 @@ public class ClowShadow() : ClowExtraEffectCard(1, CardType.Skill, CardRarity.Un
 
 public class SakuraShadow() : SakuraFormCard(1, CardType.Skill, TargetType.None)
 {
+    internal override IEnumerable<Type> ReferencedPowerTypes =>
+        [typeof(MegaCrit.Sts2.Core.Models.Powers.IntangiblePower)];
+
     public override bool GainsBlock => true;
     public override SakuraElementSet Elements => SakuraElementSet.Earth;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust, CardKeyword.Retain];

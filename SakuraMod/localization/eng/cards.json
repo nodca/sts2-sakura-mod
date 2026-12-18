@@ -70,7 +70,7 @@
   "SAKURA_MOD_CARD_GRAVITATION.title": "Gravitation",
   "SAKURA_MOD_CARD_GRAVITATION.description": "[gold]Windy[/gold]\nThis turn, cards you play or discard (except X-cost cards) return to your [gold]Hand[/gold] instead of your [gold]Discard Pile[/gold]. Each return costs {energyPrefix:energyIcons(1)} more and deals {ReturnDamage:diff()} damage to ALL enemies.",
   "SAKURA_MOD_CARD_MIRAGE.title": "Mirage",
-  "SAKURA_MOD_CARD_MIRAGE.description": "[gold]Watery[/gold]\nChoose 1 enemy.\nThat enemy deals 0 attack damage next turn.",
+  "SAKURA_MOD_CARD_MIRAGE.description": "[gold]Watery[/gold]\nChoose 1 enemy.\nThat enemy deals 0 attack damage this turn.",
   "SAKURA_MOD_CARD_MIRAGE.extraDescription": "[gold]Extra:[/gold] Affect ALL enemies instead.",
   "SAKURA_MOD_CARD_RECORD.title": "Record",
   "SAKURA_MOD_CARD_RECORD.description": "[gold]Watery[/gold]\nRecord the next 3 cards you play this turn. Next turn, add [red]Forgotten[/red] copies of them into your [gold]Hand[/gold]. They cost 0 {energyPrefix:energyIcons(1)} that turn.",

@@ -12,6 +12,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using SakuraMod.SakuraModCode.Cards;
 using SakuraMod.SakuraModCode.Character;
+using SakuraMod.SakuraModCode.FourthAct;
 using SakuraMod.SakuraModCode.FourthAct.Earth.CardState;
 using SakuraMod.SakuraModCode.FourthAct.Visuals;
 using SakuraMod.SakuraModCode.FourthAct.Earth.Models;
@@ -81,26 +82,10 @@ public static class EarthBuriedCardShufflePatch
     }
 }
 
-public sealed class EarthSovereigntyPower : SakuraPowerModel
+public sealed class EarthSovereigntyPower : SakuraElementSovereigntyPower
 {
     protected override string IconFileName => "fourth_act/earth_sovereignty.png";
-    protected override IEnumerable<IHoverTip> AdditionalHoverTips => [SakuraCardHoverTips.StaticTip("SAKURAMOD-EARTHY_STATE")];
-    public override PowerType Type => PowerType.Buff;
-    public override PowerStackType StackType => PowerStackType.Single;
-    public override int DisplayAmount => -1;
-
-    public override bool TryModifyPowerAmountReceived(PowerModel power, Creature target, decimal amount, Creature? applier, out decimal modified)
-    {
-        if (target.IsPlayer && amount > 0 && power is ClassicEarthyPower or ClassicEarthyPermanentPower)
-        {
-            modified = 0;
-            Flash();
-            SakuraElementStateHud.NotifyPrevented(target.Player, SakuraElementSet.Earth);
-            return true;
-        }
-        modified = amount;
-        return false;
-    }
+    internal override SakuraElementSet LockedElements => SakuraElementSet.Earth;
 }
 
 public sealed class ShadowEchoPower : SakuraPowerModel

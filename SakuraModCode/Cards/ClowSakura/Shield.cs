@@ -27,6 +27,8 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class ClowShield() : ClowExtraEffectCard(1, CardType.Skill, CardRarity.Basic, TargetType.None)
 {
+    internal override IEnumerable<Type> ReferencedPowerTypes => [typeof(ClassicShieldWardPower)];
+
     internal const int MetallicizeBlock = 3;
 
     public override bool GainsBlock => true;

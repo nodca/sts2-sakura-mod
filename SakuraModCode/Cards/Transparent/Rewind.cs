@@ -8,6 +8,9 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class Rewind() : TransparentExtraEffectCard(1, CardType.Skill, CardRarity.Rare, TargetType.Self)
 {
+    private protected override IEnumerable<string> EffectRunAssetPaths =>
+        CelVfxSession.WithSharedAssets(RewindVfx.AssetPaths);
+
     public override IEnumerable<CardKeyword> CanonicalKeywords => [SakuraKeywords.Water, CardKeyword.Exhaust];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(1)];
 

@@ -1,4 +1,3 @@
-using SakuraMod.SakuraModCode.FourthAct.Water;
 using SakuraMod.SakuraModCode.FourthAct.Wind.Models;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Commands.Builders;
@@ -28,9 +27,9 @@ internal static class FourthActMoveFx
     internal static Task AttackAsync(FourthActMonsterTemplate monster, string id, AttackCommand command, int variant = 0, Creature? aim = null)
     {
         var presentation = monster.Presentation(id);
-        var freeze = FreezeActor.Cast(monster, id);
-        Dress(monster, presentation, command, variant, freeze);
-        return PerformCoreAsync(monster, presentation, () => command.Execute(null), aim is null ? [] : [aim], attack: true, freeze);
+        var rig = FourthActRigActor.Cast(monster, presentation.RigClip);
+        Dress(monster, presentation, command, variant, rig);
+        return PerformCoreAsync(monster, presentation, () => command.Execute(null), aim is null ? [] : [aim], attack: true, rig);
     }
 
     // Gives a native attack the move's per-hit effect and sound without wrapping it, for a
@@ -38,7 +37,7 @@ internal static class FourthActMoveFx
     internal static AttackCommand Dress(FourthActMonsterTemplate monster, string id, AttackCommand command, int variant = 0) =>
         Dress(monster, monster.Presentation(id), command, variant);
 
-    private static AttackCommand Dress(FourthActMonsterTemplate monster, FourthActMovePresentation presentation, AttackCommand command, int variant, FreezeActor? freeze = null)
+    private static AttackCommand Dress(FourthActMonsterTemplate monster, FourthActMovePresentation presentation, AttackCommand command, int variant, FourthActRigActor? rig = null)
     {
         var attacker = monster.Creature;
         var hit = 0;
@@ -48,22 +47,22 @@ internal static class FourthActMoveFx
             .WithHitVfxNode(target =>
             {
                 Shake(presentation.Shake);
-                var index = freeze is null ? hit++ : command.Results.Count();
+                var index = rig is null ? hit++ : command.Results.Count();
                 var effect = FourthActFxPlayer.CreateHit(presentation.ImpactFor(variant, index), attacker, target, presentation.ImpactAnchor);
-                freeze?.StyleImpact(effect);
+                rig?.StyleImpact(effect);
                 return effect;
             })
             .WithWaitBeforeHit(0.02f, 0.05f);
-        if (freeze is not null)
+        if (rig is not null)
         {
             // Native BeforeDamage runs once per strike, unlike the per-target VFX callback.
             command.BeforeDamage(() =>
             {
-                freeze.Contact(command.Results.Count());
+                rig.Contact(command.Results.Count());
                 return Task.CompletedTask;
             });
         }
-        else if (presentation.ImpactCue is { } cue)
+        if (rig?.OwnsCues != true && presentation.ImpactCue is { } cue)
         {
             var (sfx, plainSound) = FourthActEnemyAudio.HitArguments(cue);
             command.WithHitFx(null, sfx, plainSound);
@@ -76,13 +75,16 @@ internal static class FourthActMoveFx
         FourthActMonsterTemplate monster,
         string id,
         Func<Task> resolve,
-        IEnumerable<Creature>? impactTargets = null) =>
-        PerformCoreAsync(
+        IEnumerable<Creature>? impactTargets = null)
+    {
+        var presentation = monster.Presentation(id);
+        return PerformCoreAsync(
             monster,
-            monster.Presentation(id),
+            presentation,
             resolve,
             impactTargets ?? [],
-            attack: false, FreezeActor.Cast(monster, id));
+            attack: false, FourthActRigActor.Cast(monster, presentation.RigClip));
+    }
 
     private static async Task PerformCoreAsync(
         FourthActMonsterTemplate monster,
@@ -90,7 +92,7 @@ internal static class FourthActMoveFx
         Func<Task> resolve,
         IEnumerable<Creature> impactTargets,
         bool attack,
-        FreezeActor? freeze)
+        FourthActRigActor? rig)
     {
         if (TestMode.IsOn)
         {
@@ -104,7 +106,7 @@ internal static class FourthActMoveFx
         var shown = false;
         try
         {
-            if (freeze is null && presentation.CastCue is { } castCue)
+            if (rig?.OwnsCues != true && presentation.CastCue is { } castCue)
                 FourthActEnemyAudio.Play(castCue);
             if (presentation.Charge && standee is not null)
             {
@@ -118,7 +120,7 @@ internal static class FourthActMoveFx
             }
 
             var contact = presentation.CastFx is { } castFx
-                ? FourthActFxPlayer.SpawnAt(castFx, actor, presentation.CastAnchor)
+                ? rig?.CastContact ?? FourthActFxPlayer.SpawnAt(castFx, actor, presentation.CastAnchor)
                 : null;
             // A ripple on just the caster would identify the real body.
             if (monster is IllusionMonster && presentation.CastFx is { } mirrorFx)
@@ -129,11 +131,11 @@ internal static class FourthActMoveFx
                         FourthActFxPlayer.SpawnAt(mirrorFx, image, presentation.CastAnchor);
                 }
             }
-            if (freeze is not null && !attack)
+            if (rig is not null && !attack)
             {
-                const float rise = (35 - 6) / 24f;
+                var rise = rig.Windup;
                 await Cmd.CustomScaledWait(rise * 0.5f, rise);
-                freeze.Contact(0);
+                rig.Contact(0);
             }
             else if (contact is { } seconds)
                 await Cmd.CustomScaledWait(seconds * 0.5f, seconds);
@@ -160,13 +162,13 @@ internal static class FourthActMoveFx
         }
         finally
         {
-            freeze?.Finish();
+            rig?.Finish();
             standee?.SetCharge(false);
             controller?.SetActionPose(false);
         }
 
         // An attack's impact rides each native hit; anything else lands once it resolved.
-        if (attack || freeze is not null)
+        if (attack || rig?.OwnsCues == true)
             return;
         if (presentation.ImpactCue is { } impactCue)
             FourthActEnemyAudio.Play(impactCue);

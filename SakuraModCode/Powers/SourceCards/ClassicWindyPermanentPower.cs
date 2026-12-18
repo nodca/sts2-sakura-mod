@@ -31,6 +31,8 @@ public class ClassicWindyPermanentPower : SakuraPermanentElementPower
 {
     protected override string IconFileName => "windy_power_sakuracard.png";
 
+    internal override SakuraElement Element => SakuraElement.Wind;
+
     protected override CardModel CreateSpell(ICombatState combatState, Player player) =>
         combatState.CreateCard<SpellFengHua>(player);
 }

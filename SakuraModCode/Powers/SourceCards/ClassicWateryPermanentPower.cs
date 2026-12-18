@@ -31,6 +31,8 @@ public class ClassicWateryPermanentPower : SakuraPermanentElementPower
 {
     protected override string IconFileName => "watery_power_sakuracard.png";
 
+    internal override SakuraElement Element => SakuraElement.Water;
+
     protected override CardModel CreateSpell(ICombatState combatState, Player player) =>
         combatState.CreateCard<SpellShuiLong>(player);
 }

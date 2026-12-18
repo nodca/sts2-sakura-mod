@@ -27,6 +27,8 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class ClowWatery() : ClowCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.None)
 {
+    internal override IEnumerable<Type> ReferencedCardTypes => [typeof(SpellShuiLong)];
+
     public override SakuraElementSet Elements => SakuraElementSet.Water;
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Magic", 1)];
 
@@ -41,6 +43,8 @@ public class ClowWatery() : ClowCard(1, CardType.Skill, CardRarity.Uncommon, Tar
 
 public class SakuraWatery() : SakuraFormCard(1, CardType.Power, TargetType.None)
 {
+    internal override IEnumerable<Type> ReferencedCardTypes => [typeof(SpellShuiLong)];
+
     public override SakuraElementSet Elements => SakuraElementSet.Water;
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play)

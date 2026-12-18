@@ -27,6 +27,9 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class SpellRelease() : SpellCard(1, CardType.Skill, CardRarity.Basic, TargetType.None)
 {
+    internal override IEnumerable<string> ReferencedStaticHoverTipKeys =>
+        [SakuraCardHoverTips.ReleaseTipKey];
+
     private static LocString Prompt => CardLoc<SpellRelease>("selectionPrompt");
     private const float ReleaseRate = 0.5f;
 

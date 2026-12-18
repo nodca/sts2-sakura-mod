@@ -27,6 +27,9 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class ClowLight() : ClowCard(1, CardType.Power, CardRarity.Rare, TargetType.None)
 {
+    internal override IEnumerable<Type> ReferencedCardTypes =>
+        [typeof(MegaCrit.Sts2.Core.Models.Cards.Void)];
+
     public override SakuraElementSet Elements => SakuraElementSet.Earth | SakuraElementSet.Fire;
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play)

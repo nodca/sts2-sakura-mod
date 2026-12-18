@@ -1,4 +1,3 @@
-using SakuraMod.SakuraModCode.FourthAct.Water;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Assets;
@@ -361,10 +360,10 @@ internal static class FourthActStandeeDeathPatch
 
         if (FourthActStandeeMaterial.TryGet(__instance) is { IsDissolving: false } standee)
         {
-            var iceDeath = FreezeActor.Find(__instance)?.Begin("Death") == true;
-            var animatedDeath = iceDeath || IllusionActor.Begin(__instance, "Death") != null;
+            var rig = FourthActRigActor.Find(__instance);
+            var animatedDeath = rig?.Begin("Death") == true || IllusionActor.Begin(__instance, "Death") != null;
             standee.Dissolve(animatedDeath);
-            if (iceDeath)
+            if (animatedDeath && rig?.OwnsCues == true)
                 return;
             if (!animatedDeath && __instance.Entity.Monster is FourthActMonsterTemplate { DeathFx: { } deathFx })
                 FourthActFxPlayer.Spawn(deathFx, __instance.VfxSpawnPosition);

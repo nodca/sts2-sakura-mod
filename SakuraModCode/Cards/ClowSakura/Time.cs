@@ -27,6 +27,12 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class ClowTime() : ClowExtraEffectCard(0, CardType.Skill, CardRarity.Rare, TargetType.None)
 {
+    internal override IEnumerable<Type> ReferencedPowerTypes => [typeof(ClassicTimeStasisPower)];
+
+    // Stasis's sand plays on later turn ends, so the card declares it with its own hourglass.
+    private protected override IEnumerable<string> EffectRunAssetPaths =>
+        CelVfxSession.WithSharedAssets(ClowTimeHourglassVfx.AssetPaths, TimeStasisSandFx.AssetPaths);
+
     public override SakuraElementSet Elements => SakuraElementSet.Water;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(2), new PowerVar<ClassicTimeStasisPower>(1)];
@@ -49,6 +55,11 @@ public class ClowTime() : ClowExtraEffectCard(0, CardType.Skill, CardRarity.Rare
 
 public class SakuraTime() : SakuraFormCard(1, CardType.Skill, TargetType.AllEnemies)
 {
+    internal override IEnumerable<Type> ReferencedPowerTypes => [typeof(ClassicTimePower)];
+
+    private protected override IEnumerable<string> EffectRunAssetPaths =>
+        CelVfxSession.WithSharedAssets(SakuraTimeSweepVfx.AssetPaths, TimeFreezeVisual.AssetPaths);
+
     public override SakuraElementSet Elements => SakuraElementSet.Water;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust, CardKeyword.Innate];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<ClassicTimePower>(1)];

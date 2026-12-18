@@ -159,27 +159,10 @@ public sealed class IllusionProjectionPower : SakuraPowerModel
     }
 }
 
-public sealed class WindSovereigntyPower : SakuraPowerModel
+public sealed class WindSovereigntyPower : SakuraElementSovereigntyPower
 {
     protected override string IconFileName => "fourth_act/wind_sovereignty.png";
-    public override PowerType Type => PowerType.Buff;
-    public override PowerStackType StackType => PowerStackType.Single;
-    public override int DisplayAmount => -1;
-    protected override IEnumerable<IHoverTip> AdditionalHoverTips => [SakuraCardHoverTips.StaticTip("SAKURAMOD-WINDY_STATE")];
-
-    public override bool TryModifyPowerAmountReceived(PowerModel canonicalPower, Creature target, decimal amount, Creature? applier, out decimal modifiedAmount)
-    {
-        if (target.IsPlayer && canonicalPower is ClassicWindyPower or ClassicWindyPermanentPower && amount > 0)
-        {
-            modifiedAmount = 0;
-            Flash();
-            SakuraElementStateHud.NotifyPrevented(target.Player, SakuraElementSet.Wind);
-            return true;
-        }
-
-        modifiedAmount = amount;
-        return false;
-    }
+    internal override SakuraElementSet LockedElements => SakuraElementSet.Wind;
 }
 
 public sealed class WindBindPower : SakuraPowerModel

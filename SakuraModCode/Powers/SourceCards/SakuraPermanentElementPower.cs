@@ -33,6 +33,8 @@ public abstract class SakuraPermanentElementPower : SakuraPowerModel
     public override PowerStackType StackType => PowerStackType.Counter;
     protected override bool IsVisibleInternal => false;
 
+    internal abstract SakuraElement Element { get; }
+
     protected abstract CardModel CreateSpell(ICombatState combatState, Player player);
 
     // Mirrors native InfiniteBladesPower: one spell per stack before the turn's hand draw.

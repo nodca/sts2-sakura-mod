@@ -1,0 +1,224 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://SakuraMod/scenes/charui/clear_dress/combat.gd" id="combat"]
+[ext_resource type="Script" path="res://SakuraMod/scenes/charui/clear_dress/trail.gd" id="trail"]
+[ext_resource type="Script" path="res://SakuraMod/scenes/charui/clear_dress/spark.gd" id="spark"]
+[ext_resource type="Shader" path="res://SakuraMod/scenes/charui/clear_dress/dress.gdshader" id="dress"]
+[ext_resource type="Shader" path="res://SakuraMod/scenes/charui/clear_dress/arm_join.gdshader" id="arm_join"]
+[ext_resource type="Texture2D" path="res://SakuraMod/scenes/charui/clear_dress/art/base.png" id="base"]
+[ext_resource type="Texture2D" path="res://SakuraMod/scenes/charui/clear_dress/art/collar.png" id="collar"]
+[ext_resource type="Texture2D" path="res://SakuraMod/scenes/charui/clear_dress/art/legs.png" id="legs"]
+[ext_resource type="Texture2D" path="res://SakuraMod/scenes/charui/clear_dress/art/palm.png" id="palm"]
+[ext_resource type="Texture2D" path="res://SakuraMod/scenes/charui/clear_dress/art/glove.png" id="glove"]
+[ext_resource type="Texture2D" path="res://SakuraMod/scenes/charui/clear_dress/art/cuff.png" id="cuff"]
+[ext_resource type="Texture2D" path="res://SakuraMod/scenes/charui/clear_dress/art/fingers.png" id="fingers"]
+[ext_resource type="Texture2D" path="res://SakuraMod/scenes/charui/clear_dress/art/blink.png" id="blink"]
+[ext_resource type="Texture2D" path="res://SakuraMod/scenes/charui/clear_dress/art/death/staff.png" id="staff"]
+[ext_resource type="Texture2D" path="res://SakuraMod/scenes/charui/clear_dress/art/clear-card.png" id="clear-card"]
+[ext_resource type="PackedScene" path="res://SakuraMod/scenes/charui/clear_dress/fallen.tscn" id="death"]
+
+[sub_resource type="ShaderMaterial" id="matBody"]
+resource_local_to_scene = true
+shader = ExtResource("dress")
+shader_parameter/piece = 0
+shader_parameter/blink = ExtResource("blink")
+
+[sub_resource type="QuadMesh" id="meshBody"]
+size = Vector2(800, 1280)
+center_offset = Vector3(400, 736, 0)
+subdivide_width = 99
+subdivide_depth = 159
+
+[sub_resource type="ShaderMaterial" id="matCollar"]
+resource_local_to_scene = true
+shader = ExtResource("dress")
+shader_parameter/piece = 1
+shader_parameter/blink = ExtResource("blink")
+
+[sub_resource type="QuadMesh" id="meshCollar"]
+size = Vector2(160, 112)
+center_offset = Vector3(472, 448, 0)
+subdivide_width = 39
+subdivide_depth = 27
+
+[sub_resource type="ShaderMaterial" id="matLegs"]
+resource_local_to_scene = true
+shader = ExtResource("dress")
+shader_parameter/piece = 2
+shader_parameter/blink = ExtResource("blink")
+
+[sub_resource type="QuadMesh" id="meshLegs"]
+size = Vector2(320, 672)
+center_offset = Vector3(496, 1208, 0)
+subdivide_width = 39
+subdivide_depth = 83
+
+[sub_resource type="ShaderMaterial" id="matNearArm"]
+resource_local_to_scene = true
+shader = ExtResource("arm_join")
+shader_parameter/near_arm = true
+
+[sub_resource type="QuadMesh" id="meshNearArm"]
+size = Vector2(680, 560)
+center_offset = Vector3(628, 488, 0)
+
+[sub_resource type="ShaderMaterial" id="matFarArm"]
+resource_local_to_scene = true
+shader = ExtResource("arm_join")
+shader_parameter/near_arm = false
+
+[sub_resource type="Animation" id="RESET"]
+resource_name = "RESET"
+length = 0.001
+tracks/0/type = "value"
+tracks/0/path = NodePath("Canvas:visible")
+tracks/0/interp = 0
+tracks/0/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [true]}
+tracks/1/type = "value"
+tracks/1/path = NodePath("Fallen:visible")
+tracks/1/interp = 0
+tracks/1/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [false]}
+
+[sub_resource type="Animation" id="idle_loop"]
+resource_name = "idle_loop"
+length = 6.4
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/path = NodePath("Canvas:visible")
+tracks/0/interp = 0
+tracks/0/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [true]}
+tracks/1/type = "value"
+tracks/1/path = NodePath("Fallen:visible")
+tracks/1/interp = 0
+tracks/1/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [false]}
+
+[sub_resource type="Animation" id="Attack"]
+resource_name = "Attack"
+length = 0.89
+markers = [{"color": Color(1, 1, 1, 1), "name": &"Contact", "time": 0.46}]
+tracks/0/type = "value"
+tracks/0/path = NodePath("Canvas:visible")
+tracks/0/interp = 0
+tracks/0/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [true]}
+tracks/1/type = "value"
+tracks/1/path = NodePath("Fallen:visible")
+tracks/1/interp = 0
+tracks/1/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [false]}
+
+[sub_resource type="Animation" id="Hit"]
+resource_name = "Hit"
+length = 0.5
+tracks/0/type = "value"
+tracks/0/path = NodePath("Canvas:visible")
+tracks/0/interp = 0
+tracks/0/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [true]}
+tracks/1/type = "value"
+tracks/1/path = NodePath("Fallen:visible")
+tracks/1/interp = 0
+tracks/1/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 1, "values": [false]}
+
+[sub_resource type="Animation" id="Death"]
+resource_name = "Death"
+length = 0.1
+tracks/0/type = "value"
+tracks/0/path = NodePath("Canvas:visible")
+tracks/0/interp = 0
+tracks/0/keys = {"times": PackedFloat32Array(0, 0.08333333), "transitions": PackedFloat32Array(1, 1), "update": 1, "values": [true, false]}
+tracks/1/type = "value"
+tracks/1/path = NodePath("Fallen:visible")
+tracks/1/interp = 0
+tracks/1/keys = {"times": PackedFloat32Array(0, 0.08333333), "transitions": PackedFloat32Array(1, 1), "update": 1, "values": [false, true]}
+
+[sub_resource type="AnimationLibrary" id="clips"]
+_data = {
+&"RESET": SubResource("RESET"),
+&"idle_loop": SubResource("idle_loop"),
+&"Attack": SubResource("Attack"),
+&"Hit": SubResource("Hit"),
+&"Death": SubResource("Death"),
+}
+
+[node name="Sakura" type="Node2D"]
+script = ExtResource("combat")
+texture_filter = 4
+
+[node name="Canvas" type="Node2D" parent="."]
+position = Vector2(-512, -819)
+
+[node name="ribbon" type="Node2D" parent="Canvas"]
+script = ExtResource("trail")
+
+[node name="card" type="Sprite2D" parent="Canvas"]
+texture = ExtResource("clear-card")
+hframes = 5
+vframes = 5
+self_modulate = Color(1, 1, 1, 0)
+
+[node name="Legs" type="MeshInstance2D" parent="Canvas"]
+material = SubResource("matLegs")
+mesh = SubResource("meshLegs")
+texture = ExtResource("legs")
+
+[node name="FarArm" type="MeshInstance2D" parent="Canvas"]
+material = SubResource("matFarArm")
+mesh = SubResource("meshNearArm")
+
+[node name="FarHand" type="Sprite2D" parent="Canvas"]
+texture = ExtResource("palm")
+centered = false
+offset = Vector2(-63.8, -49)
+
+[node name="FarCuff" type="Sprite2D" parent="Canvas"]
+texture = ExtResource("cuff")
+centered = false
+offset = Vector2(-60, -50)
+scale = Vector2(0.93, 0.93)
+
+[node name="Body" type="MeshInstance2D" parent="Canvas"]
+material = SubResource("matBody")
+mesh = SubResource("meshBody")
+texture = ExtResource("base")
+
+[node name="Staff" type="Node2D" parent="Canvas"]
+
+[node name="Rod" type="Sprite2D" parent="Canvas/Staff"]
+texture = ExtResource("staff")
+centered = false
+offset = Vector2(-588, -1750)
+scale = Vector2(0.296, 0.296)
+
+[node name="Fingers" type="Sprite2D" parent="Canvas"]
+texture = ExtResource("fingers")
+centered = false
+offset = Vector2(-31.8, -41)
+
+[node name="NearArm" type="MeshInstance2D" parent="Canvas"]
+material = SubResource("matNearArm")
+mesh = SubResource("meshNearArm")
+
+[node name="NearHand" type="Sprite2D" parent="Canvas"]
+texture = ExtResource("glove")
+centered = false
+offset = Vector2(-54, -49)
+
+[node name="NearCuff" type="Sprite2D" parent="Canvas"]
+texture = ExtResource("cuff")
+centered = false
+offset = Vector2(-60, -50)
+
+[node name="Collar" type="MeshInstance2D" parent="Canvas"]
+material = SubResource("matCollar")
+mesh = SubResource("meshCollar")
+texture = ExtResource("collar")
+
+[node name="spark" type="Node2D" parent="Canvas"]
+script = ExtResource("spark")
+self_modulate = Color(1, 1, 1, 0)
+
+[node name="Fallen" parent="." instance=ExtResource("death")]
+position = Vector2(-512, -768)
+visible = false
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries = {&"": SubResource("clips")}
+autoplay = &"idle_loop"

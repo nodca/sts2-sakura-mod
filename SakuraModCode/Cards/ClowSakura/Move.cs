@@ -27,6 +27,8 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class ClowMove() : ClowExtraEffectCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.None)
 {
+    internal override IEnumerable<Type> ReferencedCardTypes => [typeof(SpellEmptySpell)];
+
     private const int ExtraEmptySpells = 2;
 
     public override SakuraElementSet Elements => SakuraElementSet.Fire;
@@ -43,6 +45,8 @@ public class ClowMove() : ClowExtraEffectCard(1, CardType.Skill, CardRarity.Unco
 
 public class SakuraMove() : SakuraFormCard(0, CardType.Power, TargetType.None)
 {
+    internal override IEnumerable<Type> ReferencedCardTypes => [typeof(SpellEmptySpell)];
+
     public override SakuraElementSet Elements => SakuraElementSet.Fire;
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Magic", 2)];
 

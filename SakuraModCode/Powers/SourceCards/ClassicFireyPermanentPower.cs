@@ -31,6 +31,8 @@ public class ClassicFireyPermanentPower : SakuraPermanentElementPower
 {
     protected override string IconFileName => "firey_power_sakuracard.png";
 
+    internal override SakuraElement Element => SakuraElement.Fire;
+
     protected override CardModel CreateSpell(ICombatState combatState, Player player) =>
         combatState.CreateCard<SpellHuoShen>(player);
 }

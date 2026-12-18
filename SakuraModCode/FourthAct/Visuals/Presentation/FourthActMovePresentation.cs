@@ -26,7 +26,8 @@ internal sealed record FourthActMovePresentation(
     FourthActFxAnchor CastAnchor = FourthActFxAnchor.Center,
     FourthActFxAnchor ImpactAnchor = FourthActFxAnchor.Center,
     ShakeStrength Shake = ShakeStrength.None,
-    bool HitStop = false)
+    bool HitStop = false,
+    string? RigClip = null)
 {
     internal FourthActFxId ImpactFor(int variant, int hit) =>
         ImpactCycle is { Count: > 0 } cycle

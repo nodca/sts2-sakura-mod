@@ -27,6 +27,8 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class ClowJump() : ClowExtraEffectCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.None)
 {
+    internal override IEnumerable<string> ReferencedStaticHoverTipKeys => [SakuraCardHoverTips.DebuffTipKey];
+
     public override bool GainsBlock => true;
     public override SakuraElementSet Elements => SakuraElementSet.Wind;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
@@ -50,6 +52,8 @@ public class ClowJump() : ClowExtraEffectCard(1, CardType.Skill, CardRarity.Unco
 
 public class SakuraJump() : SakuraFormCard(1, CardType.Power, TargetType.None)
 {
+    internal override IEnumerable<string> ReferencedStaticHoverTipKeys => [SakuraCardHoverTips.DebuffTipKey];
+
     public override SakuraElementSet Elements => SakuraElementSet.Wind;
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Magic", 1)];
 

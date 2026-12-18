@@ -73,6 +73,9 @@ public class ClowFight() : ClowExtraEffectCard(1, CardType.Attack, CardRarity.Ra
 
 public class SakuraFight() : SakuraFormCard(1, CardType.Power, TargetType.None)
 {
+    internal override IEnumerable<string> ReferencedStaticHoverTipKeys =>
+        [SakuraCardHoverTips.TemporaryTipKey];
+
     public override SakuraElementSet Elements => SakuraElementSet.Earth;
     protected override IEnumerable<IHoverTip> AdditionalHoverTips => [HoverTipFactory.FromCard<ClowFight>()];
 

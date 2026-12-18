@@ -27,6 +27,9 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class SpellFengHua() : ElementSpellCard(0, CardType.Attack, TargetType.AnyEnemy, SakuraElementSet.Wind)
 {
+    private protected override IEnumerable<string> EffectRunAssetPaths =>
+        SpellTalismanVfx.RunAssetPaths(this);
+
     protected override IEnumerable<DynamicVar> CanonicalVars => [new SakuraSourceDamageVar(1, ValueProp.Move), new DynamicVar("Magic", 3), new CardsVar(1)];
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play)

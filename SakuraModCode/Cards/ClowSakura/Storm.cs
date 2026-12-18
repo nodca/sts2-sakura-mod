@@ -27,6 +27,9 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class ClowStorm() : ClowExtraEffectCard(2, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
 {
+    private protected override IEnumerable<string> EffectRunAssetPaths =>
+        CelVfxSession.WithSharedAssets(StormCycloneVfx.AssetPaths);
+
     private const int Hits = 5;
 
     public override SakuraElementSet Elements => SakuraElementSet.Wind;
@@ -114,6 +117,9 @@ internal static class StormRules
 
 public class SakuraStorm() : SakuraFormCard(1, CardType.Attack, TargetType.None)
 {
+    private protected override IEnumerable<string> EffectRunAssetPaths =>
+        CelVfxSession.WithSharedAssets(StormCycloneVfx.AssetPaths);
+
     private const int MinDamage = 1;
     private const int MaxDamageOffset = 8;
 

@@ -27,6 +27,11 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class SpellShuiLong() : ElementSpellCard(0, CardType.Attack, TargetType.None, SakuraElementSet.Water)
 {
+    internal override IEnumerable<CardKeyword> ReferencedKeywords => [SakuraKeywords.Frostbite];
+
+    private protected override IEnumerable<string> EffectRunAssetPaths =>
+        SpellTalismanVfx.RunAssetPaths(this);
+
     protected override IEnumerable<DynamicVar> CanonicalVars => [new SakuraSourceDamageVar(4, ValueProp.Move), new PowerVar<SakuraFrostbitePower>(1)];
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play) =>

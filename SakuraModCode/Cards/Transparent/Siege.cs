@@ -13,6 +13,9 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class Siege() : TransparentExtraEffectCard(0, CardType.Skill, CardRarity.Common, TargetType.Self)
 {
+    private protected override IEnumerable<string> EffectRunAssetPaths =>
+        SiegeEnclosureVfx.AssetPaths;
+
     public override bool GainsBlock => true;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [SakuraKeywords.Earth];
 

@@ -10,6 +10,8 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Helpers;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
@@ -37,10 +39,34 @@ public abstract class SakuraCardModel : ModCardTemplate
     public override string PortraitPath => CardModel.MissingPortraitPath;
     public override string BetaPortraitPath => CardModel.MissingPortraitPath;
     protected sealed override IEnumerable<string> ExtraRunAssetPaths =>
-        FamilyRunAssetPaths.Concat(SakuraCardVfxAssets.RunAssetPaths(this));
+        FamilyRunAssetPaths.Concat(CastRunAssetPaths);
 
     /// <summary>Frame or face assets owned by the card's visual family.</summary>
     private protected abstract IEnumerable<string> FamilyRunAssetPaths { get; }
+
+    /// <summary>
+    /// Assets of the effects this card plays, declared on the card as vanilla cards declare
+    /// <c>ExtraRunAssetPaths</c>. Era cards add the magic circle every cast draws.
+    /// </summary>
+    private protected virtual IEnumerable<string> EffectRunAssetPaths => [];
+
+    // What this card's own text references, declared on the card as vanilla cards declare
+    // ExtraHoverTips; SakuraCardHoverTips adds the catalog's rule tips and orders them all.
+
+    /// <summary>Cards this card previews in its hover tips (generated cards, added Statuses).</summary>
+    internal virtual IEnumerable<Type> ReferencedCardTypes => [];
+
+    /// <summary>Powers this card's text names.</summary>
+    internal virtual IEnumerable<Type> ReferencedPowerTypes => [];
+
+    internal virtual IEnumerable<CardKeyword> ReferencedKeywords => [];
+    internal virtual IEnumerable<string> ReferencedStaticHoverTipKeys => [];
+
+    /// <summary>Every asset this card's play loads beyond its face: its effects and the era magic circle.</summary>
+    internal IEnumerable<string> CastRunAssetPaths =>
+        SakuraCardCatalog.TryGetMetadata(this, out var metadata) && metadata.Era.HasValue
+            ? EffectRunAssetPaths.Concat(SakuraMagicCirclePresenter.AssetPaths).Distinct(StringComparer.Ordinal)
+            : EffectRunAssetPaths;
 
     public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay play)
     {
@@ -59,6 +85,17 @@ public abstract class SakuraCardModel : ModCardTemplate
 
     protected sealed override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay play)
     {
+        // Cue once per play without gating effects or damage on the visual clip.
+        if (Type == CardType.Attack && !NonInteractiveMode.IsActive
+            && NCombatRoom.Instance?.GetCreatureNode(Owner.Creature) is { } node
+            && SakuraStandeeIdleController.TryGet(node) is not null)
+        {
+            if (UsesNativeAttackAnimation)
+                await CreatureCmd.TriggerAnim(Owner.Creature, "Attack", 0f);
+            else
+                node.SetAnimationTrigger("Attack");
+        }
+
         if (this is ISakuraExtraEffectCard)
         {
             await SakuraExtraEffectTransaction.Execute(this, choiceContext, play);
@@ -75,6 +112,8 @@ public abstract class SakuraCardModel : ModCardTemplate
         SakuraExtraEffectActivation activation) =>
         Task.CompletedTask;
 
+    internal virtual bool UsesNativeAttackAnimation => false;
+
     protected async Task<AttackCommand?> DealDamage(
         PlayerChoiceContext choiceContext,
         CardPlay play,
@@ -87,8 +126,7 @@ public abstract class SakuraCardModel : ModCardTemplate
         string? hitVfx = null,
         string? hitTmpSfx = null,
         Func<Creature, Godot.Node2D?>? hitVfxNode = null,
-        bool spawnHitVfxAtBase = false,
-        bool keepAttackerAnim = false)
+        bool spawnHitVfxAtBase = false)
     {
         if (hitCount <= 0)
             return null;
@@ -98,7 +136,8 @@ public abstract class SakuraCardModel : ModCardTemplate
             .FromCard(this, play)
             .WithValueProp(props)
             .Targeting(target);
-        if (!keepAttackerAnim)
+        if (!UsesNativeAttackAnimation || (NCombatRoom.Instance?.GetCreatureNode(Owner.Creature) is { } node
+            && SakuraStandeeIdleController.TryGet(node) is not null))
             attack.WithNoAttackerAnim();
         WithHitFx(attack, hitVfx, hitSfx, hitTmpSfx, hitVfxNode, spawnHitVfxAtBase);
         return await WithHitObserver(attack, onHit).Execute(choiceContext);
@@ -328,9 +367,6 @@ public abstract class TransparentCard(
     public override Material? CustomFrameMaterial => SakuraCardFrameVisuals.CustomFrameMaterial(this);
     private protected override IEnumerable<string> FamilyRunAssetPaths => SakuraCardFrameVisuals.RunAssetPaths(this);
 
-    internal virtual IEnumerable<CardKeyword> ReferencedKeywords => [];
-    internal virtual IEnumerable<string> ReferencedStaticHoverTipKeys => [];
-
     internal static bool UsesMagicChargeExtraEffect(CardModel? card) =>
         card is TransparentCard transparent
         && SakuraTransparentCardCatalog.IsTransparentCard(transparent)
@@ -370,13 +406,8 @@ internal sealed class SakuraCardHoverTipCapability : CardCapability, ICardHoverT
     public override string CapabilityId => CapabilityIdValue;
     public override bool ShouldReceiveOwnerHooks => false;
 
-    public IEnumerable<IHoverTip> GetHoverTips(CardModel card)
-    {
-        if (card is not TransparentCard && card is not SakuraOptionCard)
-            return [];
-
-        return SakuraCardHoverTips.HoverTips(card);
-    }
+    public IEnumerable<IHoverTip> GetHoverTips(CardModel card) =>
+        card is SakuraCardModel or SakuraOptionCard ? SakuraCardHoverTips.HoverTips(card) : [];
 }
 
 // The Extra Effect line of every Extra Effect card (Clow and Clear) lives in its own
@@ -409,83 +440,4 @@ internal static class SakuraCardTextCapabilities
         content.RegisterModelCapability<SakuraExtraEffectTextCapability>(
             ModelPublicEntryOptions.FromStem("EXTRA_EFFECT_TEXT"));
     }
-}
-
-internal static class SakuraCardHoverTips
-{
-    internal const string TemporaryTipKey = "SAKURAMOD-TEMPORARY";
-    internal const string ReflectionTipKey = "SAKURAMOD-REFLECTION";
-    internal const string LabyrinthTipKey = "SAKURAMOD-ENTER_LABYRINTH";
-    internal const string RemindTipKey = "SAKURAMOD-REMIND";
-    internal const string DebuffTipKey = "SAKURAMOD-DEBUFF";
-    internal const string BubblesBuffTipKey = "SAKURAMOD-BUBBLES_BUFF";
-    internal const string BubblesBasicBuffTipKey = "SAKURAMOD-BUBBLES_BASIC_BUFF";
-    internal const string MistDefenseTipKey = "SAKURAMOD-MIST_DEFENSE";
-    internal const string ReleaseTipKey = "SAKURAMOD-RELEASE";
-
-    internal static IEnumerable<IHoverTip> HoverTips(CardModel card)
-    {
-        var keywordTips = KeywordTips(card).ToArray();
-        return keywordTips.Select(HoverTipFactory.FromKeyword)
-            .Concat(DependentPowerTips(keywordTips))
-            .Concat(StaticTipKeys(card).Select(key => (IHoverTip)StaticTip(key)))
-            .Distinct();
-    }
-
-    internal static IEnumerable<CardKeyword> KeywordTips(CardModel card) =>
-        ReferencedKeywords(card)
-            .Concat(ElementKeywords(SakuraActions.StaticElementSetOf(card)))
-            .Distinct();
-
-    internal static IEnumerable<string> StaticTipKeys(CardModel card) =>
-        ExpandDependentStaticTipKeys(
-            KeywordTips(card).Concat(card.CanonicalKeywords),
-            ReferencedStaticHoverTipKeys(card));
-
-    internal static IEnumerable<string> ExpandDependentStaticTipKeys(
-        IEnumerable<CardKeyword> keywordTips,
-        IEnumerable<string> staticTipKeys)
-    {
-        var keys = staticTipKeys.ToList();
-        if (keywordTips.Any(keyword => keyword == SakuraKeywords.Manifest || keyword == SakuraKeywords.Stabilize))
-            keys.Add(TemporaryTipKey);
-
-        if (keys.Any(key => key == RemindTipKey))
-            keys.Add(SakuraMemoryPile.PileId);
-
-        return keys.Distinct();
-    }
-
-    internal static IEnumerable<IHoverTip> DependentPowerTips(IEnumerable<CardKeyword> keywordTips)
-    {
-        if (ShouldIncludeFreezePowerTip(keywordTips))
-            yield return HoverTipFactory.FromPower<ClassicFreezePower>();
-    }
-
-    internal static bool ShouldIncludeFreezePowerTip(IEnumerable<CardKeyword> keywordTips) =>
-        keywordTips.Contains(SakuraKeywords.Frostbite);
-
-    internal static IEnumerable<CardKeyword> ElementKeywords(SakuraElementSet elements) =>
-        elements.AsElements().Select(SakuraActions.KeywordFor).Distinct();
-
-    internal static HoverTip StaticTip(string key) =>
-        new(
-            new LocString("static_hover_tips", $"{key}.title"),
-            new LocString("static_hover_tips", $"{key}.description"));
-
-    private static IEnumerable<CardKeyword> ReferencedKeywords(CardModel card) =>
-        card switch
-        {
-            TransparentCard transparent => transparent.ReferencedKeywords,
-            SakuraOptionCard optionCard => optionCard.ReferencedKeywords,
-            _ => []
-        };
-
-    private static IEnumerable<string> ReferencedStaticHoverTipKeys(CardModel card) =>
-        card switch
-        {
-            TransparentCard transparent => transparent.ReferencedStaticHoverTipKeys,
-            SakuraOptionCard optionCard => optionCard.ReferencedStaticHoverTipKeys,
-            _ => []
-        };
 }

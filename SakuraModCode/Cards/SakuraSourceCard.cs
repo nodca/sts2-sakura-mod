@@ -52,6 +52,9 @@ public abstract class SakuraSourceCard(
     internal virtual bool AddsVoidOnNormalSakuraPlay => IsSakuraCard;
     internal bool ShowsSakuraCardVoidTip => AddsVoidOnNormalSakuraPlay;
 
+    /// <summary>A live preview line shown under the card text, or null for none.</summary>
+    internal virtual LocString? PreviewDescription(Creature? target) => null;
+
     private protected override IEnumerable<string> FamilyRunAssetPaths =>
         ClassicCardVisualAssets.RunAssetPaths(this);
 

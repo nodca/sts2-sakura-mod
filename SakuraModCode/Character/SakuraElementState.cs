@@ -6,11 +6,7 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using SakuraMod.SakuraModCode.Cards;
-using SakuraMod.SakuraModCode.FourthAct.Dark.Powers;
-using SakuraMod.SakuraModCode.FourthAct.Wind.Powers;
-using SakuraMod.SakuraModCode.FourthAct.Water.Powers;
-using SakuraMod.SakuraModCode.FourthAct.Fire.Powers;
-using SakuraMod.SakuraModCode.FourthAct.Earth.Powers;
+using SakuraMod.SakuraModCode.FourthAct;
 using SakuraMod.SakuraModCode.Powers;
 
 namespace SakuraMod.SakuraModCode.Character;
@@ -80,56 +76,49 @@ internal static class SakuraElementState
     public static SakuraElementSet NewlyActive(SakuraElementSet previous, SakuraElementSet current) =>
         current & ~previous;
 
-    public static SakuraElementSet LocksFromSovereignty(bool wind, bool dark, bool water = false, bool fire = false, bool light = false, bool earth = false)
+    public static SakuraElementSet ReadLocks(ICombatState combatState) =>
+        ReadLocks(combatState.Enemies
+            .Where(static enemy => enemy.IsAlive)
+            .SelectMany(static enemy => enemy.Powers));
+
+    internal static SakuraElementSet ReadLocks(IEnumerable<PowerModel> activeEnemyPowers)
     {
         var locks = SakuraElementSet.None;
-        if (wind || dark)
-            locks |= SakuraElementSet.Wind;
-        if (dark || water)
-            locks |= SakuraElementSet.Water;
-        if (fire || light)
-            locks |= SakuraElementSet.Fire;
-        if (light || earth)
-            locks |= SakuraElementSet.Earth;
+        foreach (var sovereignty in activeEnemyPowers.OfType<SakuraElementSovereigntyPower>())
+            locks |= sovereignty.LockedElements;
         return locks;
     }
 
-    public static SakuraElementSet ReadLocks(ICombatState combatState) =>
-        LocksFromSovereignty(
-            combatState.Enemies.Any(static enemy => enemy.IsAlive && enemy.HasPower<WindSovereigntyPower>()),
-            combatState.Enemies.Any(static enemy => enemy.IsAlive && enemy.HasPower<DarkSovereigntyPower>()),
-            combatState.Enemies.Any(static enemy => enemy.IsAlive && enemy.HasPower<WaterSovereigntyPower>()),
-            combatState.Enemies.Any(static enemy => enemy.IsAlive && enemy.HasPower<FireSovereigntyPower>()),
-            combatState.Enemies.Any(static enemy => enemy.IsAlive && enemy.HasPower<LightSovereigntyPower>()),
-            combatState.Enemies.Any(static enemy => enemy.IsAlive && enemy.HasPower<EarthSovereigntyPower>()));
+    internal static IEnumerable<Type> SovereigntyPowerTypesLocking(ICombatState combatState, SakuraElement facet) =>
+        SovereigntyPowerTypesLocking(
+            combatState.Enemies
+                .Where(static enemy => enemy.IsAlive)
+                .SelectMany(static enemy => enemy.Powers),
+            facet);
+
+    internal static IEnumerable<Type> SovereigntyPowerTypesLocking(IEnumerable<PowerModel> activeEnemyPowers, SakuraElement facet) =>
+        activeEnemyPowers
+            .OfType<SakuraElementSovereigntyPower>()
+            .Where(power => power.LockedElements.HasElement(facet))
+            .Select(static power => power.GetType())
+            .Distinct();
 
     public static SakuraElementSet LocksForPower(PowerModel power) => power switch
     {
-        ClassicWindyPower or ClassicWindyPermanentPower => SakuraElementSet.Wind,
-        ClassicWateryPower or ClassicWateryPermanentPower => SakuraElementSet.Water,
-        ClassicFireyPower or ClassicFireyPermanentPower => SakuraElementSet.Fire,
-        ClassicEarthyPower or ClassicEarthyPermanentPower => SakuraElementSet.Earth,
+        SakuraElementStatePower state => state.Element.ToSet(),
+        SakuraPermanentElementPower permanent => permanent.Element.ToSet(),
         _ => SakuraElementSet.None
     };
 
     public static bool IsTriggerPower(PowerModel power) =>
-        power is ClassicEarthyPower
-            or ClassicFireyPower
-            or ClassicWateryPower
-            or ClassicWindyPower;
+        power is SakuraElementStatePower;
 
     /// <summary>Turns the element state has left; it ends at the turn end that takes it to 0.</summary>
     public static int ReadTurns(Player player, SakuraElement element) => TriggerAmount(player, element);
 
     /// <summary>A permanent element power keeps the state from counting down.</summary>
-    public static bool IsPermanent(Player player, SakuraElement element) => element switch
-    {
-        SakuraElement.Earth => player.Creature.HasPower<ClassicEarthyPermanentPower>(),
-        SakuraElement.Fire => player.Creature.HasPower<ClassicFireyPermanentPower>(),
-        SakuraElement.Water => player.Creature.HasPower<ClassicWateryPermanentPower>(),
-        SakuraElement.Wind => player.Creature.HasPower<ClassicWindyPermanentPower>(),
-        _ => false
-    };
+    public static bool IsPermanent(Player player, SakuraElement element) =>
+        player.Creature.Powers.Any(power => power is SakuraPermanentElementPower permanent && permanent.Element == element);
 
     private static async Task<bool> ApplyMissing(
         PlayerChoiceContext choiceContext,
@@ -157,12 +146,6 @@ internal static class SakuraElementState
         return Has(owner, element);
     }
 
-    private static int TriggerAmount(Player player, SakuraElement element) => element switch
-    {
-        SakuraElement.Earth => player.Creature.GetPower<ClassicEarthyPower>()?.Amount ?? 0,
-        SakuraElement.Fire => player.Creature.GetPower<ClassicFireyPower>()?.Amount ?? 0,
-        SakuraElement.Water => player.Creature.GetPower<ClassicWateryPower>()?.Amount ?? 0,
-        SakuraElement.Wind => player.Creature.GetPower<ClassicWindyPower>()?.Amount ?? 0,
-        _ => 0
-    };
+    private static int TriggerAmount(Player player, SakuraElement element) =>
+        player.Creature.Powers.OfType<SakuraElementStatePower>().FirstOrDefault(power => power.Element == element)?.Amount ?? 0;
 }

@@ -245,7 +245,7 @@ internal static class SpellTurnTransformationScenario
 
     private static int InspectRunAssetCache(RuntimeAssertionCollector assertions)
     {
-        CardModel[] vfxCards =
+        SakuraCardModel[] vfxCards =
         [
             ModelDb.Card<Aqua>(),
             ModelDb.Card<Hail>(),
@@ -262,7 +262,7 @@ internal static class SpellTurnTransformationScenario
         foreach (var card in vfxCards)
         {
             var runAssetPaths = card.RunAssetPaths.ToHashSet(StringComparer.Ordinal);
-            foreach (var (path, index) in SakuraCardVfxAssets.RunAssetPaths(card)
+            foreach (var (path, index) in card.CastRunAssetPaths
                          .Distinct(StringComparer.Ordinal)
                          .Select(static (path, index) => (path, index)))
             {

@@ -1,0 +1,28 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Texture2D" path="res://SakuraMod/scenes/charui/clear_dress/art/death/seated.png" id="body"]
+[ext_resource type="Texture2D" path="res://SakuraMod/scenes/charui/clear_dress/art/death/staff.png" id="staff"]
+
+[node name="Death" type="Node2D"]
+texture_filter = 4
+
+[node name="Seated" type="Sprite2D" parent="."]
+position = Vector2(-16, 568)
+scale = Vector2(0.74, 0.74)
+centered = false
+texture = ExtResource("body")
+
+[node name="DreamStaff" type="Sprite2D" parent="."]
+position = Vector2(-8, 1330)
+rotation = -1.40790
+scale = Vector2(0.33333334, 0.33333334)
+offset = Vector2(-588, -390)
+centered = false
+texture = ExtResource("staff")
+
+[node name="Fingertips" type="Polygon2D" parent="."]
+position = Vector2(-16, 568)
+scale = Vector2(0.74, 0.74)
+texture = ExtResource("body")
+polygon = PackedVector2Array(545,1087, 646,1087, 650,1157, 545,1157)
+uv = PackedVector2Array(545,1087, 646,1087, 650,1157, 545,1157)

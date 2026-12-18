@@ -25,6 +25,10 @@ internal abstract class CelVfxSession : IDisposable
     internal static IReadOnlyList<string> SharedAssetPaths { get; } =
         SakuraMagicCirclePresenter.AssetPaths;
 
+    /// <summary>A card's effect assets followed by the prelude assets every cel session loads.</summary>
+    internal static IEnumerable<string> WithSharedAssets(params IEnumerable<string>[] effectPaths) =>
+        effectPaths.SelectMany(static paths => paths).Concat(SharedAssetPaths);
+
     /// <summary>
     /// The shared stepped-clock rate, mirroring <c>CEL_STEP_HZ</c> in
     /// <c>cel_vfx.gdshaderinc</c>. Visible to derived sessions because any beat or

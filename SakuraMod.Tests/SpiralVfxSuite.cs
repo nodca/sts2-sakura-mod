@@ -9,7 +9,7 @@ public sealed class SpiralVfxSuite
     [Fact]
     public void SpiralRoutesCorridorShaderAndSharedPreludeAssets()
     {
-        var paths = SakuraCardVfxAssets.RunAssetPaths(new Spiral()).ToArray();
+        var paths = new Spiral().RunAssetPaths.ToArray();
 
         RegressionTestHarness.Require(
             paths.Contains(SpiralCorridorVfx.ShaderPath),
