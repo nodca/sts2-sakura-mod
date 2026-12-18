@@ -156,6 +156,7 @@ internal static class RuntimeSmokeScenario
             standeeDeathPatch?.Prefixes.Any(static patch => patch.owner == SakuraHarmonyOwner) == true);
         var combatArt = InspectSakuraCombatArt(assertions);
         InspectStandeeAnimationLifetime(assertions);
+        InspectClearDressRig(assertions);
         RuntimeTestHost.WriteCheckpoint(request, "harmony_verified", "SakuraMod Harmony ownership was inspected.");
         var multiplayerScaling = InspectFourthActMultiplayerScaling(assertions);
         RuntimeTestHost.WriteCheckpoint(
@@ -244,6 +245,7 @@ internal static class RuntimeSmokeScenario
         RuntimeTestHost.WriteCheckpoint(request, "localization_verified", "English and Simplified Chinese localization was inspected.");
         var resources = InspectResources(assertions);
         RuntimeTestHost.WriteCheckpoint(request, "resources_verified", "Representative Godot resources were loaded.");
+        var cardHoverTips = InspectCardHoverTipsAndAssets(assertions);
         var enchantmentVisuals = InspectEnchantmentVisuals(assertions);
         AssertCardBundleAlignment(assertions);
         RuntimeTestHost.WriteCheckpoint(request, "enchantment_visuals_verified", "Native enchantment controls were inspected on pooled Sakura cards.");
@@ -275,6 +277,7 @@ internal static class RuntimeSmokeScenario
             ["localization"] = localization,
             ["resources"] = resources,
             ["enchantment_visuals"] = enchantmentVisuals,
+            ["card_hover_tips"] = cardHoverTips,
             ["harmony"] = new { patchSnapshot.PatchedMethodCount, patchSnapshot.PatchCount, patchSnapshot.DuplicateCount },
             ["self_check"] = selfCheck
         };
@@ -340,6 +343,139 @@ internal static class RuntimeSmokeScenario
             chibi_player = chibiPlayer.NetId,
             chibi_use_chibi = SakuraCombatArtPreference.IsChibi(chibiPlayer)
         };
+    }
+
+    private static void InspectClearDressRig(RuntimeAssertionCollector assertions)
+    {
+        var character = ModelDb.Character<ClassicSakura>();
+        var visuals = SakuraStandeeVisuals.CreateWithLayeredIdle(character.CustomVisualsPath, "Clear Dress");
+        var gameOverContainer = new Control();
+        try
+        {
+            var body = visuals.GetNode<Sprite2D>("%Visuals");
+            assertions.True("clear_dress_scale_and_foot",
+                body.Scale.IsEqualApprox(Vector2.One * 0.25f)
+                && Mathf.IsEqualApprox(body.Position.Y + 698f * body.Scale.Y, -22.56f));
+            assertions.True("clear_dress_attached", SakuraStandeeIdleController.Attach(body));
+            ((SceneTree)Engine.GetMainLoop()).Root.AddChild(visuals);
+            var rig = body.GetNode<Node2D>($"{SakuraStandeeIdleController.NodeName}/Sakura");
+            var player = rig.GetNode<AnimationPlayer>("AnimationPlayer");
+            var animator = ((IModCreatureCombatAnimationStateMachineFactory)character)
+                .TryCreateCombatAnimationStateMachine(visuals)
+                ?? throw new InvalidOperationException("No Clear Dress state machine");
+            void Tick(double seconds) => rig.Call("_process", seconds);
+
+            var staff = rig.GetNode<Node2D>("Canvas/Staff");
+            var rod = staff.GetNode<Sprite2D>("Rod");
+            var farGrip = rig.GetNode<Sprite2D>("Canvas/Fingers");
+            var nearGrip = rig.GetNode<Sprite2D>("Canvas/NearHand");
+            bool RigidStaff()
+            {
+                var transform = staff.Transform;
+                return transform.X.IsNormalized() && transform.Y.IsNormalized()
+                    && Mathf.IsZeroApprox(transform.X.Dot(transform.Y))
+                    && rod.Scale.IsEqualApprox(Vector2.One * 0.296f)
+                    && rod.ToLocal(nearGrip.GlobalPosition).DistanceTo(new Vector2(588, 1750) + rod.Offset) < 0.01f
+                    && staff.ToLocal(farGrip.GlobalPosition).DistanceTo(Vector2.Up * 128.37f) < 0.01f;
+            }
+            var liveBody = rig.GetNode<MeshInstance2D>("Canvas/Body");
+            // Entry translates %Visuals by 16 px after tree entry. Check the rig
+            // against its parent; the rest-to-floor transform is checked above.
+            var legs = rig.GetNode<MeshInstance2D>("Canvas/Legs");
+            var sole = body.ToLocal(legs.ToGlobal(new Vector2(512, 1517)));
+            assertions.True("clear_dress_uniform_body", liveBody.GlobalScale.IsEqualApprox(Vector2.One * 0.25f)
+                && legs.GlobalScale.IsEqualApprox(liveBody.GlobalScale)
+                && sole.DistanceTo(Vector2.Down * 698f) < 0.01f, $"Scale {liveBody.GlobalScale}, sole {sole}");
+            assertions.True("clear_dress_staff_grips", RigidStaff());
+
+            assertions.True("clear_dress_idle", body.SelfModulate.A == 0 && player.CurrentAnimation == "idle_loop");
+            var controller = body.GetNode<SakuraStandeeIdleController>(SakuraStandeeIdleController.NodeName);
+            var face = (ShaderMaterial)liveBody.Material;
+            float Iris() => face.GetShaderParameter("down").AsSingle();
+            rig.Set("look_target", new Vector2(5500, 400));
+            Tick(0.45);
+            assertions.True("clear_dress_low_enemy", Iris() > 1f);
+            body.FlipH = true;
+            controller.ForceSyncFlip();
+            rig.Set("look_target", new Vector2(3500, -1100));
+            Tick(0.016);
+            assertions.True("clear_dress_gaze_eases", Iris() > 0f);
+            Tick(0.45);
+            assertions.True("clear_dress_high_enemy_mirrored", Iris() < -1f);
+            body.FlipH = false;
+            controller.ForceSyncFlip();
+            rig.Set("look_target", Vector2.Zero);
+            Tick(0.6);
+            assertions.True("clear_dress_gaze_neutral", Math.Abs(Iris()) < 0.5f);
+            animator.SetTrigger("Attack");
+            Tick(0.30);
+            assertions.True("clear_dress_attack_owns_head", face.GetShaderParameter("idle_weight").AsSingle() == 0f);
+            assertions.True("clear_dress_slow_windup", Math.Abs(player.CurrentAnimationPosition - 0.24) < 0.001);
+            animator.SetTrigger("Attack");
+            Tick(0.30);
+            var tip = rod.ToGlobal(rod.Offset + new Vector2(588, 64));
+            assertions.True("clear_dress_staff_contact", RigidStaff()
+                && tip.DistanceTo(rig.GetNode<Node2D>("Canvas/card").GlobalPosition) < 0.05f
+                && tip.DistanceTo(rig.GetNode<Node2D>("Canvas/spark").GlobalPosition) < 0.05f);
+            assertions.True("clear_dress_burst_keeps_sweep",
+                rig.GetNode<Node2D>("Canvas/spark").SelfModulate.A > 0
+                && rig.GetNode<Sprite2D>("Canvas/card").SelfModulate.A > 0);
+            Tick(0.40);
+            assertions.True("clear_dress_slow_recovery", player.CurrentAnimation == "Attack");
+            Tick(0.13);
+            assertions.True("clear_dress_attack_recovers", player.CurrentAnimation == "idle_loop"
+                && player.SpeedScale == 1f);
+            animator.SetTrigger("Attack");
+            Tick(0.75);
+            animator.SetTrigger("Attack");
+            Tick(0.12);
+            assertions.True("clear_dress_recovery_can_restart", Math.Abs(player.CurrentAnimationPosition - 0.096) < 0.001);
+            animator.SetTrigger("Hit");
+            assertions.True("clear_dress_hit_interrupts", player.CurrentAnimation == "Hit" && player.SpeedScale == 1f);
+            Tick(0.18);
+            assertions.True("clear_dress_guard", RigidStaff()
+                && face.GetShaderParameter("closure").AsSingle() > 0.95f
+                && nearGrip.Position.Y < 560f);
+            var raised = nearGrip.Position;
+            animator.SetTrigger("Hit");
+            Tick(0);
+            assertions.True("clear_dress_guard_continues", nearGrip.Position.DistanceTo(raised) < 0.1f);
+            Tick(0.03);
+            assertions.True("clear_dress_repeat_hit",
+                player.CurrentAnimation == "Hit" && player.CurrentAnimationPosition < 0.04);
+            Tick(0.5);
+            assertions.True("clear_dress_hit_recovers", player.CurrentAnimation == "idle_loop");
+            animator.SetTrigger("Dead");
+            Tick(0.05);
+            assertions.True("clear_dress_recoil", rig.GetNode<Node2D>("Canvas").Visible);
+            Tick(0.08);
+            animator.SetTrigger("Hit");
+            Tick(0.5);
+            assertions.True("clear_dress_fallen_staff", rig.GetNode<Node2D>("Fallen/DreamStaff")
+                .Scale.IsEqualApprox(Vector2.One / 3f));
+            assertions.True("clear_dress_death_holds", rig.GetNode<Node2D>("Fallen").Visible
+                && !rig.GetNode<Node2D>("Canvas").Visible);
+            // NGameOverScreen moves the existing visuals above its backstop.
+            ((SceneTree)Engine.GetMainLoop()).Root.AddChild(gameOverContainer);
+            visuals.Reparent(gameOverContainer);
+            assertions.True("clear_dress_game_over_only_fallen", body.SelfModulate.A == 0
+                && rig.GetNode<Node2D>("Fallen").IsVisibleInTree()
+                && !rig.GetNode<Node2D>("Canvas").Visible,
+                $"static alpha={body.SelfModulate.A}, canvas={rig.GetNode<Node2D>("Canvas").Visible}, fallen={rig.GetNode<Node2D>("Fallen").Visible}");
+            animator.SetTrigger("Revive");
+            Tick(0.02);
+            assertions.True("clear_dress_revives", player.CurrentAnimation == "idle_loop"
+                && body.SelfModulate.A == 0 && rig.GetNode<Node2D>("Canvas").IsVisibleInTree()
+                && !rig.GetNode<Node2D>("Fallen").Visible);
+            animator.Dispose();
+            controller.Free();
+            assertions.True("clear_dress_detach_restores_static", body.SelfModulate.A == 1f);
+        }
+        finally
+        {
+            visuals.Free();
+            gameOverContainer.Free();
+        }
     }
 
     private static void InspectStandeeAnimationLifetime(RuntimeAssertionCollector assertions)
@@ -1406,6 +1542,35 @@ internal static class RuntimeSmokeScenario
 
         static Vector2 CenterFromAnchor(NCard card) =>
             card.GetTransform() * (card.Body.GetTransform() * (card.Body.Size * 0.5f)) - card.Position;
+    }
+
+    // Every registered Sakura card, canonical and upgraded, must resolve its full native hover-tip list
+    // (ExtraHoverTips plus capability tips) and run asset paths through ModelDb.
+    private static Dictionary<string, object> InspectCardHoverTipsAndAssets(RuntimeAssertionCollector assertions)
+    {
+        var result = new SortedDictionary<string, object>(StringComparer.Ordinal);
+        foreach (var type in SakuraContentRegistration.AllCardTypesForRegistration())
+        {
+            var canonical = ModelDb.GetById<CardModel>(ModelDb.GetId(type));
+            assertions.Check($"card_hover_tips_{type.Name}", () =>
+            {
+                var entry = new Dictionary<string, object>(StringComparer.Ordinal)
+                {
+                    ["tips"] = canonical.HoverTips.Select(static tip => tip.Id).ToArray(),
+                    ["assets"] = canonical.RunAssetPaths.ToArray()
+                };
+                if (canonical.IsUpgradable)
+                {
+                    var upgraded = (CardModel)canonical.MutableClone();
+                    upgraded.UpgradeInternal();
+                    upgraded.FinalizeUpgradeInternal();
+                    entry["upgraded_tips"] = upgraded.HoverTips.Select(static tip => tip.Id).ToArray();
+                }
+                result[type.FullName!] = entry;
+            });
+        }
+        assertions.True("card_hover_tips_resolved", result.Count > 0, "No Sakura card hover tips were resolved.");
+        return new Dictionary<string, object>(result, StringComparer.Ordinal);
     }
 
     private static Dictionary<string, string> InspectEnchantmentVisuals(RuntimeAssertionCollector assertions)

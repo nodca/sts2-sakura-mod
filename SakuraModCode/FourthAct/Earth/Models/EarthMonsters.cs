@@ -31,13 +31,13 @@ public sealed class ShadowMonster : FourthActMonsterTemplate
     private static readonly FourthActMove ShadowEchoMove = new("SHADOW_ECHO", new(FourthActElement.Dark,
         Charge: false));
     private static readonly FourthActMove ShadowClawsMove = new("SHADOW_CLAWS", new(FourthActElement.Dark,
-        Cue.ShadowClaws, Cue.SlashHit, Fx.ShadowClawGather, ImpactCycle: [Fx.ShadowRakeDown, Fx.ShadowRakeUp]));
+        Cue.ShadowClaws, Cue.SlashHit, Fx.ShadowClawGather, ImpactCycle: [Fx.ShadowRakeDown, Fx.ShadowRakeUp], RigClip: "ShadowClaws"));
     private static readonly FourthActMove ShadowBiteMove = new("SHADOW_BITE", new(FourthActElement.Dark,
-        Cue.ShadowBite, Cue.BluntHit, Fx.ShadowEyes, Fx.ShadowFangs, CastAnchor: FourthActFxAnchor.Head));
+        Cue.ShadowBite, Cue.BluntHit, Fx.ShadowEyes, Fx.ShadowFangs, CastAnchor: FourthActFxAnchor.Head, RigClip: "ShadowBite"));
     private static readonly FourthActMove ShadowVeilMove = new("SHADOW_VEIL", new(FourthActElement.Dark,
-        Cue.ShadowVeil, ImpactFx: Fx.ShadowVeilMist, ImpactAnchor: FourthActFxAnchor.Feet));
+        Cue.ShadowVeil, ImpactFx: Fx.ShadowVeilMist, ImpactAnchor: FourthActFxAnchor.Feet, RigClip: "ShadowVeil"));
     private static readonly FourthActMove ShadowSurgeMove = new("SHADOW_SURGE", new(FourthActElement.Dark,
-        Cue.ShadowSurge, ImpactFx: Fx.ShadowSurgeFlame, ImpactAnchor: FourthActFxAnchor.Feet));
+        Cue.ShadowSurge, ImpactFx: Fx.ShadowSurgeFlame, ImpactAnchor: FourthActFxAnchor.Feet, RigClip: "ShadowSurge"));
 
     internal override FourthActElement Element => FourthActElement.Dark;
     internal override FourthActFxId? Ambient => FourthActFxId.ShadowPool;
@@ -52,6 +52,8 @@ public sealed class ShadowMonster : FourthActMonsterTemplate
             .SelectMany(static intent => intent.AssetPaths).Prepend(CustomVisualsPath!).Distinct();
 
     protected override string StandeeLabel => "Shadow";
+    internal override float DissolveDuration => 86 / 24f;
+    internal override string RigScene => FourthActRigActor.ShadowScene;
 
     public override async Task AfterAddedToRoom()
     {

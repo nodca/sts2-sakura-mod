@@ -27,6 +27,9 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class ClowRain() : ClowExtraEffectCard(2, CardType.Skill, CardRarity.Uncommon, TargetType.None)
 {
+    private protected override IEnumerable<string> EffectRunAssetPaths =>
+        CelVfxSession.WithSharedAssets(CloudRainWeatherVfx.AssetPaths);
+
     public override SakuraElementSet Elements => SakuraElementSet.Water;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
@@ -73,6 +76,9 @@ public class ClowRain() : ClowExtraEffectCard(2, CardType.Skill, CardRarity.Unco
 
 public class SakuraRain() : SakuraFormCard(0, CardType.Skill, TargetType.None)
 {
+    private protected override IEnumerable<string> EffectRunAssetPaths =>
+        CelVfxSession.WithSharedAssets(CloudRainWeatherVfx.AssetPaths);
+
     public override SakuraElementSet Elements => SakuraElementSet.Water;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Magic", 3)];

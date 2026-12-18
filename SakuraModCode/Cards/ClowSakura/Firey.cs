@@ -27,6 +27,8 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class ClowFirey() : ClowCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.None)
 {
+    internal override IEnumerable<Type> ReferencedCardTypes => [typeof(SpellHuoShen)];
+
     public override SakuraElementSet Elements => SakuraElementSet.Fire;
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Magic", 1)];
 
@@ -41,6 +43,8 @@ public class ClowFirey() : ClowCard(1, CardType.Skill, CardRarity.Uncommon, Targ
 
 public class SakuraFirey() : SakuraFormCard(1, CardType.Power, TargetType.None)
 {
+    internal override IEnumerable<Type> ReferencedCardTypes => [typeof(SpellHuoShen)];
+
     public override SakuraElementSet Elements => SakuraElementSet.Fire;
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play)

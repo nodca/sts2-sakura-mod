@@ -27,6 +27,10 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class ClowLock() : ClowExtraEffectCard(0, CardType.Skill, CardRarity.Common, TargetType.None)
 {
+    internal override IEnumerable<CardKeyword> ReferencedKeywords => [CardKeyword.Retain];
+    internal override IEnumerable<string> ReferencedStaticHoverTipKeys =>
+        [SakuraCardHoverTips.TemporaryTipKey];
+
     internal const int ChargePerSelectedCard = 2;
 
     private static LocString Prompt => CardLoc<ClowLock>("selectionPrompt");

@@ -27,6 +27,9 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class ClowBubbles() : ClowExtraEffectCard(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
 {
+    internal override IEnumerable<string> ReferencedStaticHoverTipKeys => [SakuraCardHoverTips.BubblesBasicBuffTipKey];
+    internal override LocString? PreviewDescription(Creature? target) => BubblesPreview.Description(this, target);
+
     public override SakuraElementSet Elements => SakuraElementSet.Water;
     protected override IEnumerable<DynamicVar> CanonicalVars => [new SakuraSourceDamageVar(5, ValueProp.Move), new DynamicVar("Magic", 2)];
 
@@ -84,6 +87,9 @@ public class ClowBubbles() : ClowExtraEffectCard(1, CardType.Attack, CardRarity.
 
 public class SakuraBubbles() : SakuraFormCard(0, CardType.Attack, TargetType.AllEnemies)
 {
+    internal override IEnumerable<string> ReferencedStaticHoverTipKeys => [SakuraCardHoverTips.BubblesBuffTipKey];
+    internal override LocString? PreviewDescription(Creature? target) => BubblesPreview.Description(this, target);
+
     public override SakuraElementSet Elements => SakuraElementSet.Water;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new SakuraSourceDamageVar(5, ValueProp.Move)];
@@ -97,5 +103,38 @@ public class SakuraBubbles() : SakuraFormCard(0, CardType.Attack, TargetType.All
             foreach (var buff in enemy.Powers.Where(SakuraPowerRules.IsBubblesRemovableBuff).ToList())
                 await PowerCmd.Remove(buff);
         }
+    }
+}
+
+/// <summary>The dispellable buffs a Bubbles play would remove, previewed under both forms' text.</summary>
+internal static class BubblesPreview
+{
+    internal static IReadOnlyList<Creature>? Targets(CardModel card, Creature? target)
+    {
+        if (card is not (ClowBubbles or SakuraBubbles) || !card.IsMutable || card.CombatState is not { } combat)
+            return null;
+
+        if (card is SakuraBubbles)
+            return combat.HittableEnemies.ToList();
+
+        return target is not null && combat.HittableEnemies.Contains(target) ? [target] : null;
+    }
+
+    internal static IEnumerable<PowerModel> Buffs(CardModel card, IEnumerable<PowerModel> powers) =>
+        powers.Where(SakuraPowerRules.BubblesFilterFor(card)).DistinctBy(power => power.GetType());
+
+    // Always shown on both forms; without a combat target or dispellable buff it reads "none".
+    internal static LocString Description(CardModel card, Creature? target)
+    {
+        var names = Targets(card, target) is { } targets
+            ? Buffs(card, targets.SelectMany(creature => creature.Powers))
+                .Select(power => power.Title.GetFormattedText()).ToList()
+            : [];
+        if (names.Count == 0)
+            return new LocString("cards", "SAKURAMOD-BUBBLES.previewNone");
+
+        var text = new LocString("cards", "SAKURAMOD-BUBBLES.preview");
+        text.Add("Buffs", string.Join(new LocString("cards", "SAKURAMOD-BUBBLES.buffSeparator").GetFormattedText(), names));
+        return text;
     }
 }

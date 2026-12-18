@@ -27,6 +27,9 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class ClowMist() : ClowExtraEffectCard(1, CardType.Skill, CardRarity.Common, TargetType.None)
 {
+    internal override IEnumerable<string> ReferencedStaticHoverTipKeys =>
+        [SakuraCardHoverTips.MistDefenseTipKey];
+
     public override SakuraElementSet Elements => SakuraElementSet.Earth;
     protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<PoisonPower>(4)];
 

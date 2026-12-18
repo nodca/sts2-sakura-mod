@@ -10,6 +10,9 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class ClowThunder() : ClowExtraEffectCard(3, CardType.Attack, CardRarity.Rare, TargetType.None)
 {
+    internal override IEnumerable<Type> ReferencedCardTypes =>
+        [typeof(MegaCrit.Sts2.Core.Models.Cards.Void)];
+
     public override SakuraElementSet Elements => SakuraElementSet.Earth;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Retain];
     protected override bool IsPlayable => SakuraMagicCharge.CanSpendMagic(Owner);

@@ -13,6 +13,8 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class ClowNothing() : ClowCard(2, CardType.Power, CardRarity.Event, TargetType.None)
 {
+    internal override IEnumerable<CardKeyword> ReferencedKeywords => [SakuraKeywords.SakuraCard];
+
     public override SakuraElementSet Elements => SakuraElementSet.None;
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [

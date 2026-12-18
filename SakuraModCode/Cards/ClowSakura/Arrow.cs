@@ -27,6 +27,9 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class ClowArrow() : ClowExtraEffectCard(0, CardType.Attack, CardRarity.Common, TargetType.None)
 {
+    private protected override IEnumerable<string> EffectRunAssetPaths =>
+        CelVfxSession.WithSharedAssets(ArrowBowProjectileVfx.AssetPaths);
+
     public override SakuraElementSet Elements => SakuraElementSet.Fire;
     // Targeting has to follow the same predicate as the Extra Effect highlight
     // and the activation itself, or the arrow is missing on exactly the plays
@@ -150,6 +153,9 @@ internal sealed class ArrowVolley(ArrowBowProjectileVfx.Cues cues)
 
 public class SakuraArrow() : SakuraFormCard(1, CardType.Attack, TargetType.None)
 {
+    private protected override IEnumerable<string> EffectRunAssetPaths =>
+        CelVfxSession.WithSharedAssets(ArrowBowProjectileVfx.AssetPaths);
+
     public override SakuraElementSet Elements => SakuraElementSet.Fire;
     protected override IEnumerable<DynamicVar> CanonicalVars => [new SakuraSourceDamageVar(7, ValueProp.Move)];
 

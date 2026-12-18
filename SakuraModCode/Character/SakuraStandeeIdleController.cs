@@ -8,6 +8,8 @@ using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Runs;
+using STS2RitsuLib.Scaffolding.Visuals.StateMachine;
+using STS2RitsuLib.Scaffolding.Visuals.StateMachine.Backends;
 
 namespace SakuraMod.SakuraModCode.Character;
 
@@ -15,57 +17,21 @@ internal sealed partial class SakuraStandeeIdleController : Node2D
 {
     internal const string NodeName = "SakuraStandeeIdleController";
 
-    private const string RiggedScenePath =
-        MainFile.ResPath + "/scenes/charui/sakura_standee_idle_rigged.tscn";
-    private const string IdleAnimation = "idle_preview";
-    private const string HurtAnimation = "hurt_preview";
-
-    private static readonly string[] RequiredTexturedVisualPaths =
-    [
-        "CharacterRoot/BodyLower",
-        "CharacterRoot/LegUnderlay",
-        "CharacterRoot/BodyUnderlay",
-        "CharacterRoot/SkirtMotionRoot/SkirtWaistRoot/SkirtSeamUnderlay",
-        "CharacterRoot/SkirtMotionRoot/SkirtWaistRoot/SkirtAnchor",
-        "CharacterRoot/SkirtMotionRoot/SkirtBackTrainRoot/SkirtBackTrainMesh",
-        "CharacterRoot/SkirtMotionRoot/SkirtBackTrainRoot/SkirtBackTrainOuterTipMesh",
-        "CharacterRoot/SkirtMotionRoot/SkirtBackTrainRoot/SkirtBackTrainInnerTipMesh",
-        "CharacterRoot/SkirtMotionRoot/SkirtLeftFrontRoot/SkirtLeftFrontMesh",
-        "CharacterRoot/SkirtMotionRoot/SkirtCenterFrontRoot/SkirtCenterFrontMesh",
-        "CharacterRoot/SkirtMotionRoot/SkirtRightFrontRoot/SkirtRightFrontMesh",
-        "CharacterRoot/UpperBodyMotionRoot/TorsoUnderlay",
-        "CharacterRoot/UpperBodyMotionRoot/BreathRoot/TorsoBackRoot/TorsoBack",
-        "CharacterRoot/UpperBodyMotionRoot/BreathRoot/TorsoFrontRoot/TorsoFront",
-        "CharacterRoot/UpperBodyMotionRoot/BodyUpperRigid",
-        "CharacterRoot/UpperBodyMotionRoot/WandRoot/RightWandWing",
-        "CharacterRoot/UpperBodyMotionRoot/HeadMotionRoot/HeadCoreUnderlay",
-        "CharacterRoot/UpperBodyMotionRoot/HeadMotionRoot/BehindHairMesh",
-        "CharacterRoot/UpperBodyMotionRoot/HeadMotionRoot/Face",
-        "CharacterRoot/UpperBodyMotionRoot/HeadMotionRoot/FrontHairMesh",
-        "CharacterRoot/UpperBodyMotionRoot/HeadMotionRoot/HeadAccessories",
-        "CharacterRoot/UpperBodyMotionRoot/HeadMotionRoot/EyeHalfClosed",
-        "CharacterRoot/UpperBodyMotionRoot/HeadMotionRoot/EyeClosed",
-        "CharacterRoot/UpperBodyMotionRoot/HeadMotionRoot/DaimaoRoot/DaimaoMesh"
-    ];
-    private static readonly (string Path, string[] Animations)[] RequiredAnimationPlayers =
-    [
-        ("AnimationPlayer", [IdleAnimation, HurtAnimation]),
-        ("BreathAnimationPlayer", ["breath_preview"]),
-        ("MicroMotionAnimationPlayer", ["micro_preview"]),
-        ("BlinkAnimationPlayer", ["blink_preview"])
-    ];
+    internal const string RiggedScenePath =
+        MainFile.ResPath + "/scenes/charui/clear_dress/sakura.tscn";
 
     private readonly Sprite2D _body;
-    private readonly AnimationPlayer _primaryAnimationPlayer;
-    private readonly Vector2 _alignmentPosition;
+    private readonly Node2D _rig;
+    private Creature? _lastTarget;
+    private static readonly StringName LookTarget = "look_target";
+    private readonly AnimationPlayer _player;
     private readonly Color _originalSelfModulate;
 
     private SakuraStandeeIdleController(Sprite2D body, Node2D layers)
     {
         _body = body;
-        _primaryAnimationPlayer = layers.GetNode<AnimationPlayer>("AnimationPlayer");
-        _primaryAnimationPlayer.AnimationFinished += OnAnimationFinished;
-        _alignmentPosition = GetAlignmentPosition(body, layers);
+        _rig = layers;
+        _player = layers.GetNode<AnimationPlayer>("AnimationPlayer");
         _originalSelfModulate = body.SelfModulate;
         Name = NodeName;
         AddChild(layers);
@@ -95,16 +61,52 @@ internal sealed partial class SakuraStandeeIdleController : Node2D
             return false;
         }
 
-        var hidden = baseSprite.SelfModulate;
-        hidden.A = 0f;
-        baseSprite.SelfModulate = hidden;
+        if (!controller.IsInsideTree())
+            controller.HideStaticStandee();
         return true;
     }
 
-    internal static void ShowStaticStandeeForDeath(Node2D body)
+    // Game over reparents the entire visuals subtree. Each exit restores the
+    // fallback sprite, so every entry (not just _Ready) must hide it again.
+    public override void _EnterTree() => HideStaticStandee();
+
+    private void HideStaticStandee()
     {
-        if (body.GetNodeOrNull<SakuraStandeeIdleController>(NodeName) is { } controller)
-            controller.ShowStaticStandee();
+        var hidden = _body.SelfModulate;
+        hidden.A = 0f;
+        _body.SelfModulate = hidden;
+    }
+
+    // Non-Spine Dead and Revive come from RitsuLib's StartDeathAnim and
+    // StartReviveAnim hooks. Only the standard battle costume owns this rig.
+    internal static ModAnimStateMachine? CreateAnimator(Node visuals)
+    {
+        var controller = visuals.GetNodeOrNull<Node2D>("%Visuals")
+            ?.GetNodeOrNull<SakuraStandeeIdleController>(NodeName);
+        if (controller is null)
+            return null;
+
+        var player = controller._player;
+        var machine = new ModAnimStateMachine(new GodotAnimationPlayerBackend(player));
+        var idle = new ModAnimState("idle_loop", isLooping: true);
+        var attack = new ModAnimState("Attack") { NextState = idle };
+        var hit = new ModAnimState("Hit") { NextState = idle };
+        var death = new ModAnimState("Death");
+        bool Alive() => machine.Current != death;
+
+        // A burst of cards must not keep rewinding the wind-up. The marker
+        // only protects the visible sweep; a hit or death still interrupts it.
+        var recovery = player.GetAnimation("Attack").GetMarkerTime("Contact") + 0.08;
+        bool CanSwing() => Alive() && (player.CurrentAnimation != "Attack"
+            || player.CurrentAnimationPosition >= recovery);
+
+        machine.AddAnyState("Attack", attack, CanSwing);
+        machine.AddAnyState("Cast", attack, CanSwing);
+        machine.AddAnyState("Hit", hit, Alive);
+        machine.AddAnyState("Dead", death, Alive);
+        machine.AddAnyState("Idle", idle, Alive);
+        machine.AddAnyState("Revive", idle);
+        return machine;
     }
 
     internal static SakuraStandeeIdleController? TryGet(NCreature node) =>
@@ -124,28 +126,50 @@ internal sealed partial class SakuraStandeeIdleController : Node2D
     internal float FacingSign =>
         GodotObject.IsInstanceValid(_body) && _body.FlipH ? -1f : 1f;
 
-    internal void PlayHurt()
+    internal void FocusEnemy(Creature target)
     {
-        if (!Visible || !IsInsideTree())
-            return;
-
-        _primaryAnimationPlayer.Play(HurtAnimation);
-        _primaryAnimationPlayer.Seek(0.0, update: true);
+        if (target.IsEnemy)
+            _lastTarget = target;
     }
 
-    public override void _Process(double delta) => SyncFlip();
+    public override void _Process(double delta)
+    {
+        SyncFlip();
+        if (_player.CurrentAnimation == "idle_loop")
+            _rig.Set(LookTarget, FindGazeTarget());
+    }
+
+    private Vector2 FindGazeTarget()
+    {
+        if (NCombatRoom.Instance is not { } room)
+            return Vector2.Zero;
+
+        // Hover wins over the last play. Ignore actors behind us: facing is
+        // controlled by the play and Surrounded hooks, never by eye tracking.
+        var nearest = Vector2.Zero;
+        var selected = Vector2.Zero;
+        foreach (var node in room.CreatureNodes)
+        {
+            if (!node.Entity.IsEnemy || node.Entity.IsDead || !node.IsNodeReady() || !node.IsVisibleInTree())
+                continue;
+
+            var bounds = node.Hitbox.GetGlobalRect();
+            var point = _rig.ToLocal(bounds.Position + bounds.Size * new Vector2(0.5f, 0.38f));
+            if (point.X <= 0f)
+                continue;
+            if (node.IsFocused)
+                return point;
+            if (node.Entity == _lastTarget)
+                selected = point;
+            if (nearest.X == 0f || point.X < nearest.X)
+                nearest = point;
+        }
+        return selected.X > 0f ? selected : nearest;
+    }
 
     public override void _ExitTree()
     {
-        _primaryAnimationPlayer.AnimationFinished -= OnAnimationFinished;
         if (GodotObject.IsInstanceValid(_body) && _body.IsInsideTree())
-            _body.SelfModulate = _originalSelfModulate;
-    }
-
-    private void ShowStaticStandee()
-    {
-        Visible = false;
-        if (GodotObject.IsInstanceValid(_body))
             _body.SelfModulate = _originalSelfModulate;
     }
 
@@ -172,56 +196,23 @@ internal sealed partial class SakuraStandeeIdleController : Node2D
             return null;
         }
 
-        foreach (var path in RequiredTexturedVisualPaths)
-        {
-            if (HasTexture(layers.GetNodeOrNull<Node>(path)))
-                continue;
-
-            layers.Free();
-            MainFile.Logger.Error($"Sakura rigged idle scene is missing a textured visual at {path}.");
-            return null;
-        }
-
-        foreach (var (path, animations) in RequiredAnimationPlayers)
-        {
-            if (layers.GetNodeOrNull<AnimationPlayer>(path) is not { } player
-                || animations.Any(animation => !player.HasAnimation(animation)))
-            {
-                layers.Free();
-                MainFile.Logger.Error($"Sakura rigged idle scene has an invalid animation player at {path}.");
-                return null;
-            }
-        }
-
-        if (layers.GetNodeOrNull<Marker2D>("CanvasOrigin") is null)
+        if (layers.GetNodeOrNull<AnimationPlayer>("AnimationPlayer") is not { } player
+            || !player.HasAnimation("idle_loop") || !player.HasAnimation("Attack")
+            || !player.HasAnimation("Hit") || !player.HasAnimation("Death")
+            || !player.GetAnimation("Attack").HasMarker("Contact")
+            || layers.GetScript().VariantType == Variant.Type.Nil
+            || layers.FindChildren("*", "MeshInstance2D").OfType<MeshInstance2D>().Any(m =>
+                m.Mesh is null || m.Material is not ShaderMaterial { Shader: not null }
+                || (m.Name != "NearArm" && m.Name != "FarArm" && m.Texture is null))
+            || layers.FindChildren("*", "Sprite2D").OfType<Sprite2D>().Any(s => s.Texture is null)
+            || layers.FindChildren("*", "Polygon2D").OfType<Polygon2D>().Any(p => p.Texture is null))
         {
             layers.Free();
-            MainFile.Logger.Error("Sakura layered idle scene is missing its CanvasOrigin marker.");
+            MainFile.Logger.Error($"Incomplete Sakura combat rig: {RiggedScenePath}.");
             return null;
         }
 
         return layers;
-    }
-
-    private static bool HasTexture(Node? node) => node switch
-    {
-        Sprite2D { Texture: not null } => true,
-        Polygon2D { Texture: not null } => true,
-        _ => false
-    };
-
-    private void OnAnimationFinished(StringName animation)
-    {
-        if (animation.ToString() == HurtAnimation && Visible && IsInsideTree())
-            _primaryAnimationPlayer.Play(IdleAnimation);
-    }
-
-    private static Vector2 GetAlignmentPosition(Sprite2D body, Node2D layers)
-    {
-        var textureTopLeft = body.Offset;
-        if (body.Centered)
-            textureTopLeft -= body.Texture!.GetSize() * 0.5f;
-        return textureTopLeft - layers.GetNode<Marker2D>("CanvasOrigin").Position;
     }
 
     internal void ForceSyncFlip() => SyncFlip();
@@ -235,21 +226,6 @@ internal sealed partial class SakuraStandeeIdleController : Node2D
         }
         var flip = new Vector2(_body.FlipH ? -1f : 1f, _body.FlipV ? -1f : 1f);
         Scale = flip;
-        Position = _alignmentPosition * flip;
-    }
-}
-
-[HarmonyLib.HarmonyPatch(typeof(NCreature), nameof(NCreature.SetAnimationTrigger))]
-internal static class SakuraRiggedStandeeHitPatch
-{
-    private static void Postfix(NCreature __instance, string trigger)
-    {
-        if (trigger == "Hit"
-            && __instance.Entity.Player is { } player
-            && SakuraStarterCompatibility.IsKinomotoSakura(player))
-        {
-            SakuraStandeeIdleController.TryGet(__instance)?.PlayHurt();
-        }
     }
 }
 
@@ -263,7 +239,6 @@ internal static class SakuraStaticDeathStandeePatch
             || __instance.Visuals.GetNodeOrNull<Node2D>("%Visuals") is not { } body)
             return;
 
-        SakuraStandeeIdleController.ShowStaticStandeeForDeath(body);
         SakuraChibiStandeeIdleController.ShowStaticStandeeForDeath(body);
     }
 }
@@ -273,19 +248,20 @@ internal static class SakuraCombatFacingCardPatch
 {
     private static void Prefix(ICombatState combatState, CardPlay cardPlay)
     {
-        if (cardPlay.Target is null || cardPlay.Card.Owner?.Creature is not { } player)
+        if (cardPlay.Card.Owner?.Creature is not { } player)
             return;
         if (!SakuraStarterCompatibility.IsKinomotoSakura(cardPlay.Card.Owner))
             return;
         if (cardPlay.Card.Type != CardType.Attack && cardPlay.Card.TargetType != TargetType.AnyEnemy)
             return;
 
-        if (NCombatRoom.Instance is { } room
-            && room.GetCreatureNode(player) is { } playerNode
-            && room.GetCreatureNode(cardPlay.Target) is { } targetNode)
+        if (NCombatRoom.Instance is not { } room || room.GetCreatureNode(player) is not { } playerNode)
+            return;
+
+        if (cardPlay.Target is { } target && room.GetCreatureNode(target) is { } targetNode)
         {
-            var faceLeft = targetNode.GlobalPosition.X < playerNode.GlobalPosition.X;
-            SakuraStandeeVisuals.SetFacing(playerNode, faceLeft);
+            SakuraStandeeVisuals.SetFacing(playerNode, targetNode.GlobalPosition.X < playerNode.GlobalPosition.X);
+            SakuraStandeeIdleController.TryGet(playerNode)?.FocusEnemy(target);
         }
     }
 }
@@ -308,6 +284,7 @@ internal static class SakuraCombatFacingPotionPatch
         {
             var faceLeft = targetNode.GlobalPosition.X < playerNode.GlobalPosition.X;
             SakuraStandeeVisuals.SetFacing(playerNode, faceLeft);
+            SakuraStandeeIdleController.TryGet(playerNode)?.FocusEnemy(target);
         }
     }
 }

@@ -66,11 +66,14 @@ public abstract class FourthActMonsterTemplate : ModMonsterTemplate
 
     public sealed override IEnumerable<string> AssetPaths =>
         MonsterAssetPaths
+            .Concat(RigScene is { } scene ? [scene] : Array.Empty<string>())
             .Concat(EffectIds().Distinct().Select(FourthActFxScenes.PathFor))
             .Append(FourthActElements.StandeeShaderPath(Element))
             .Distinct();
 
     protected virtual IEnumerable<string> MonsterAssetPaths => [CustomVisualsPath!];
+
+    internal virtual string? RigScene => null;
 
     protected virtual NCreatureVisuals? CreateStandee() =>
         SakuraStandeeVisuals.CreateFourthActEnemy(CustomVisualsPath!, StandeeLabel);
@@ -99,6 +102,8 @@ public abstract class FourthActMonsterTemplate : ModMonsterTemplate
     protected sealed override NCreatureVisuals? TryCreateCreatureVisuals()
     {
         var visuals = CreateStandee();
+        if (visuals is not null && RigScene is { } scene)
+            FourthActRigActor.Attach(visuals, scene);
         if (visuals is not null)
             FourthActStandeeMaterial.Attach(visuals, this);
         return visuals;
@@ -118,7 +123,12 @@ public abstract class FourthActMonsterTemplate : ModMonsterTemplate
 
     // A hit normally flashes the body; a monster that shows hits another way (The Nothing's
     // sphere ripples where it was struck) plays that here and returns true.
-    internal virtual bool TryPlayStandeeHit(NCreature node) => false;
+    internal virtual bool TryPlayStandeeHit(NCreature node)
+    {
+        if (RigScene is not null)
+            FourthActRigActor.Find(node)?.Begin("Hit");
+        return false; // Keep the element flash, even between strikes that cannot be interrupted.
+    }
 
     // NextMove is the move being performed for the whole of MonsterModel.PerformMove, so a
     // method shared by several moves resolves under whichever one is running.

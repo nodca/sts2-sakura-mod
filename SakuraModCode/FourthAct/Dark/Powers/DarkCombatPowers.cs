@@ -44,27 +44,10 @@ public sealed class DarknessPower : SakuraPowerModel
     }
 }
 
-public sealed class DarkSovereigntyPower : SakuraPowerModel
+public sealed class DarkSovereigntyPower : SakuraElementSovereigntyPower
 {
     protected override string IconFileName => "fourth_act/dark_sovereignty.png";
-    public override PowerType Type => PowerType.Buff;
-    public override PowerStackType StackType => PowerStackType.Single;
-    public override int DisplayAmount => -1;
-    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-        [SakuraCardHoverTips.StaticTip("SAKURAMOD-WINDY_STATE"), SakuraCardHoverTips.StaticTip("SAKURAMOD-WATERY_STATE")];
-
-    public override bool TryModifyPowerAmountReceived(PowerModel canonicalPower, Creature target, decimal amount, Creature? applier, out decimal modifiedAmount)
-    {
-        if (target.IsPlayer && amount > 0 && canonicalPower is ClassicWindyPower or ClassicWindyPermanentPower or ClassicWateryPower or ClassicWateryPermanentPower)
-        {
-            modifiedAmount = 0;
-            Flash();
-            SakuraElementStateHud.NotifyPrevented(target.Player, SakuraElementState.LocksForPower(canonicalPower));
-            return true;
-        }
-        modifiedAmount = amount;
-        return false;
-    }
+    internal override SakuraElementSet LockedElements => SakuraElementSet.Wind | SakuraElementSet.Water;
 }
 
 public sealed class DarkBattlePower : SakuraPowerModel, IMaxHandSizeModifier

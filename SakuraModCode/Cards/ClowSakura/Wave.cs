@@ -38,6 +38,8 @@ public class ClowWave() : ClowCard(1, CardType.Power, CardRarity.Uncommon, Targe
 
 public class SakuraWave() : SakuraFormCard(1, CardType.Skill, TargetType.None)
 {
+    internal override IEnumerable<Type> ReferencedCardTypes => GeneratedCardTypes;
+
     internal static IReadOnlyList<Type> GeneratedCardTypes { get; } =
         [typeof(ClowWindy), typeof(ClowWatery), typeof(ClowFirey), typeof(ClowEarthy)];
 

@@ -13,9 +13,13 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class Gale() : TransparentExtraEffectCard(0, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy)
 {
+    private protected override IEnumerable<string> EffectRunAssetPaths =>
+        CelVfxSession.WithSharedAssets(GaleGustVfx.AssetPaths);
+
     public override IEnumerable<CardKeyword> CanonicalKeywords => [SakuraKeywords.Wind];
     internal override IEnumerable<string> ReferencedStaticHoverTipKeys =>
         [SakuraCardHoverTips.TemporaryTipKey];
+    internal override bool UsesNativeAttackAnimation => true;
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new DamageVar(5, ValueProp.Move),
@@ -36,8 +40,7 @@ public class Gale() : TransparentExtraEffectCard(0, CardType.Attack, CardRarity.
                 play,
                 target,
                 DynamicVars.Damage.IntValue,
-                DynamicVars.Damage.Props,
-                keepAttackerAnim: true);
+                DynamicVars.Damage.Props);
 
             if (activation.IsActive)
                 await ApplyExtraEffect(choiceContext);

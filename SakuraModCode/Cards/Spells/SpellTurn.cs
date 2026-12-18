@@ -27,6 +27,12 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class SpellTurn() : SpellCard(-2, CardType.Skill, CardRarity.Token, TargetType.None)
 {
+    internal override IEnumerable<CardKeyword> ReferencedKeywords =>
+        [SakuraKeywords.Purge, SakuraKeywords.SakuraCard];
+
+    private protected override IEnumerable<string> EffectRunAssetPaths =>
+        SpellTurnTransformationVfx.AssetPaths;
+
     private static LocString Prompt => CardLoc<SpellTurn>("selectionPrompt");
 
     public override int MaxUpgradeLevel => 0;

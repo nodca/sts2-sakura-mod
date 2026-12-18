@@ -25,6 +25,9 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class Reversal() : TransparentExtraEffectCard(0, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy)
 {
+    private protected override IEnumerable<string> EffectRunAssetPaths =>
+        ReversalPlateMotif.AssetPaths;
+
     public override IEnumerable<CardKeyword> CanonicalKeywords => [SakuraKeywords.Wind];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>

@@ -20,6 +20,9 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class Shade() : TransparentExtraEffectCard(2, CardType.Skill, CardRarity.Uncommon, TargetType.AllEnemies)
 {
+    private protected override IEnumerable<string> EffectRunAssetPaths =>
+        CelVfxSession.WithSharedAssets(ShadeGroundDragonVfx.AssetPaths);
+
     internal const int ExtraBlock = 14;
 
     public override bool GainsBlock => true;

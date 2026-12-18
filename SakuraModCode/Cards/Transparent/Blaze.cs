@@ -21,6 +21,9 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class Blaze() : TransparentExtraEffectCard(3, CardType.Attack, CardRarity.Rare, TargetType.AnyEnemy)
 {
+    private protected override IEnumerable<string> EffectRunAssetPaths =>
+        CelVfxSession.WithSharedAssets(BlazePhoenixVfx.AssetPaths);
+
     internal const int MaxCardsToExhaust = 3;
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => [SakuraKeywords.Fire];

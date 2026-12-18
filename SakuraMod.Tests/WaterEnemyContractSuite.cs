@@ -34,12 +34,10 @@ public sealed class WaterEnemyContractSuite
     {
         Assert.True(RegressionTestHarness.DeclaresMethod<WaterFrozenPower>("ShouldPlay"));
         Assert.True(RegressionTestHarness.DeclaresMethod<DrenchedPower>("TryModifyEnergyCostInCombat"));
-        Assert.True(RegressionTestHarness.DeclaresMethod<WaterSovereigntyPower>("TryModifyPowerAmountReceived"));
         Assert.True(RegressionTestHarness.DeclaresMethod<FreezeMonster>("AfterDamageReceived"));
         Assert.False(new WaterFrozenPower().ShouldScaleInMultiplayer);
         Assert.False(new DrenchedPower().ShouldScaleInMultiplayer);
         Assert.False(new WaterReservoirPower().ShouldScaleInMultiplayer);
-        Assert.Equal(SakuraElementSet.Water, SakuraElementState.LocksFromSovereignty(false, false, true));
     }
 
     [Fact]

@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using MegaCrit.Sts2.Core.Models;
 using SakuraMod.SakuraModCode.Cards;
 using SakuraMod.SakuraModCode.Character;
+using SakuraMod.SakuraModCode.FourthAct;
 using SakuraMod.SakuraModCode.FourthAct.Dark.Powers;
 using SakuraMod.SakuraModCode.FourthAct.Earth.Powers;
 using SakuraMod.SakuraModCode.FourthAct.Fire.Powers;
@@ -58,16 +59,6 @@ public sealed class FourthActPowerTextSuite
             Assert.Equal(titles[index], zhs[$"{key}.title"]);
             Assert.StartsWith("玩家无法获得临时或永久的[gold]", zhs[$"{key}.description"]);
         }
-    }
-
-    [Fact]
-    public void LightSovereigntyOwnsTheFireAndEarthLock()
-    {
-        Assert.True(RegressionTestHarness.DeclaresMethod<LightSovereigntyPower>("TryModifyPowerAmountReceived"));
-        Assert.False(RegressionTestHarness.DeclaresMethod<LightBattlePower>("TryModifyPowerAmountReceived"));
-        Assert.Equal(
-            SakuraElementSet.Fire | SakuraElementSet.Earth,
-            SakuraElementState.LocksFromSovereignty(false, false, false, false, light: true));
     }
 
     [Fact]

@@ -24,6 +24,9 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class Gravitation() : TransparentCard(0, CardType.Skill, CardRarity.Rare, TargetType.Self)
 {
+    private protected override IEnumerable<string> EffectRunAssetPaths =>
+        GravitationHoldVisual.AssetPaths;
+
     public override IEnumerable<CardKeyword> CanonicalKeywords => [SakuraKeywords.Wind];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         [new DynamicVar(GravitationHoldPower.ReturnDamageVar, 5)];

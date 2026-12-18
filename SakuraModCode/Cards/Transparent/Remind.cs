@@ -25,6 +25,9 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class Remind() : TransparentExtraEffectCard(0, CardType.Skill, CardRarity.Rare, TargetType.Self)
 {
+    private protected override IEnumerable<string> EffectRunAssetPaths =>
+        CelVfxSession.WithSharedAssets(RemindVfx.AssetPaths);
+
     private static LocString SelectionPrompt => CardLoc<Remind>("selectionPrompt");
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => [SakuraKeywords.Fire];

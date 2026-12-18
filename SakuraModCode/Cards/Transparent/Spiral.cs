@@ -25,6 +25,9 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class Spiral() : TransparentExtraEffectCard(0, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
 {
+    private protected override IEnumerable<string> EffectRunAssetPaths =>
+        CelVfxSession.WithSharedAssets(SpiralCorridorVfx.AssetPaths);
+
     public override IEnumerable<CardKeyword> CanonicalKeywords => [SakuraKeywords.Wind];
     internal override IEnumerable<string> ReferencedStaticHoverTipKeys =>
         [SakuraMemoryPile.PileId, SakuraCardHoverTips.TemporaryTipKey];

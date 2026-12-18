@@ -27,6 +27,8 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class ClowSleep() : ClowExtraEffectCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.AnyEnemy)
 {
+    internal override IEnumerable<Type> ReferencedPowerTypes => [typeof(ClassicSleepPower)];
+
     public override SakuraElementSet Elements => SakuraElementSet.Wind;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Magic", 2)];
@@ -50,6 +52,8 @@ public class ClowSleep() : ClowExtraEffectCard(1, CardType.Skill, CardRarity.Unc
 
 public class SakuraSleep() : SakuraFormCard(1, CardType.Skill, TargetType.AnyEnemy)
 {
+    internal override IEnumerable<Type> ReferencedPowerTypes => [typeof(ClassicSleepPower)];
+
     public override SakuraElementSet Elements => SakuraElementSet.Wind;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Magic", 4)];

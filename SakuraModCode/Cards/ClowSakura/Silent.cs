@@ -27,6 +27,12 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class ClowSilent() : ClowExtraEffectCard(1, CardType.Skill, CardRarity.Common, TargetType.None)
 {
+    internal override IEnumerable<Type> ReferencedPowerTypes =>
+        [typeof(MegaCrit.Sts2.Core.Models.Powers.BufferPower)];
+
+    private protected override IEnumerable<string> EffectRunAssetPaths =>
+        SilentQuietVisual.AssetPaths;
+
     public override SakuraElementSet Elements => SakuraElementSet.Water;
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play)
@@ -47,6 +53,12 @@ public class ClowSilent() : ClowExtraEffectCard(1, CardType.Skill, CardRarity.Co
 
 public class SakuraSilent() : SakuraFormCard(1, CardType.Skill, TargetType.None)
 {
+    internal override IEnumerable<Type> ReferencedPowerTypes =>
+        [typeof(MegaCrit.Sts2.Core.Models.Powers.BufferPower)];
+
+    private protected override IEnumerable<string> EffectRunAssetPaths =>
+        SilentQuietVisual.AssetPaths;
+
     public override SakuraElementSet Elements => SakuraElementSet.Water;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<BufferPower>(2)];

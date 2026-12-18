@@ -27,6 +27,9 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class ClowReturn() : ClowCard(1, CardType.Power, CardRarity.Rare, TargetType.None)
 {
+    internal override IEnumerable<Type> ReferencedCardTypes =>
+        IsUpgraded ? [] : [typeof(MegaCrit.Sts2.Core.Models.Cards.Void)];
+
     private const int Duration = 2;
     private const int VoidCount = 2;
 

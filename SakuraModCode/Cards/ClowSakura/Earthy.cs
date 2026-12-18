@@ -27,6 +27,8 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class ClowEarthy() : ClowCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.None)
 {
+    internal override IEnumerable<Type> ReferencedCardTypes => [typeof(SpellLeiDi)];
+
     public override SakuraElementSet Elements => SakuraElementSet.Earth;
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Magic", 1)];
 
@@ -41,6 +43,8 @@ public class ClowEarthy() : ClowCard(1, CardType.Skill, CardRarity.Uncommon, Tar
 
 public class SakuraEarthy() : SakuraFormCard(1, CardType.Power, TargetType.None)
 {
+    internal override IEnumerable<Type> ReferencedCardTypes => [typeof(SpellLeiDi)];
+
     public override SakuraElementSet Elements => SakuraElementSet.Earth;
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play)

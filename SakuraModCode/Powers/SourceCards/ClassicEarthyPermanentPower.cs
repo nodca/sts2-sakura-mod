@@ -31,6 +31,8 @@ public class ClassicEarthyPermanentPower : SakuraPermanentElementPower
 {
     protected override string IconFileName => "earthy_power_sakuracard.png";
 
+    internal override SakuraElement Element => SakuraElement.Earth;
+
     protected override CardModel CreateSpell(ICombatState combatState, Player player) =>
         combatState.CreateCard<SpellLeiDi>(player);
 }

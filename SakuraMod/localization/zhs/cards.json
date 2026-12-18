@@ -70,7 +70,7 @@
   "SAKURA_MOD_CARD_GRAVITATION.title": "引力",
   "SAKURA_MOD_CARD_GRAVITATION.description": "[gold]风[/gold]\n本回合，你打出或丢弃的牌（X费牌除外）不进入[gold]弃牌堆[/gold]，改为回到你的[gold]手牌[/gold]。每次回手，其耗能增加{energyPrefix:energyIcons(1)}，并对所有敌人造成{ReturnDamage:diff()}点伤害。",
   "SAKURA_MOD_CARD_MIRAGE.title": "幻影",
-  "SAKURA_MOD_CARD_MIRAGE.description": "[gold]水[/gold]\n选择1名敌人。\n该敌人下回合造成的攻击伤害变为0。",
+  "SAKURA_MOD_CARD_MIRAGE.description": "[gold]水[/gold]\n选择1名敌人。\n该敌人本回合造成的攻击伤害变为0。",
   "SAKURA_MOD_CARD_MIRAGE.extraDescription": "[gold]额外效果：[/gold]改为对所有敌人生效。",
   "SAKURA_MOD_CARD_RECORD.title": "记录",
   "SAKURA_MOD_CARD_RECORD.description": "[gold]水[/gold]\n记录你本回合接下来打出的3张牌。下回合开始时，将它们的[red]遗忘[/red]复制加入你的[gold]手牌[/gold]，其当回合耗能为0{energyPrefix:energyIcons(1)}。",

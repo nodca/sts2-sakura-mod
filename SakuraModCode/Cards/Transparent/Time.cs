@@ -24,6 +24,9 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class Time() : TransparentCard(3, CardType.Skill, CardRarity.Rare, TargetType.Self)
 {
+    private protected override IEnumerable<string> EffectRunAssetPaths =>
+        CelVfxSession.WithSharedAssets(TimeStopVfx.AssetPaths);
+
     public override IEnumerable<CardKeyword> CanonicalKeywords => [SakuraKeywords.Fire, CardKeyword.Exhaust];
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play, SakuraExtraEffectActivation activation)

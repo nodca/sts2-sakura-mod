@@ -13,6 +13,9 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class Hail() : TransparentCard(1, CardType.Attack, CardRarity.Uncommon, TargetType.AllEnemies)
 {
+    private protected override IEnumerable<string> EffectRunAssetPaths =>
+        CelVfxSession.WithSharedAssets(HailStormVfx.AssetPaths, FreezeShellVisual.AssetPaths);
+
     public override IEnumerable<CardKeyword> CanonicalKeywords => [SakuraKeywords.Water];
     internal override IEnumerable<CardKeyword> ReferencedKeywords => [SakuraKeywords.Frostbite];
 

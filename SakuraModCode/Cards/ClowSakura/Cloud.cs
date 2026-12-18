@@ -27,6 +27,9 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class ClowCloud() : ClowExtraEffectCard(1, CardType.Skill, CardRarity.Common, TargetType.None)
 {
+    private protected override IEnumerable<string> EffectRunAssetPaths =>
+        CelVfxSession.WithSharedAssets(CloudRainWeatherVfx.AssetPaths);
+
     internal const int ExtraBlock = 12;
 
     public override bool GainsBlock => true;
@@ -57,6 +60,9 @@ public class ClowCloud() : ClowExtraEffectCard(1, CardType.Skill, CardRarity.Com
 
 public class SakuraCloud() : SakuraFormCard(1, CardType.Skill, TargetType.None)
 {
+    private protected override IEnumerable<string> EffectRunAssetPaths =>
+        CelVfxSession.WithSharedAssets(CloudRainWeatherVfx.AssetPaths);
+
     public override bool GainsBlock => true;
     public override SakuraElementSet Elements => SakuraElementSet.Water;
     protected override IEnumerable<DynamicVar> CanonicalVars => [new SakuraSourceBlockVar(16, ValueProp.Move)];

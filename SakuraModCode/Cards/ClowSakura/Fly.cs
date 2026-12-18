@@ -27,6 +27,9 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class ClowFly() : ClowExtraEffectCard(0, CardType.Skill, CardRarity.Rare, TargetType.None)
 {
+    internal override IEnumerable<Type> ReferencedPowerTypes =>
+        [typeof(AirbornePower)];
+
     private const int ExtraAirborne = 1;
 
     public override SakuraElementSet Elements => SakuraElementSet.Wind;

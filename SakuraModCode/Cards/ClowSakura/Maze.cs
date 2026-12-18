@@ -27,6 +27,9 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class ClowMaze() : ClowExtraEffectCard(2, CardType.Skill, CardRarity.Common, TargetType.None)
 {
+    internal override IEnumerable<Type> ReferencedCardTypes =>
+        [typeof(MegaCrit.Sts2.Core.Models.Cards.Dazed)];
+
     private const int ExtraBlock = 14;
 
     public override bool GainsBlock => true;

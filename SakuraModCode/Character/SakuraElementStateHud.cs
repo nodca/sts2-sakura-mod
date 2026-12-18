@@ -15,11 +15,7 @@ using MegaCrit.Sts2.Core.TestSupport;
 using SakuraMod.SakuraModCode.Cards;
 using SakuraMod.SakuraModCode.Powers;
 using SakuraMod.SakuraModCode.Character;
-using SakuraMod.SakuraModCode.FourthAct.Dark.Powers;
-using SakuraMod.SakuraModCode.FourthAct.Wind.Powers;
-using SakuraMod.SakuraModCode.FourthAct.Water.Powers;
-using SakuraMod.SakuraModCode.FourthAct.Fire.Powers;
-using SakuraMod.SakuraModCode.FourthAct.Earth.Powers;
+using SakuraMod.SakuraModCode.FourthAct;
 using STS2RitsuLib;
 using STS2RitsuLib.Patching.Core;
 using STS2RitsuLib.Patching.Models;
@@ -311,7 +307,7 @@ internal static class SakuraElementStateHud
 
         private void RefreshForSovereignty(PowerModel power)
         {
-            if (power is WindSovereigntyPower or DarkSovereigntyPower or WaterSovereigntyPower or FireSovereigntyPower or LightSovereigntyPower or EarthSovereigntyPower)
+            if (power is SakuraElementSovereigntyPower)
                 Refresh(animate: false);
         }
 
@@ -414,7 +410,7 @@ internal static class SakuraElementStateHud
         private void ShowHoverTip(SakuraElement facet)
         {
             HideHoverTip();
-            var key = SakuraSourceCardText.ElementStateTipKey(facet);
+            var key = SakuraCardHoverTips.ElementStateTipKey(facet);
             var tips = new List<IHoverTip>
             {
                 new HoverTip(
@@ -423,27 +419,8 @@ internal static class SakuraElementStateHud
             };
             if (_lockedStates.HasElement(facet))
             {
-                if (facet == SakuraElement.Wind
-                    && _combatState.Enemies.Any(static enemy => enemy.IsAlive && enemy.HasPower<WindSovereigntyPower>()))
-                {
-                    tips.Add(HoverTipFactory.FromPower<WindSovereigntyPower>());
-                }
-                if (_combatState.Enemies.Any(static enemy => enemy.IsAlive && enemy.HasPower<DarkSovereigntyPower>()))
-                    tips.Add(HoverTipFactory.FromPower<DarkSovereigntyPower>());
-                if (facet == SakuraElement.Water
-                    && _combatState.Enemies.Any(static enemy => enemy.IsAlive && enemy.HasPower<WaterSovereigntyPower>()))
-                {
-                    tips.Add(HoverTipFactory.FromPower<WaterSovereigntyPower>());
-                }
-                if (facet == SakuraElement.Fire
-                    && _combatState.Enemies.Any(static enemy => enemy.IsAlive && enemy.HasPower<FireSovereigntyPower>()))
-                    tips.Add(HoverTipFactory.FromPower<FireSovereigntyPower>());
-                if (facet is SakuraElement.Fire or SakuraElement.Earth
-                    && _combatState.Enemies.Any(static enemy => enemy.IsAlive && enemy.HasPower<LightSovereigntyPower>()))
-                    tips.Add(HoverTipFactory.FromPower<LightSovereigntyPower>());
-                if (facet == SakuraElement.Earth
-                    && _combatState.Enemies.Any(static enemy => enemy.IsAlive && enemy.HasPower<EarthSovereigntyPower>()))
-                    tips.Add(HoverTipFactory.FromPower<EarthSovereigntyPower>());
+                foreach (var powerType in SakuraElementState.SovereigntyPowerTypesLocking(_combatState, facet))
+                    tips.Add(SakuraCardHoverTips.PowerTip(powerType));
             }
             NHoverTipSet.CreateAndShow(Root, tips, HoverTipAlignment.Right);
         }

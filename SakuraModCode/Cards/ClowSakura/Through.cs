@@ -11,6 +11,8 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class ClowThrough() : ClowCard(2, CardType.Power, CardRarity.Rare, TargetType.None)
 {
+    internal override IEnumerable<string> ReferencedStaticHoverTipKeys => [SakuraMemoryPile.PileId];
+
     private const int PoisonPerCard = 2;
 
     public override SakuraElementSet Elements => SakuraElementSet.Earth;
@@ -24,6 +26,8 @@ public class ClowThrough() : ClowCard(2, CardType.Power, CardRarity.Rare, Target
 
 public class SakuraThrough() : SakuraFormCard(1, CardType.Power, TargetType.None)
 {
+    internal override IEnumerable<string> ReferencedStaticHoverTipKeys => [SakuraMemoryPile.PileId];
+
     private const int PoisonPerCard = 4;
 
     public override SakuraElementSet Elements => SakuraElementSet.Earth;

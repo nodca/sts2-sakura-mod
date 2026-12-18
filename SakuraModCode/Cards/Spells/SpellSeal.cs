@@ -27,14 +27,14 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class SpellSeal() : SpellCard(2, CardType.Attack, CardRarity.Basic, TargetType.AnyEnemy)
 {
+    internal override bool UsesNativeAttackAnimation => true;
     protected override IEnumerable<DynamicVar> CanonicalVars => [new SakuraSourceDamageVar(14, ValueProp.Move), new DynamicVar("WandChargeGain", ClassicSealedWandRelic.DefaultSealExtraGain)];
 
     protected override async Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play)
     {
         SakuraVoicePlayback.TryPlay(this);
         await DealDamage(choiceContext, play, RequiredTarget(play), DynamicVars.Damage.IntValue,
-            hitVfx: SakuraNativeHitFx.Blunt, hitTmpSfx: SakuraNativeHitFx.HeavyTmpSfx,
-            keepAttackerAnim: true);
+            hitVfx: SakuraNativeHitFx.Blunt, hitTmpSfx: SakuraNativeHitFx.HeavyTmpSfx);
     }
 
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(4);

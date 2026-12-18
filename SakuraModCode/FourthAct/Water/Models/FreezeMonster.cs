@@ -8,7 +8,6 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.MonsterMoves;
 using MegaCrit.Sts2.Core.MonsterMoves.Intents;
 using MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine;
-using MegaCrit.Sts2.Core.Nodes.Combat;
 using SakuraMod.SakuraModCode.FourthAct.Water;
 using SakuraMod.SakuraModCode.FourthAct.Visuals;
 using MegaCrit.Sts2.Core.ValueProps;
@@ -26,11 +25,11 @@ namespace SakuraMod.SakuraModCode.FourthAct.Water.Models;
 public sealed class FreezeMonster : FourthActMonsterTemplate
 {
     private static readonly FourthActMove HeavyStrikeMove = new("HEAVY_STRIKE", new(FourthActElement.Ice,
-        Cue.FrostCast, Cue.HeavyHit, Fx.IceGather, ImpactCycle: [Fx.IceSpikeA, Fx.IceSpikeB]));
+        Cue.FrostCast, Cue.HeavyHit, Fx.IceGather, ImpactCycle: [Fx.IceSpikeA, Fx.IceSpikeB], RigClip: "HeavyStrike"));
     private static readonly FourthActMove ColdBlowMove = new("COLD_BLOW", new(FourthActElement.Ice, Cue.FrostCast,
-        Cue.BluntHit, Fx.FrostGather, Fx.FrostBlast));
+        Cue.BluntHit, Fx.FrostGather, Fx.FrostBlast, RigClip: "ColdBlow"));
     private static readonly FourthActMove IceFormationMove = new("ICE_FORMATION", new(FourthActElement.Ice,
-        Cue.IceForm, ImpactFx: Fx.IceWall, ImpactAnchor: FourthActFxAnchor.Feet));
+        Cue.IceForm, ImpactFx: Fx.IceWall, ImpactAnchor: FourthActFxAnchor.Feet, RigClip: "IceFormation"));
 
     internal override FourthActElement Element => FourthActElement.Ice;
     internal override FourthActFxId? Ambient => FourthActFxId.FrostMist;
@@ -46,22 +45,8 @@ public sealed class FreezeMonster : FourthActMonsterTemplate
     // Vanilla's stone-bodied Skulking Colony pairs this hurt cry with the same Stone impact.
     public override string? HurtSfx => "event:/sfx/enemy/enemy_attacks/skulking_colony/skulking_colony_hurt";
     protected override string StandeeLabel => "The Freeze";
-    protected override IEnumerable<string> MonsterAssetPaths => [WaterEnemyAssets.Freeze, FreezeActor.Scene];
     internal override float DissolveDuration => (60 - 6) / 24f;
-
-    protected override NCreatureVisuals? CreateStandee()
-    {
-        var visuals = base.CreateStandee();
-        if (visuals is not null)
-            FreezeActor.Attach(visuals);
-        return visuals;
-    }
-
-    internal override bool TryPlayStandeeHit(NCreature node)
-    {
-        FreezeActor.Find(node)?.Begin("Hit");
-        return false; // Keep the element flash, even during a retaliatory hit.
-    }
+    internal override string RigScene => FourthActRigActor.FreezeScene;
 
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {

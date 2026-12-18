@@ -12,6 +12,7 @@ using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using SakuraMod.SakuraModCode.Cards;
 using SakuraMod.SakuraModCode.Character;
+using SakuraMod.SakuraModCode.FourthAct;
 using SakuraMod.SakuraModCode.FourthAct.Fire.Cards;
 using SakuraMod.SakuraModCode.FourthAct.Fire.Models;
 using SakuraMod.SakuraModCode.FourthAct.Fire.Visuals;
@@ -92,18 +93,10 @@ public sealed class FireyBlazePower : SakuraPowerModel
     }
 }
 
-public sealed class FireSovereigntyPower : SakuraPowerModel
+public sealed class FireSovereigntyPower : SakuraElementSovereigntyPower
 {
     protected override string IconFileName => "fourth_act/fire_sovereignty.png";
-    public override PowerType Type => PowerType.Buff;
-    public override PowerStackType StackType => PowerStackType.Single;
-    public override int DisplayAmount => -1;
-    protected override IEnumerable<IHoverTip> AdditionalHoverTips => [SakuraCardHoverTips.StaticTip("SAKURAMOD-FIREY_STATE")];
-    public override bool TryModifyPowerAmountReceived(PowerModel power, Creature target, decimal amount, Creature? applier, out decimal modified)
-    {
-        if (target.IsPlayer && amount > 0 && power is ClassicFireyPower or ClassicFireyPermanentPower) { modified = 0; Flash(); SakuraElementStateHud.NotifyPrevented(target.Player, SakuraElementSet.Fire); return true; }
-        modified = amount; return false;
-    }
+    internal override SakuraElementSet LockedElements => SakuraElementSet.Fire;
 }
 
 public sealed class LightBattlePower : SakuraPowerModel
@@ -118,19 +111,10 @@ public sealed class LightBattlePower : SakuraPowerModel
         Owner.IsAlive && card.Owner?.Creature.IsPlayer == true && !card.IsTemporary() && keywords.Add(CardKeyword.Retain);
 }
 
-public sealed class LightSovereigntyPower : SakuraPowerModel
+public sealed class LightSovereigntyPower : SakuraElementSovereigntyPower
 {
     protected override string IconFileName => "fourth_act/light_sovereignty.png";
-    public override PowerType Type => PowerType.Buff;
-    public override PowerStackType StackType => PowerStackType.Single;
-    public override int DisplayAmount => -1;
-    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-        [SakuraCardHoverTips.StaticTip("SAKURAMOD-FIREY_STATE"), SakuraCardHoverTips.StaticTip("SAKURAMOD-EARTHY_STATE")];
-    public override bool TryModifyPowerAmountReceived(PowerModel power, Creature target, decimal amount, Creature? applier, out decimal modified)
-    {
-        if (target.IsPlayer && amount > 0 && power is ClassicFireyPower or ClassicFireyPermanentPower or ClassicEarthyPower or ClassicEarthyPermanentPower) { modified = 0; Flash(); SakuraElementStateHud.NotifyPrevented(target.Player, SakuraElementSet.Fire | SakuraElementSet.Earth); return true; }
-        modified = amount; return false;
-    }
+    internal override SakuraElementSet LockedElements => SakuraElementSet.Fire | SakuraElementSet.Earth;
 }
 
 public sealed class LibraPendulumPower : SakuraPowerModel

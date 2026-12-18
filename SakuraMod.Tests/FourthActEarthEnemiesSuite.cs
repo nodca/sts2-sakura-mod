@@ -1,3 +1,4 @@
+using System.Text.Json;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -44,14 +45,6 @@ public sealed class FourthActEarthEnemiesSuite
         Assert.Equal(expected, EarthEnemyRules.EarthyTremorDamage(sediment, deadly));
 
     [Fact]
-    public void EarthSovereigntyLocksEarthState()
-    {
-        Assert.Equal(SakuraElementSet.Earth, SakuraElementState.LocksFromSovereignty(false, false, false, false, false, earth: true));
-        Assert.Equal(SakuraElementSet.Earth, SakuraElementState.LocksForPower(new ClassicEarthyPower()));
-        Assert.Equal(SakuraElementSet.Earth, SakuraElementState.LocksForPower(new ClassicEarthyPermanentPower()));
-    }
-
-    [Fact]
     public void BuriedCardShufflePatchTargetsCardPileCmdShuffle()
     {
         Assert.False(EarthCombatRules.IsBuried(new ClowWood()));
@@ -62,6 +55,37 @@ public sealed class FourthActEarthEnemiesSuite
         Assert.NotNull(patchAttr);
         Assert.NotNull(typeof(EarthBuriedCardShufflePatch).GetMethod("Prefix"));
         Assert.NotNull(typeof(EarthBuriedCardShufflePatch).GetMethod("Postfix"));
+    }
+
+    [Fact]
+    public void ShadowEchoSelectsTheFourSkinnedMovesAndKeepsTheFullDeathWindow()
+    {
+        var shadow = new ShadowMonster();
+        Assert.Null(shadow.Presentation("SHADOW_ECHO").RigClip);
+        Assert.Equal("ShadowClaws", shadow.Presentation("SHADOW_CLAWS").RigClip);
+        Assert.Equal("ShadowBite", shadow.Presentation("SHADOW_BITE").RigClip);
+        Assert.Equal("ShadowVeil", shadow.Presentation("SHADOW_VEIL").RigClip);
+        Assert.Equal("ShadowSurge", shadow.Presentation("SHADOW_SURGE").RigClip);
+
+        var folder = Path.GetDirectoryName(RegressionTestHarness.FindRepoFile(shadow.RigScene["res://".Length..]))!;
+        using var glb = new BinaryReader(File.OpenRead(Path.Combine(folder, "Shadow.glb")));
+        Assert.Equal("glTF", new string(glb.ReadChars(4)));
+        glb.BaseStream.Position = 12;
+        var length = glb.ReadInt32();
+        Assert.Equal("JSON", new string(glb.ReadChars(4)));
+        using var model = JsonDocument.Parse(glb.ReadBytes(length));
+        var root = model.RootElement;
+        Assert.NotEmpty(root.GetProperty("skins").EnumerateArray());
+        var shapes = root.GetProperty("meshes")[0].GetProperty("extras").GetProperty("targetNames");
+        Assert.Equal("Fallen", shapes[shapes.GetArrayLength() - 1].GetString());
+        var clips = root.GetProperty("animations").EnumerateArray()
+            .ToDictionary(a => a.GetProperty("name").GetString()!);
+        foreach (var name in shadow.Moves.Select(m => m.Presentation.RigClip).OfType<string>().Append("Idle").Append("Hit"))
+            Assert.True(clips.ContainsKey(name), name);
+        var duration = clips["Death"].GetProperty("samplers").EnumerateArray().Max(sampler =>
+            root.GetProperty("accessors")[sampler.GetProperty("input").GetInt32()].GetProperty("max")[0].GetSingle());
+        Assert.Equal(86 / 24f, duration, 4);
+        Assert.Equal(duration, shadow.DeathAnimLengthOverride, 4);
     }
 
     [Fact]
@@ -135,7 +159,6 @@ public sealed class FourthActEarthEnemiesSuite
     [Fact]
     public void EarthPowersUseStandardContracts()
     {
-        Assert.True(RegressionTestHarness.DeclaresMethod<EarthSovereigntyPower>("TryModifyPowerAmountReceived"));
         Assert.True(RegressionTestHarness.DeclaresMethod<ShadowEchoPower>("AfterCardPlayed"));
         Assert.True(RegressionTestHarness.DeclaresMethod<ShadowEchoPower>("AfterSideTurnEnd"));
         Assert.True(RegressionTestHarness.DeclaresMethod<WoodRootedPower>("AfterCardExhausted"));

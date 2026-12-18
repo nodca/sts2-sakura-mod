@@ -36,7 +36,6 @@ public static class SakuraStandeeVisuals
     private static readonly Vector2 CombatVisualSize = new(264f, 468f);
     private static readonly Vector2 CombatVisualTopLeft = new(-132f, -468f);
     private static readonly Vector2 CombatVisualCenter = new(0f, -234f);
-    private static readonly Vector2 SakuraCombatVisualPosition = CombatVisualCenter + Vector2.Down * 16f;
 
     private readonly record struct StandeeLayout(
         float Scale,
@@ -68,10 +67,17 @@ public static class SakuraStandeeVisuals
 
     internal static NCreatureVisuals CreateWithLayeredIdle(string visualPath, string label)
     {
-        var layout = StandardLayout(CombatVisualScale) with
-        {
-            VisualPosition = SakuraCombatVisualPosition
-        };
+        // The shoe soles are 698 source pixels below the rig origin.
+        // Preserve their original clearance above the health bar.
+        const float scale = 0.25f;
+        var layout = new StandeeLayout(
+            scale,
+            new Vector2(0f, -22.56f - 698f * scale),
+            new Rect2(-100f, -300f, 200f, 300f),
+            new Vector2(0f, -160f),
+            new Vector2(0f, -340f),
+            new Vector2(0f, -130f),
+            new Vector2(0f, -286f));
         return Create(
             visualPath,
             label,

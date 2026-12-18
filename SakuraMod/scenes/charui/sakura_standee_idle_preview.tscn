@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="PackedScene" path="res://SakuraMod/scenes/charui/sakura_standee_idle_rigged.tscn" id="1_layers"]
+[ext_resource type="PackedScene" path="res://SakuraMod/scenes/charui/clear_dress/sakura.tscn" id="1_layers"]
 
 [node name="SakuraStandeeIdlePreview" type="Node2D"]
 
@@ -11,5 +11,5 @@ mouse_filter = 2
 color = Color(0.09, 0.12, 0.13, 1)
 
 [node name="CharacterRoot" parent="." instance=ExtResource("1_layers")]
-position = Vector2(960, 456)
+position = Vector2(960, 540)
 scale = Vector2(0.58, 0.58)

@@ -14,6 +14,7 @@ using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using SakuraMod.SakuraModCode.Character;
 using SakuraMod.SakuraModCode.Cards;
+using SakuraMod.SakuraModCode.FourthAct;
 using SakuraMod.SakuraModCode.Powers;
 using STS2RitsuLib.Scaffolding.Content;
 
@@ -92,24 +93,10 @@ public sealed class DrenchedPower : SakuraPowerModel
     { if (side == Owner.Side && participants.Contains(Owner)) await PowerCmd.Remove(this); }
 }
 
-public sealed class WaterSovereigntyPower : SakuraPowerModel
+public sealed class WaterSovereigntyPower : SakuraElementSovereigntyPower
 {
     protected override string IconFileName => "fourth_act/water_sovereignty.png";
-    public override PowerType Type => PowerType.Buff;
-    public override PowerStackType StackType => PowerStackType.Single;
-    public override int DisplayAmount => -1;
-    protected override IEnumerable<IHoverTip> AdditionalHoverTips => [SakuraCardHoverTips.StaticTip("SAKURAMOD-WATERY_STATE")];
-    public override bool TryModifyPowerAmountReceived(PowerModel canonicalPower, Creature target, decimal amount, Creature? applier, out decimal modifiedAmount)
-    {
-        if (target.IsPlayer && canonicalPower is ClassicWateryPower or ClassicWateryPermanentPower && amount > 0)
-        {
-            modifiedAmount = 0;
-            Flash();
-            SakuraElementStateHud.NotifyPrevented(target.Player, SakuraElementSet.Water);
-            return true;
-        }
-        modifiedAmount = amount; return false;
-    }
+    internal override SakuraElementSet LockedElements => SakuraElementSet.Water;
 }
 
 public sealed class WaterReservoirPower : SakuraPowerModel

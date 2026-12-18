@@ -27,6 +27,10 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class ClowSong() : ClowExtraEffectCard(0, CardType.Attack, CardRarity.Uncommon, TargetType.AllEnemies)
 {
+    // The line burst stays declared: it is Song's hit feedback whenever the staff is not drawn.
+    private protected override IEnumerable<string> EffectRunAssetPaths =>
+        [.. CelVfxSession.WithSharedAssets(SongStaffVfx.AssetPaths), .. SakuraNativeHitFx.LineBurstAssetPaths];
+
     private const int ExtraHits = 2;
 
     public override SakuraElementSet Elements => SakuraElementSet.Wind;
@@ -114,6 +118,10 @@ public class ClowSong() : ClowExtraEffectCard(0, CardType.Attack, CardRarity.Unc
 
 public class SakuraSong() : SakuraFormCard(1, CardType.Attack, TargetType.AllEnemies)
 {
+    // The line burst stays declared: it is Song's hit feedback whenever the staff is not drawn.
+    private protected override IEnumerable<string> EffectRunAssetPaths =>
+        [.. CelVfxSession.WithSharedAssets(SongStaffVfx.AssetPaths), .. SakuraNativeHitFx.LineBurstAssetPaths];
+
     public override bool GainsBlock => true;
     public override SakuraElementSet Elements => SakuraElementSet.Wind;
     protected override IEnumerable<DynamicVar> CanonicalVars => [new SakuraSourceDamageVar(6, ValueProp.Move), new SakuraSourceBlockVar(3, ValueProp.Move)];
