@@ -8,10 +8,12 @@ public static class EarthEnemyRules
     public const int ShadowClawsDamage = 7;
     public const int ShadowClawsA9Damage = 8;
     public const int ShadowClawsHits = 3;
-    public const int ShadowVeilBlock = 16;
-    public const int ShadowVeilA8Block = 20;
-    public const int ShadowVeilHeal = 6;
-    public const int ShadowVeilA9Heal = 8;
+    public const int ShadowVeilDamage = 16;
+    public const int ShadowVeilA9Damage = 19;
+    public const int ShadowVeilHeal = 8;
+    public const int ShadowVeilA9Heal = 10;
+    public const int ShadowSurgeDamage = 12;
+    public const int ShadowSurgeA9Damage = 14;
     public const int ShadowSurgeStrength = 3;
     public const int ShadowSurgeA9Strength = 4;
     public const int ShadowSurgeBlock = 10;

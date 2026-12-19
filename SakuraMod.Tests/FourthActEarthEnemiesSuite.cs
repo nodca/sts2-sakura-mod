@@ -88,21 +88,31 @@ public sealed class FourthActEarthEnemiesSuite
         Assert.Equal(duration, shadow.DeathAnimLengthOverride, 4);
     }
 
-    [Fact]
-    public void ShadowMixedMultiplayerIntentsAttackOnlyTheAttackPlayer()
+    [Theory]
+    [InlineData(false, 21, 16, 16)]
+    [InlineData(true, 24, 19, 20)]
+    public void ShadowSkillsAttackAndHealWithoutBlock(bool deadly, int claws, int damage, int totalHeal)
     {
         var attacker = new Creature((Player)null!, 30, 30);
         var skillPlayer = new Creature((Player)null!, 30, 30);
         var otherSkillPlayer = new Creature((Player)null!, 30, 30);
         var intents = ShadowMonster.BuildEchoIntents(
-            [(attacker, CardType.Attack), (skillPlayer, CardType.Skill), (otherSkillPlayer, CardType.Skill)], false, false);
+            [(attacker, CardType.Attack), (skillPlayer, CardType.Skill), (otherSkillPlayer, CardType.Skill)], deadly, deadly);
 
-        var attack = Assert.Single(intents.OfType<ShadowAttackIntent>());
-        Assert.Same(attacker, attack.Target);
-        Assert.Equal(3, attack.Repeats);
-        Assert.Equal(21, attack.GetTotalDamage([], attacker));
-        Assert.Equal(32, Assert.Single(intents.OfType<ShadowDefendIntent>()).GetBlock(attacker));
-        Assert.Equal(12, Assert.Single(intents.OfType<ShadowHealIntent>()).Amount);
+        var attacks = intents.OfType<ShadowAttackIntent>().ToArray();
+        Assert.Equal(3, attacks.Length);
+        Assert.Same(attacker, attacks[0].Target);
+        Assert.Equal(3, attacks[0].Repeats);
+        Assert.Equal(claws, attacks[0].GetTotalDamage([], attacker));
+        Assert.Same(skillPlayer, attacks[1].Target);
+        Assert.Same(otherSkillPlayer, attacks[2].Target);
+        Assert.All(attacks.Skip(1), attack =>
+        {
+            Assert.Equal(1, attack.Repeats);
+            Assert.Equal(damage, attack.GetTotalDamage([], attacker));
+        });
+        Assert.Empty(intents.OfType<DefendIntent>());
+        Assert.Equal(totalHeal, Assert.Single(intents.OfType<ShadowHealIntent>()).Amount);
         Assert.Empty(intents.OfType<BuffIntent>());
     }
 
@@ -116,12 +126,14 @@ public sealed class FourthActEarthEnemiesSuite
             [(attacker, CardType.Attack), (passingPlayer, null), (powerPlayer, CardType.Power)], true, true);
 
         var attacks = intents.OfType<ShadowAttackIntent>().ToArray();
-        Assert.Equal(2, attacks.Length);
+        Assert.Equal(3, attacks.Length);
         Assert.Same(attacker, attacks[0].Target);
         Assert.Equal(24, attacks[0].GetTotalDamage([], attacker));
         Assert.Same(passingPlayer, attacks[1].Target);
         Assert.Equal(1, attacks[1].Repeats);
         Assert.Equal(32, attacks[1].GetTotalDamage([], passingPlayer));
+        Assert.Same(powerPlayer, attacks[2].Target);
+        Assert.Equal(14, attacks[2].GetTotalDamage([], attacker));
         Assert.Equal(14, Assert.Single(intents.OfType<ShadowDefendIntent>()).GetBlock(attacker));
         Assert.Equal(4, Assert.Single(intents.OfType<ShadowStrengthIntent>()).Amount);
         Assert.Empty(intents.OfType<HealIntent>());
@@ -136,7 +148,13 @@ public sealed class FourthActEarthEnemiesSuite
         var intents = ShadowMonster.BuildEchoIntents(
             players.Select(player => (player, (CardType?)CardType.Power)), deadly, tough);
 
-        Assert.Empty(intents.OfType<AttackIntent>());
+        var attacks = intents.OfType<ShadowAttackIntent>().ToArray();
+        Assert.Equal(players, attacks.Select(attack => attack.Target).ToArray());
+        Assert.All(attacks, attack =>
+        {
+            Assert.Equal(1, attack.Repeats);
+            Assert.Equal(deadly ? 14 : 12, attack.GetTotalDamage([], players[0]));
+        });
         Assert.Equal(block, Assert.Single(intents.OfType<ShadowDefendIntent>()).GetBlock(players[0]));
         Assert.Equal(strength, Assert.Single(intents.OfType<ShadowStrengthIntent>()).Amount);
         Assert.Empty(intents.OfType<HealIntent>());

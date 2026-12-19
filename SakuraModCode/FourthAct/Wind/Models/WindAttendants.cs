@@ -28,7 +28,7 @@ public abstract class WindAttendantMonster : WindMonsterTemplate
 public sealed class DashMonster : WindAttendantMonster
 {
     private static readonly FourthActMove DashMove = new("DASH", new(FourthActElement.Wind, Cue.WindAttack,
-        Cue.SlashHit, Fx.DashAfterimage, Fx.DashSlash, Pose: true));
+        Cue.SlashHit, Fx.DashAfterimage, Fx.DashSlash, RigClip: "Pounce"));
 
     internal override FourthActElement Element => FourthActElement.Wind;
     internal override IReadOnlyList<FourthActMove> Moves => [DashMove];
@@ -43,6 +43,8 @@ public sealed class DashMonster : WindAttendantMonster
 
     protected override string StandeePath => WindEnemyAssets.Dash;
     protected override string StandeeLabel => "Dash";
+    internal override string RigScene => FourthActRigActor.DashScene;
+    internal override float DissolveDuration => 36 / 24f;
     protected override IEnumerable<AbstractIntent> DeclaredIntents => [new SingleAttackIntent(BaseDamage)];
     protected override int BaseInitialHp => BaseHp;
     protected override int ToughInitialHp => ToughHp;
@@ -66,7 +68,7 @@ public sealed class DashMonster : WindAttendantMonster
 public sealed class FloatMonster : WindAttendantMonster
 {
     private static readonly FourthActMove FloatMove = new("FLOAT", new(FourthActElement.Wind, Cue.Buff,
-        ImpactFx: Fx.FloatGuard, TravelFx: Fx.FloatUpdraft));
+        ImpactFx: Fx.FloatGuard, TravelFx: Fx.FloatUpdraft, RigClip: "Updraft"));
 
     // Float passes Windy as the target: the updraft flies there and the guard lands on it.
     internal override FourthActElement Element => FourthActElement.Wind;
@@ -78,6 +80,8 @@ public sealed class FloatMonster : WindAttendantMonster
 
     protected override string StandeePath => WindEnemyAssets.Float;
     protected override string StandeeLabel => "Float";
+    internal override string RigScene => FourthActRigActor.FloatScene;
+    internal override float DissolveDuration => 36 / 24f;
     protected override IEnumerable<AbstractIntent> DeclaredIntents => [new DefendIntent()];
     protected override int BaseInitialHp => BaseHp;
     protected override int ToughInitialHp => ToughHp;
@@ -113,7 +117,7 @@ public sealed class FloatMonster : WindAttendantMonster
 public sealed class SleepMonster : WindAttendantMonster
 {
     private static readonly FourthActMove SleepMove = new("SLEEP", new(FourthActElement.Wind, Cue.SleepCast,
-        CastFx: Fx.SleepDust, Pose: true));
+        CastFx: Fx.SleepDust, RigClip: "Lullaby"));
 
     internal override FourthActElement Element => FourthActElement.Wind;
     internal override IReadOnlyList<FourthActFxId> PowerFx => [FourthActFxId.SleepPowder];
@@ -124,6 +128,8 @@ public sealed class SleepMonster : WindAttendantMonster
 
     protected override string StandeePath => WindEnemyAssets.Sleep;
     protected override string StandeeLabel => "Sleep";
+    internal override string RigScene => FourthActRigActor.SleepScene;
+    internal override float DissolveDuration => 48 / 24f;
     protected override IEnumerable<AbstractIntent> DeclaredIntents => [new CardDebuffIntent()];
     protected override int BaseInitialHp => BaseHp;
     protected override int ToughInitialHp => ToughHp;

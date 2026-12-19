@@ -2,18 +2,22 @@ using Godot;
 using MegaCrit.Sts2.Core.Assets;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.Saves;
+using MegaCrit.Sts2.Core.Settings;
 using MegaCrit.Sts2.Core.TestSupport;
-using SakuraMod.SakuraModCode.FourthAct.Earth.Models;
 using SakuraMod.SakuraModCode.FourthAct.Water.Models;
 
 namespace SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation;
 
 internal sealed class FourthActRigActor(Node2D actor, bool freeze)
 {
+    internal const string DashScene = "res://SakuraMod/scenes/vfx/fourth_act/wind/dash/actor.tscn";
     internal const string FreezeScene = "res://SakuraMod/scenes/vfx/fourth_act/water/freeze/actor.tscn";
+    internal const string FloatScene = "res://SakuraMod/scenes/vfx/fourth_act/wind/float/actor.tscn";
     internal const string ShadowScene = "res://SakuraMod/scenes/vfx/fourth_act/earth/shadow/actor.tscn";
+    internal const string SleepScene = "res://SakuraMod/scenes/vfx/fourth_act/wind/sleep/actor.tscn";
 
-    // Freeze supplies its own sounds and ice wall. Shadow keeps the move catalog's effects.
+    // Only Freeze supplies its own sounds and ice wall.
     internal bool OwnsCues => freeze;
 
     internal static void Attach(NCreatureVisuals visuals, string scene)
@@ -33,12 +37,18 @@ internal sealed class FourthActRigActor(Node2D actor, bool freeze)
 
     internal static FourthActRigActor? Find(NCreature? node)
     {
-        if (node?.Entity.Monster is not (FreezeMonster or ShadowMonster))
+        if (node?.Entity.Monster is not FourthActMonsterTemplate { RigScene: { } scene })
             return null;
-        var ice = node.Entity.Monster is FreezeMonster;
-        var path = ice ? "%Visuals/FreezeActor" : "%Visuals/ShadowActor";
-        var actor = node.Visuals.GetNodeOrNull<Node2D>(path);
-        return actor is not null && actor.HasMethod("begin") && actor.IsProcessing() ? new(actor, ice) : null;
+        var actor = scene switch
+        {
+            DashScene => node.Visuals.GetNodeOrNull<Node2D>("%Visuals/DashActor"),
+            FreezeScene => node.Visuals.GetNodeOrNull<Node2D>("%Visuals/FreezeActor"),
+            FloatScene => node.Visuals.GetNodeOrNull<Node2D>("%Visuals/FloatActor"),
+            ShadowScene => node.Visuals.GetNodeOrNull<Node2D>("%Visuals/ShadowActor"),
+            SleepScene => node.Visuals.GetNodeOrNull<Node2D>("%Visuals/SleepActor"),
+            _ => null
+        };
+        return actor is not null && actor.HasMethod("begin") && actor.IsProcessing() ? new(actor, scene == FreezeScene) : null;
     }
 
     internal static FourthActRigActor? Cast(FourthActMonsterTemplate monster, string? clip)
@@ -61,7 +71,7 @@ internal sealed class FourthActRigActor(Node2D actor, bool freeze)
         }
     }
 
-    // Both actors hold one frame before contact. Non-attacks have no AttackCommand
+    // Actors hold one frame before contact. Non-attacks have no AttackCommand
     // callback, so use that same window for the scaled gameplay wait.
     internal float Windup => (actor.Get("limit").AsInt32() + 1 - actor.Get("cursor").AsSingle()) / 24f;
 
@@ -74,6 +84,9 @@ internal sealed class FourthActRigActor(Node2D actor, bool freeze)
 
     internal bool Begin(string action, Vector2 aim = default)
     {
+        // Keep the full wand sweep in the half-length CustomScaledWait window.
+        if (action == "Lullaby")
+            actor.Set("fast_cast", SaveManager.Instance?.PrefsSave.FastMode == FastModeType.Fast);
         if (!actor.Call("begin", action, aim).AsBool())
             return false;
         _action = action;
