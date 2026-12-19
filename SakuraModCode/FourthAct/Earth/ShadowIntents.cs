@@ -42,13 +42,13 @@ public sealed class ShadowAttackIntent(Creature target, int damage, int repeats)
     }
 }
 
-public sealed class ShadowDefendIntent(int veilBlock, int skills, int surgeBlock, int powers) : DefendIntent
+public sealed class ShadowDefendIntent(int surgeBlock, int powers) : DefendIntent
 {
     internal int GetBlock(Creature owner)
     {
         int Preview(int amount) => owner.CombatState is { } combat
             ? Math.Max(0, (int)Hook.ModifyBlock(combat, owner, amount, ValueProp.Move, null, null, out _)) : amount;
-        return (skills > 0 ? Preview(veilBlock) * skills : 0) + (powers > 0 ? Preview(surgeBlock) * powers : 0);
+        return Preview(surgeBlock) * powers;
     }
 
     protected override LocString GetIntentDescription(IEnumerable<Creature> targets, Creature owner)

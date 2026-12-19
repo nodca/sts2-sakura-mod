@@ -83,6 +83,15 @@ public sealed class ShadowMonster : FourthActMonsterTemplate
         SetMoveImmediate(new MoveState(ShadowEchoMove.Id, EchoAct, intents.ToArray()) { FollowUpStateId = ShadowEchoMove.Id });
     }
 
+    private static (int Damage, int Hits) EchoAttack(CardType? type, bool deadly) => type switch
+    {
+        CardType.Attack => (deadly ? EarthEnemyRules.ShadowClawsA9Damage : EarthEnemyRules.ShadowClawsDamage,
+            EarthEnemyRules.ShadowClawsHits),
+        CardType.Skill => (deadly ? EarthEnemyRules.ShadowVeilA9Damage : EarthEnemyRules.ShadowVeilDamage, 1),
+        CardType.Power => (deadly ? EarthEnemyRules.ShadowSurgeA9Damage : EarthEnemyRules.ShadowSurgeDamage, 1),
+        _ => (deadly ? EarthEnemyRules.ShadowBiteA9Damage : EarthEnemyRules.ShadowBiteDamage, 1)
+    };
+
     internal static IReadOnlyList<AbstractIntent> BuildEchoIntents(
         IEnumerable<(Creature Target, CardType? CardType)> players, bool deadly, bool tough)
     {
@@ -91,28 +100,13 @@ public sealed class ShadowMonster : FourthActMonsterTemplate
         var powers = 0;
         foreach (var (target, cardType) in players)
         {
-            switch (cardType)
-            {
-                case CardType.Attack:
-                    intents.Add(new ShadowAttackIntent(target,
-                        deadly ? EarthEnemyRules.ShadowClawsA9Damage : EarthEnemyRules.ShadowClawsDamage,
-                        EarthEnemyRules.ShadowClawsHits));
-                    break;
-                case CardType.Skill:
-                    skills++;
-                    break;
-                case CardType.Power:
-                    powers++;
-                    break;
-                default:
-                    intents.Add(new ShadowAttackIntent(target,
-                        deadly ? EarthEnemyRules.ShadowBiteA9Damage : EarthEnemyRules.ShadowBiteDamage, 1));
-                    break;
-            }
+            var (damage, hits) = EchoAttack(cardType, deadly);
+            intents.Add(new ShadowAttackIntent(target, damage, hits));
+            if (cardType == CardType.Skill) skills++;
+            if (cardType == CardType.Power) powers++;
         }
 
-        if (skills + powers > 0) intents.Add(new ShadowDefendIntent(
-            tough ? EarthEnemyRules.ShadowVeilA8Block : EarthEnemyRules.ShadowVeilBlock, skills,
+        if (powers > 0) intents.Add(new ShadowDefendIntent(
             tough ? EarthEnemyRules.ShadowSurgeA8Block : EarthEnemyRules.ShadowSurgeBlock, powers));
         if (skills > 0) intents.Add(new ShadowHealIntent(
             (deadly ? EarthEnemyRules.ShadowVeilA9Heal : EarthEnemyRules.ShadowVeilHeal) * skills));
@@ -131,49 +125,25 @@ public sealed class ShadowMonster : FourthActMonsterTemplate
         foreach (var player in players)
         {
             var lastCard = echo?.GetLastCardType(player.Creature);
-            switch (lastCard)
-            {
-                case CardType.Attack:
-                    var clawsDmg = IsDeadly ? EarthEnemyRules.ShadowClawsA9Damage : EarthEnemyRules.ShadowClawsDamage;
-                    await AttackAsync(
-                        ShadowClawsMove.Id,
-                        DamageCmd.Attack(clawsDmg)
-                            .FromMonster(this)
-                            .WithHitCount(EarthEnemyRules.ShadowClawsHits)
-                            .TargetingFiltered([player.Creature]));
-                    break;
+            var (damage, hits) = EchoAttack(lastCard, IsDeadly);
+            await AttackAsync(
+                lastCard == CardType.Attack ? ShadowClawsMove.Id : ShadowBiteMove.Id,
+                DamageCmd.Attack(damage).FromMonster(this).WithHitCount(hits).TargetingFiltered([player.Creature]));
+            if (!Creature.IsAlive)
+                return;
 
-                case CardType.Skill:
-                    skillCount++;
-                    break;
-
-                case CardType.Power:
-                    powerCount++;
-                    break;
-
-                default:
-                    // Status, Curse, pass, or other non-3 types -> Shadow Bite
-                    var biteDmg = IsDeadly ? EarthEnemyRules.ShadowBiteA9Damage : EarthEnemyRules.ShadowBiteDamage;
-                    await AttackAsync(
-                        ShadowBiteMove.Id,
-                        DamageCmd.Attack(biteDmg)
-                            .FromMonster(this)
-                            .TargetingFiltered([player.Creature]));
-                    break;
-            }
+            if (lastCard == CardType.Skill) skillCount++;
+            if (lastCard == CardType.Power) powerCount++;
         }
 
+        // Finish every player's attack before applying this turn's Strength.
         if (skillCount > 0)
         {
             await PerformAsync(ShadowVeilMove.Id, async () =>
             {
+                var heal = IsDeadly ? EarthEnemyRules.ShadowVeilA9Heal : EarthEnemyRules.ShadowVeilHeal;
                 for (var i = 0; i < skillCount; i++)
-                {
-                    var block = IsTough ? EarthEnemyRules.ShadowVeilA8Block : EarthEnemyRules.ShadowVeilBlock;
-                    var heal = IsDeadly ? EarthEnemyRules.ShadowVeilA9Heal : EarthEnemyRules.ShadowVeilHeal;
-                    await CreatureCmd.GainBlock(Creature, block, ValueProp.Move, null, false);
                     await CreatureCmd.Heal(Creature, heal);
-                }
             }, [Creature]);
         }
 

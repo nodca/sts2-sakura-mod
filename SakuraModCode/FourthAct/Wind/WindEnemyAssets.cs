@@ -43,9 +43,5 @@ public static class WindEnemyAssets
     {
         if (standeePath == Windy)
             yield return WindyAction;
-        else if (standeePath == Dash)
-            yield return DashAttack;
-        else if (standeePath == Sleep)
-            yield return SleepCast;
     }
 }
