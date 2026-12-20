@@ -14,6 +14,32 @@ using SakuraMod.SakuraModCode.FourthAct.Wind.Visuals;
 public sealed class WindEnemyContractSuite
 {
     [Fact]
+    public void WindyUsesTheSameRigForBothLightBranchesSummonAndHeavyGale()
+    {
+        var actor = new WindyMonster();
+        Assert.Equal(FourthActRigActor.WindyScene, actor.RigScene);
+        Assert.Equal(FourthActFxId.GustBolt, actor.Presentation("FIRST_GUST").TravelFx);
+        Assert.Equal(FourthActFxId.TornadoTravel, actor.Presentation("HEAVY_GALE").TravelFx);
+        Assert.Equal("WindBlades", actor.Presentation("FIRST_GUSTS").RigClip);
+        Assert.Equal("WindBlades", actor.Presentation("SECOND_GUSTS").RigClip);
+        Assert.Equal("Gust", actor.Presentation("FIRST_GUST").RigClip);
+        Assert.Equal("Gust", actor.Presentation("SECOND_GUST").RigClip);
+        Assert.Equal("Summon", actor.Presentation("SUMMON_ATTENDANT").RigClip);
+        Assert.Equal("HeavyGale", actor.Presentation("HEAVY_GALE").RigClip);
+
+        var folder = Path.GetDirectoryName(RegressionTestHarness.FindRepoFile(actor.RigScene["res://".Length..]))!;
+        var clips = SkinnedClipDurations(Path.Combine(folder, "Windy.glb"));
+        Assert.All(actor.Moves, move =>
+        {
+            Assert.False(move.Presentation.Pose);
+            Assert.Contains(move.Presentation.RigClip, clips.Keys);
+        });
+        Assert.Contains("Idle", clips.Keys);
+        Assert.Contains("Hit", clips.Keys);
+        Assert.Equal(actor.DeathAnimLengthOverride, clips["Death"]);
+    }
+
+    [Fact]
     public void DashUsesThePounceRigInsteadOfSwappingToTheStaticAttack()
     {
         var actor = new DashMonster();

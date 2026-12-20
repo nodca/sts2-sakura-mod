@@ -29,11 +29,13 @@ namespace SakuraMod.SakuraModCode.FourthAct.Fire.Models;
 public sealed class SwordMonster : FourthActMonsterTemplate
 {
     private static readonly FourthActMove SlashMove = new("SLASH", new(FourthActElement.Blade, Cue.BladeSlash,
-        Cue.SlashHit, Fx.SwordGlint, Fx.SwordSlash));
+        Cue.SlashHit, Fx.SwordGlint, Fx.SwordSlash, RigClip: "Slash"));
     private static readonly FourthActMove DoubleCutMove = new("DOUBLE_CUT", new(FourthActElement.Blade,
-        Cue.BladeDoubleCut, Cue.SlashHit, Fx.SwordGlint, ImpactCycle: [Fx.SwordCutDown, Fx.SwordCutUp]));
+        Cue.BladeDoubleCut, Cue.SlashHit, Fx.SwordGlint, ImpactCycle: [Fx.SwordCutDown, Fx.SwordCutUp], RigClip: "DoubleCut"));
 
     internal override FourthActElement Element => FourthActElement.Blade;
+    internal override string RigScene => FourthActRigActor.SwordScene;
+    internal override float DissolveDuration => 60 / 24f;
     internal override IReadOnlyList<FourthActMove> Moves => [SlashMove, DoubleCutMove];
 
     protected override int BaseInitialHp => FireEnemyRules.SwordHp; protected override int ToughInitialHp => FireEnemyRules.SwordToughHp;
@@ -128,17 +130,20 @@ public sealed class LibraPanMonster : FourthActMonsterTemplate
 public sealed class FireyMonster : FourthActMonsterTemplate
 {
     private static readonly FourthActMove FlameBreathMove = new("FLAME_BREATH", new(FourthActElement.Fire,
-        Cue.FlameBreath, CastFx: Fx.FireCore, TravelFx: Fx.FlameStream));
+        Cue.FlameBreath, CastFx: Fx.FireCore, TravelFx: Fx.FlameStream, RigClip: "FlameBreath"));
     private static readonly FourthActMove ArsonMove = new("ARSON", new(FourthActElement.Fire, Cue.FireCast,
-        CastFx: Fx.FireCore, ImpactFx: Fx.FireImpact, TravelFx: Fx.Firebrand));
+        CastFx: Fx.FireCore, ImpactFx: Fx.FireImpact, TravelFx: Fx.Firebrand, RigClip: "Arson"));
     private static readonly FourthActMove BreathKindleMove = new("BREATH_KINDLE", new(FourthActElement.Fire, Cue.Buff,
-        CastFx: Fx.FireRing, ImpactFx: Fx.EmberRise, Charge: false, ImpactAnchor: FourthActFxAnchor.Feet));
+        CastFx: Fx.FireRing, ImpactFx: Fx.EmberRise, Charge: false, ImpactAnchor: FourthActFxAnchor.Feet,
+        RigClip: "BreathKindle"));
     // Variant: 0/1/2 by the target's Burn count.
     private static readonly FourthActMove FireballMove = new("FIREBALL", new(FourthActElement.Fire, Cue.FireballCast,
         Cue.FireImpact, Fx.FireballCharge, TravelFx: Fx.FireballShot, CastAnchor: FourthActFxAnchor.Head,
-        ImpactCycle: [Fx.FireballBlastSmall, Fx.FireballBlastMedium, Fx.FireballBlastLarge]));
+        ImpactCycle: [Fx.FireballBlastSmall, Fx.FireballBlastMedium, Fx.FireballBlastLarge], RigClip: "Fireball"));
 
     internal override FourthActElement Element => FourthActElement.Fire;
+    internal override string RigScene => FourthActRigActor.FireyScene;
+    internal override float DissolveDuration => 54 / 24f;
     internal override FourthActFxId? Ambient => FourthActFxId.FireHeatHaze;
     internal override IReadOnlyList<FourthActMove> Moves => [FlameBreathMove, ArsonMove, BreathKindleMove,
         FireballMove];

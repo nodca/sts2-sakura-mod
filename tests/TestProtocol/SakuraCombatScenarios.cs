@@ -29,6 +29,11 @@ internal static class SakuraCombatScenarios
     public static readonly string QueenBoundCleanup = Register("queen-bound-cleanup");
     public static readonly string FourthActCardAfflictions = Register("fourth-act-card-afflictions");
     public static readonly string DarkEndpoint = Register("dark-endpoint");
+    public static readonly string WindyRig = Register("windy-rig");
+    public static readonly string WateryRig = Register("watery-rig");
+    public static readonly string EarthyRig = Register("earthy-rig");
+    public static readonly string SwordRig = Register("sword-rig");
+    public static readonly string FireyRig = Register("firey-rig");
     public static readonly string LightEternalDay = Register("light-eternal-day", isSaveLoad: true);
 
     public static IReadOnlyList<string> All => SaveLoadById.Keys;

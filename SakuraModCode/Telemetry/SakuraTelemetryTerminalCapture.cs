@@ -91,7 +91,7 @@ internal static class SakuraTelemetryTerminalCapture
 
         AttemptedAbandons.Add(run, new object());
         SakuraTelemetry.TryExecute(
-            () => SakuraTelemetryCoverage.CaptureIfEnabled(client, data.RunKey,
+            () => SakuraTelemetryCoverage.CaptureIfEnabled(client, data,
                 SakuraTelemetryCoverage.StageTerminalAttempted, run.GameMode.ToString(), run.Players.Count),
             exception => SakuraTelemetry.LogCaptureFailure("main menu abandon coverage", exception));
         return data;

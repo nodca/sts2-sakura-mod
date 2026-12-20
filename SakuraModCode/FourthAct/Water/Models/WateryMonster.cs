@@ -28,18 +28,22 @@ namespace SakuraMod.SakuraModCode.FourthAct.Water.Models;
 public sealed class WateryMonster : FourthActMonsterTemplate
 {
     private static readonly FourthActMove TidalDrawMove = new("TIDAL_DRAW", new(FourthActElement.Water, Cue.TidalPull,
-        Cue.BluntHit, Fx.TidalVortex, Fx.TidalDrain));
+        Cue.BluntHit, Fx.TidalVortex, Fx.TidalDrain, RigClip: "TidalDraw"));
     private static readonly FourthActMove WaterDragonMove = new("WATER_DRAGON", new(FourthActElement.Water,
         Cue.WaterEruption, Cue.HeavyHit, Fx.DragonRise, Fx.DragonSplash, TravelFx: Fx.WaterDragon,
-        Shake: ShakeStrength.Medium));
+        Shake: ShakeStrength.Medium, RigClip: "WaterDragon"));
+    // The echo starts at the first hit: no second charge wait before its flight.
+    private static readonly FourthActMove DragonEchoMove = new("DRAGON_ECHO",
+        WaterDragonMove.Presentation with { CastCue = null, CastFx = null, Charge = false, RigClip = "DragonEcho" });
     private static readonly FourthActMove FloodMove = new("FLOOD", new(FourthActElement.Water, Cue.WaterStomp,
         Cue.HeavyHit, Fx.FloodRise, Fx.FloodSurge, CastAnchor: FourthActFxAnchor.Feet,
-        ImpactAnchor: FourthActFxAnchor.Feet, Shake: ShakeStrength.Weak));
+        ImpactAnchor: FourthActFxAnchor.Feet, Shake: ShakeStrength.Weak, RigClip: "Flood"));
 
-    // The dragon's reservoir hit flies again through FourthActMoveFx.TravelAsync.
+    internal override string RigScene => FourthActRigActor.WateryScene;
+    internal override float DissolveDuration => 64 / 24f;
     internal override FourthActElement Element => FourthActElement.Water;
     internal override FourthActFxId? Ambient => FourthActFxId.WaterSurface;
-    internal override IReadOnlyList<FourthActMove> Moves => [TidalDrawMove, WaterDragonMove, FloodMove];
+    internal override IReadOnlyList<FourthActMove> Moves => [TidalDrawMove, WaterDragonMove, DragonEchoMove, FloodMove];
 
     public const int BaseHp = 620, ToughHp = 655;
     public const int TidalMinimum = 14, TidalMaximum = 18, DeadlyTidalMinimum = 16, DeadlyTidalMaximum = 20;
@@ -96,20 +100,16 @@ public sealed class WateryMonster : FourthActMonsterTemplate
 
     private async Task WaterDragon(IReadOnlyList<Creature> targets)
     {
-        await PerformAsync(async () =>
+        await AttackAsync(DamageCmd.Attack(CurrentDragon).FromMonster(this));
+        foreach (var target in CombatState.Players.Select(static p => p.Creature).Where(static c => c.IsAlive).ToList())
         {
-            await WithMoveFx(DamageCmd.Attack(CurrentDragon).FromMonster(this)).Execute(null);
-            foreach (var target in CombatState.Players.Select(static p => p.Creature).Where(static c => c.IsAlive).ToList())
-            {
-                var water = Reservoir.For(target);
-                if (water <= 0) continue;
-                await TravelAsync(target);
-                var command = WithMoveFx(DamageCmd.Attack(water).FromMonster(this).TargetingFiltered([target]));
-                await command.Execute(null);
-                var unblocked = command.Results.SelectMany(static hit => hit).Sum(static result => result.UnblockedDamage);
-                Reservoir.Consume(target, unblocked);
-            }
-        });
+            var water = Reservoir.For(target);
+            if (water <= 0) continue;
+            var command = DamageCmd.Attack(water).FromMonster(this).TargetingFiltered([target]);
+            await AttackAsync(DragonEchoMove.Id, command, aim: target);
+            var unblocked = command.Results.SelectMany(static hit => hit).Sum(static result => result.UnblockedDamage);
+            Reservoir.Consume(target, unblocked);
+        }
     }
 
     private async Task Flood(IReadOnlyList<Creature> targets)

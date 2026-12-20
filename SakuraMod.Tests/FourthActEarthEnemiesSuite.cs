@@ -14,6 +14,7 @@ using SakuraMod.SakuraModCode.FourthAct.Earth.Intents;
 using SakuraMod.SakuraModCode.FourthAct.Earth.Models;
 using SakuraMod.SakuraModCode.FourthAct.Earth.Powers;
 using SakuraMod.SakuraModCode.FourthAct.Routing;
+using SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation;
 using SakuraMod.SakuraModCode.Powers;
 
 public sealed class FourthActEarthEnemiesSuite
@@ -43,6 +44,40 @@ public sealed class FourthActEarthEnemiesSuite
     [InlineData(4, true, 24)]
     public void EarthyTremorDamageScalesWithSediment(int sediment, bool deadly, int expected) =>
         Assert.Equal(expected, EarthEnemyRules.EarthyTremorDamage(sediment, deadly));
+
+    [Fact]
+    public void EarthyUsesSeparateRockfallAndGuardClipsAndKeepsTargetEffects()
+    {
+        var earthy = new EarthyMonster();
+        Assert.Contains(earthy.RigScene, earthy.AssetPaths);
+        var tremor = earthy.Presentation("TREMOR");
+        Assert.Equal("Tremor", tremor.RigClip);
+        Assert.Equal(FourthActFxId.FissureLarge, tremor.ImpactFor(EarthyMonster.FissureTier(6), 0));
+        var fall = earthy.Presentation("ROCKFALL");
+        Assert.Equal("Rockfall", fall.RigClip);
+        Assert.Equal(FourthActFxId.RockDropA, fall.ImpactFor(0, 0));
+        Assert.Equal(FourthActFxId.RockDropB, fall.ImpactFor(0, 1));
+        Assert.Equal("RockfallCharge", earthy.Presentation("ROCKFALL_CHARGE").RigClip);
+        var slide = earthy.Presentation("LANDSLIDE");
+        Assert.Equal("Landslide", slide.RigClip);
+        Assert.Equal(FourthActFxId.LandslideWave, slide.TravelFx);
+
+        var folder = Path.GetDirectoryName(RegressionTestHarness.FindRepoFile(earthy.RigScene["res://".Length..]))!;
+        using var curves = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(folder, "curves.json")));
+        var clips = curves.RootElement.GetProperty("clips");
+        var link = clips.GetProperty("Rockfall").GetProperty("markers").GetProperty("Link · RockfallCharge").GetInt32();
+        var release = clips.GetProperty("Rockfall").GetProperty("keys")[link];
+        var guard = clips.GetProperty("RockfallCharge").GetProperty("keys")[0];
+        var channels = curves.RootElement.GetProperty("channels");
+        for (var i = 0; i < channels.GetArrayLength(); i++)
+        {
+            // Flow is the phase of the highlight in turns: 1 and 0 coincide.
+            var delta = release[i].GetSingle() - guard[i].GetSingle();
+            Assert.Equal(0f, channels[i].GetString() == "flow" ? delta % 1f : delta);
+        }
+        var frames = clips.GetProperty("Death").GetProperty("keys").GetArrayLength() - 1;
+        Assert.Equal(earthy.DeathAnimLengthOverride, frames / curves.RootElement.GetProperty("fps").GetSingle());
+    }
 
     [Fact]
     public void BuriedCardShufflePatchTargetsCardPileCmdShuffle()

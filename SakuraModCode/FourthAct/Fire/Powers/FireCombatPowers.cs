@@ -58,7 +58,8 @@ public sealed class SwordBlockFeedingPower : SakuraPowerModel
         {
             _bonuses[creature] = _bonuses.GetValueOrDefault(creature) + FireEnemyRules.SwordBlockBonus;
             InvokeDisplayAmountChanged();
-            FourthActFxPlayer.SpawnAt(FourthActFxId.SwordGlint, Owner);
+            if (Owner.Monster is not SwordMonster sword || FourthActRigActor.Cast(sword, "Charge") is null)
+                FourthActFxPlayer.SpawnAt(FourthActFxId.SwordGlint, Owner);
         }
         return Task.CompletedTask;
     }

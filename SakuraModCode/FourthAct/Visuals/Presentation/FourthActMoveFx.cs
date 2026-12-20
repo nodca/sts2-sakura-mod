@@ -142,8 +142,9 @@ internal static class FourthActMoveFx
             else if (shown)
                 await Cmd.CustomScaledWait(WindupFast, WindupStandard);
 
-            if (presentation.TravelFx is { } travelFx && AimOf(monster, impactTargets) is { } aim
-                && FourthActFxPlayer.SpawnToward(travelFx, actor, presentation.CastAnchor, aim, presentation.ImpactAnchor) is { } arrival)
+            if (rig?.OwnsTravel != true && presentation.TravelFx is { } travelFx && AimOf(monster, impactTargets) is { } aim
+                && FourthActFxPlayer.SpawnToward(travelFx, actor, presentation.CastAnchor, aim,
+                    presentation.ImpactAnchor, rig?.LaunchPosition) is { } arrival)
                 await Cmd.CustomScaledWait(arrival * 0.5f, arrival);
         }
         catch (Exception exception)
@@ -172,30 +173,10 @@ internal static class FourthActMoveFx
             return;
         if (presentation.ImpactCue is { } impactCue)
             FourthActEnemyAudio.Play(impactCue);
-        if (presentation.ImpactFx is { } impact)
+        if (rig?.OwnsImpact != true && presentation.ImpactFx is { } impact)
         {
             foreach (var target in impactTargets)
                 FourthActFxPlayer.SpawnAt(impact, target, presentation.ImpactAnchor);
-        }
-    }
-
-    // Flies the move's TravelFx at one more target inside a running performance (a follow-up
-    // hit), and returns once it arrives. Fails open with no wait.
-    internal static async Task TravelAsync(FourthActMonsterTemplate monster, string id, Creature target)
-    {
-        if (TestMode.IsOn)
-            return;
-
-        try
-        {
-            var presentation = monster.Presentation(id);
-            if (presentation.TravelFx is { } travelFx
-                && FourthActFxPlayer.SpawnToward(travelFx, monster.Creature, presentation.CastAnchor, target, presentation.ImpactAnchor) is { } arrival)
-                await Cmd.CustomScaledWait(arrival * 0.5f, arrival);
-        }
-        catch (Exception exception)
-        {
-            MainFile.Logger.Warn($"Fourth-act travel failed open: {exception.Message}");
         }
     }
 
