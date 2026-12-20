@@ -22,18 +22,19 @@ public sealed class WindyMonster : WindMonsterTemplate
 {
     // The first and second light attacks look the same.
     private static readonly FourthActMovePresentation Gusts = new FourthActMovePresentation(FourthActElement.Wind,
-        Cue.WindAttack, Cue.SlashHit, Fx.GaleGather, Pose: true, ImpactCycle: [Fx.WindBladeA, Fx.WindBladeB]);
+        Cue.WindAttack, Cue.SlashHit, Fx.GaleGather, ImpactCycle: [Fx.WindBladeA, Fx.WindBladeB], RigClip: "WindBlades");
     private static readonly FourthActMovePresentation Gust = new FourthActMovePresentation(FourthActElement.Wind,
-        Cue.WindAttack, Cue.BluntHit, Fx.GaleGather, Fx.GustBurst, Pose: true, TravelFx: Fx.GustBolt);
+        Cue.WindAttack, Cue.BluntHit, Fx.GaleGather, Fx.GustBurst, TravelFx: Fx.GustBolt, RigClip: "Gust");
     private static readonly FourthActMove FirstGustsMove = new("FIRST_GUSTS", Gusts);
     private static readonly FourthActMove FirstGustMove = new("FIRST_GUST", Gust);
     private static readonly FourthActMove SecondGustsMove = new("SECOND_GUSTS", Gusts);
     private static readonly FourthActMove SecondGustMove = new("SECOND_GUST", Gust);
     private static readonly FourthActMove SummonAttendantMove = new("SUMMON_ATTENDANT", new(FourthActElement.Wind,
-        Cue.WindySummon, CastFx: Fx.SummonSwirl, Pose: true));
+        Cue.WindySummon, CastFx: Fx.SummonSwirl, RigClip: "Summon"));
     private static readonly FourthActMove HeavyGaleMove = new("HEAVY_GALE", new(FourthActElement.Wind,
-        Cue.HeavyWindAttack, Cue.HeavyHit, Fx.TornadoForm, Fx.TornadoHit, Pose: true, TravelFx: Fx.TornadoTravel,
-        CastAnchor: FourthActFxAnchor.Feet, ImpactAnchor: FourthActFxAnchor.Feet, Shake: ShakeStrength.Strong, HitStop: true));
+        Cue.HeavyWindAttack, Cue.HeavyHit, Fx.TornadoForm, Fx.TornadoHit, TravelFx: Fx.TornadoTravel,
+        CastAnchor: FourthActFxAnchor.Feet, ImpactAnchor: FourthActFxAnchor.Feet, Shake: ShakeStrength.Strong, HitStop: true,
+        RigClip: "HeavyGale"));
 
     internal override FourthActElement Element => FourthActElement.Wind;
     internal override FourthActFxId? Ambient => FourthActFxId.GaleStreaks;
@@ -57,6 +58,8 @@ public sealed class WindyMonster : WindMonsterTemplate
 
     protected override string StandeePath => WindEnemyAssets.Windy;
     protected override string StandeeLabel => "Windy";
+    internal override string RigScene => FourthActRigActor.WindyScene;
+    internal override float DissolveDuration => 54 / 24f;
     protected override IEnumerable<string> AdditionalAssetPaths =>
         ModelDb.Monster<DashMonster>().AssetPaths
             .Concat(ModelDb.Monster<FloatMonster>().AssetPaths)

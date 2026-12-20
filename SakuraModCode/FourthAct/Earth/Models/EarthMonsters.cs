@@ -240,15 +240,19 @@ public sealed class EarthyMonster : FourthActMonsterTemplate
     // Variant: 0/1/2 by the target's Sediment.
     private static readonly FourthActMove TremorMove = new("TREMOR", new(FourthActElement.Earth, Cue.EarthStomp,
         Cue.HeavyHit, Fx.GroundShock, CastAnchor: FourthActFxAnchor.Feet, ImpactAnchor: FourthActFxAnchor.Feet,
-        Shake: ShakeStrength.Weak, ImpactCycle: [Fx.FissureSmall, Fx.FissureMedium, Fx.FissureLarge]));
+        Shake: ShakeStrength.Weak, ImpactCycle: [Fx.FissureSmall, Fx.FissureMedium, Fx.FissureLarge], RigClip: "Tremor"));
     private static readonly FourthActMove RockfallMove = new("ROCKFALL", new(FourthActElement.Earth, Cue.RockAttack,
-        Cue.BluntHit, Fx.DebrisLift, Shake: ShakeStrength.VeryWeak, ImpactCycle: [Fx.RockDropA, Fx.RockDropB]));
+        Cue.BluntHit, Fx.DebrisLift, Shake: ShakeStrength.VeryWeak, ImpactCycle: [Fx.RockDropA, Fx.RockDropB],
+        RigClip: "Rockfall"));
     private static readonly FourthActMove RockfallChargeMove = new("ROCKFALL_CHARGE", new(FourthActElement.Earth,
-        Cue.EarthCharge, ImpactFx: Fx.EarthArmor, Charge: false));
+        Cue.EarthCharge, ImpactFx: Fx.EarthArmor, Charge: false, RigClip: "RockfallCharge"));
     private static readonly FourthActMove LandslideMove = new("LANDSLIDE", new(FourthActElement.Earth, Cue.EarthPlow,
         Cue.LandslideSlam, Fx.DustChurn, Fx.LandslideBurst, TravelFx: Fx.LandslideWave,
-        CastAnchor: FourthActFxAnchor.Feet, ImpactAnchor: FourthActFxAnchor.Feet, Shake: ShakeStrength.Strong, HitStop: true));
+        CastAnchor: FourthActFxAnchor.Feet, ImpactAnchor: FourthActFxAnchor.Feet, Shake: ShakeStrength.Strong,
+        HitStop: true, RigClip: "Landslide"));
 
+    internal override string RigScene => FourthActRigActor.EarthyScene;
+    internal override float DissolveDuration => 64 / 24f;
     internal override FourthActElement Element => FourthActElement.Earth;
     internal override FourthActFxId? Ambient => FourthActFxId.SovereignDust;
     internal override IReadOnlyList<FourthActMove> Moves => [TremorMove, RockfallMove, RockfallChargeMove,
@@ -269,6 +273,15 @@ public sealed class EarthyMonster : FourthActMonsterTemplate
     }
 
     protected override string StandeeLabel => "Earthy";
+
+    protected override NCreatureVisuals? CreateStandee()
+    {
+        var visuals = base.CreateStandee();
+        // Clear the high crown and the raised stones even with all three Rockfall intents.
+        if (visuals?.GetNodeOrNull<Marker2D>("%IntentPos") is { } intent)
+            intent.Position += Vector2.Up * 64f;
+        return visuals;
+    }
 
     // The rim reads as the coming Tremor: full at 6 Sediment.
     internal override float StandeeStateGlow => Mathf.Min(1f, SedimentCount / 6f);

@@ -340,9 +340,9 @@ internal sealed class SakuraTelemetryRun(RunState runState, Player reportingPlay
 
         data.Context ??= SakuraTelemetry.BuildRunContext(runState, data.RunKey);
         data.ContextChecksum = SakuraTelemetryContract.ContextChecksum(data.Context);
-        SakuraTelemetry.PersistRunData(runState, data);
         _runData = data;
         EmitCoverage(SakuraTelemetryCoverage.StageStarted);
+        SakuraTelemetry.PersistRunData(runState, data);
     }
 
     private IReadOnlyList<SakuraTelemetryCardInfo> StartingDeck()
@@ -422,7 +422,7 @@ internal sealed class SakuraTelemetryRun(RunState runState, Player reportingPlay
         SakuraTelemetry.TryExecute(
             () => SakuraTelemetryCoverage.CaptureIfEnabled(
                 RitsuLibFramework.GetTelemetryClient(SakuraTelemetry.ApplicantId),
-                data.RunKey, stage, runState.GameMode.ToString(), runState.Players.Count),
+                data, stage, runState.GameMode.ToString(), runState.Players.Count),
             exception => SakuraTelemetry.LogCaptureFailure("coverage " + stage, exception));
     }
 }

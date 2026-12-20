@@ -1,4 +1,4 @@
-extends "res://SakuraMod/scenes/vfx/fourth_act/wind/attendant.gd"
+extends "res://SakuraMod/scenes/vfx/fourth_act/common/rig.gd"
 
 const RELEASE := 10
 const HEIGHT := 11.5

@@ -17,6 +17,7 @@ using SakuraMod.SakuraModCode.Character;
 using SakuraMod.SakuraModCode.FourthAct.Dark.Encounters;
 using SakuraMod.SakuraModCode.FourthAct.Earth.Encounters;
 using SakuraMod.SakuraModCode.FourthAct.Fire.Encounters;
+using SakuraMod.SakuraModCode.FourthAct.Water.Encounters;
 using SakuraMod.SakuraModCode.FourthAct.Wind.Encounters;
 using SakuraMod.TestProtocol;
 using System.Diagnostics;
@@ -108,10 +109,34 @@ internal sealed record CombatScenarioContext(
             "The Light endpoint encounter reached player Play phase.",
             RoomType.Boss);
 
+    public Task<CombatState> EnterFireyCombatAsync() =>
+        EnterCombatAsync(
+            ModelDb.Encounter<FireyEncounter>().ToMutable(),
+            "The Firey encounter reached player Play phase.",
+            RoomType.Boss);
+
+    public Task<CombatState> EnterSwordCombatAsync() =>
+        EnterCombatAsync(
+            ModelDb.Encounter<SwordEncounter>().ToMutable(),
+            "The Sword encounter reached player Play phase.",
+            RoomType.Elite);
+
     public Task<CombatState> EnterWindyCombatAsync() =>
         EnterCombatAsync(
             ModelDb.Encounter<WindyEncounter>().ToMutable(),
             "The Windy encounter reached player Play phase.",
+            RoomType.Boss);
+
+    public Task<CombatState> EnterEarthyCombatAsync() =>
+        EnterCombatAsync(
+            ModelDb.Encounter<EarthyEncounter>().ToMutable(),
+            "The Earthy encounter reached player Play phase.",
+            RoomType.Boss);
+
+    public Task<CombatState> EnterWateryCombatAsync() =>
+        EnterCombatAsync(
+            ModelDb.Encounter<WateryEncounter>().ToMutable(),
+            "The Watery encounter reached player Play phase.",
             RoomType.Boss);
 
     private async Task<CombatState> EnterCombatAsync(

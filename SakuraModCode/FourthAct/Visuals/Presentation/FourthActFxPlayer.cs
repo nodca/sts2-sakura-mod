@@ -7,6 +7,8 @@ using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Rooms;
+using MegaCrit.Sts2.Core.Saves;
+using MegaCrit.Sts2.Core.Settings;
 using MegaCrit.Sts2.Core.TestSupport;
 
 namespace SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation;
@@ -56,7 +58,7 @@ internal static class FourthActFxPlayer
     // From one creature towards another: the scene either flies there (travel_time) or is
     // rotated to point there (aimed). Returns when it arrives.
     internal static float? SpawnToward(FourthActFxId id, Creature from, FourthActFxAnchor fromAnchor, Creature to,
-        FourthActFxAnchor toAnchor = FourthActFxAnchor.Center)
+        FourthActFxAnchor toAnchor = FourthActFxAnchor.Center, Vector2? launchPosition = null)
     {
         if (TestMode.IsOn
             || NCombatRoom.Instance is not { } room
@@ -64,9 +66,30 @@ internal static class FourthActFxPlayer
             || room.GetCreatureNode(to) is not { } toNode)
             return null;
 
-        var start = AnchorOf(fromNode, fromAnchor);
+        // The rig reaches contact in half the time on Fast. Keep the projectile
+        // and its trails in that window; Instant goes straight to the hit effect.
+        var speed = id is FourthActFxId.GustBolt or FourthActFxId.TornadoTravel or FourthActFxId.WaterDragon
+            or FourthActFxId.Firebrand or FourthActFxId.FireballShot or FourthActFxId.LandslideWave
+            ? SaveManager.Instance.PrefsSave.FastMode
+            : FastModeType.Normal;
+        if (speed == FastModeType.Instant)
+            return null;
+        var start = launchPosition ?? AnchorOf(fromNode, fromAnchor);
         var end = AnchorOf(toNode, toAnchor);
-        return Add(Instantiate(id, start, end.X > start.X ? -1f : 1f, end));
+        var flight = Instantiate(id, start, end.X > start.X ? -1f : 1f, end);
+        if (speed == FastModeType.Fast && flight is not null)
+        {
+            // ContactTime stays in authored seconds for Cmd.CustomScaledWait.
+            flight.SetMeta(TravelTimeMeta, Meta(flight, TravelTimeMeta, 0f) * 0.5f);
+            foreach (var child in flight.GetChildren())
+            {
+                if (child is AnimationPlayer animation)
+                    animation.SpeedScale *= 2f;
+                if (child is CpuParticles2D particles)
+                    particles.SpeedScale *= 2f;
+            }
+        }
+        return Add(flight);
     }
 
     internal static float ContactTime(Node node) => Meta(node, ContactTimeMeta, 0f);

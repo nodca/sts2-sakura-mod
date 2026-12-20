@@ -436,12 +436,8 @@ internal sealed partial class SakuraStandeeActionController : Node
             _sprite.Texture = texture;
     }
 
-    private static string? ActionTexturePath(string restTexturePath)
-    {
-        if (restTexturePath == DarkEnemyAssets.Standee)
-            return DarkEnemyAssets.Action;
-        return WindEnemyAssets.ActionFramesFor(restTexturePath).FirstOrDefault();
-    }
+    private static string? ActionTexturePath(string restTexturePath) =>
+        restTexturePath == DarkEnemyAssets.Standee ? DarkEnemyAssets.Action : null;
 
     private void PreloadTextures(string restTexturePath)
     {
@@ -455,10 +451,6 @@ internal sealed partial class SakuraStandeeActionController : Node
         else if (restTexturePath == DarkEnemyAssets.Standee)
         {
             paths = paths.Append(DarkEnemyAssets.Action);
-        }
-        else
-        {
-            paths = paths.Concat(WindEnemyAssets.ActionFramesFor(restTexturePath));
         }
 
         foreach (var path in paths.Distinct(StringComparer.Ordinal))

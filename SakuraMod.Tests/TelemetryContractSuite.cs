@@ -397,12 +397,13 @@ public sealed class TelemetryContractSuite
     public void CoverageEmissionMatchesLifecycleContractAndConsent(string stage, int partySize)
     {
         var client = new RecordingTelemetryClient();
-        Assert.False(SakuraTelemetryCoverage.CaptureIfEnabled(client, FixtureContext().RunKey,
+        var identity = new BalanceRunIdentity { RunKey = FixtureContext().RunKey };
+        Assert.False(SakuraTelemetryCoverage.CaptureIfEnabled(client, identity,
             stage, "Standard", partySize));
         Assert.Empty(client.Captured);
 
         client.Enabled = true;
-        Assert.True(SakuraTelemetryCoverage.CaptureIfEnabled(client, FixtureContext().RunKey,
+        Assert.True(SakuraTelemetryCoverage.CaptureIfEnabled(client, identity,
             stage, "Standard", partySize));
         var captured = Assert.Single(client.Captured);
         Assert.Equal(SakuraTelemetryCoverage.EventName, captured.EventName);
@@ -411,6 +412,21 @@ public sealed class TelemetryContractSuite
         Assert.NotNull(captured.Properties);
         Assert.Equal("player", captured.Properties["report_scope"]);
         Assert.Equal(partySize, captured.Properties["party_player_count"]);
+    }
+
+    [Fact]
+    public void StartedIsCapturedOnceAcrossReloadsWithoutSuppressingTerminalAttempts()
+    {
+        var client = new RecordingTelemetryClient { Enabled = true };
+        var legacy = new JsonObject { ["run_key"] = FixtureContext().RunKey }.Deserialize<BalanceRunIdentity>()!;
+        Assert.True(SakuraTelemetryCoverage.CaptureIfEnabled(client, legacy, "started", "Standard", 1));
+        Assert.True(SakuraTelemetryCoverage.CaptureIfEnabled(client, legacy, "terminal_attempted", "Standard", 1));
+
+        var restored = JsonSerializer.Deserialize<BalanceRunIdentity>(JsonSerializer.Serialize(legacy))!;
+        Assert.False(SakuraTelemetryCoverage.CaptureIfEnabled(client, restored, "started", "Standard", 1));
+        Assert.True(SakuraTelemetryCoverage.CaptureIfEnabled(client, restored, "terminal_attempted", "Standard", 1));
+        Assert.True(SakuraTelemetryCoverage.CaptureIfEnabled(client, BalanceRunIdentity.Create(), "started", "Standard", 1));
+        Assert.Equal(4, client.Captured.Count);
     }
 
     private static JsonNode LoadContractFixture(string name) =>

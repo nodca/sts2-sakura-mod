@@ -1,6 +1,6 @@
 extends Node2D
 
-# Wind attendants have one contact per move, released by FourthActRigActor.
+# FourthActRigActor releases each held contact from the native damage callback.
 const FPS := 24.0
 
 var player: AnimationPlayer

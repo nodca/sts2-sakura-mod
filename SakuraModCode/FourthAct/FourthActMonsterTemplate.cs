@@ -144,9 +144,6 @@ public abstract class FourthActMonsterTemplate : ModMonsterTemplate
     protected AttackCommand WithMoveFx(string moveId, AttackCommand command) =>
         FourthActMoveFx.Dress(this, moveId, command);
 
-    protected Task TravelAsync(Creature target) =>
-        FourthActMoveFx.TravelAsync(this, NextMove.Id, target);
-
     protected Task AttackAsync(string moveId, AttackCommand command, int variant = 0, Creature? aim = null) =>
         FourthActMoveFx.AttackAsync(this, moveId, command, variant, aim);
 

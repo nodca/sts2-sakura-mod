@@ -15,6 +15,9 @@ internal sealed class BalanceRunIdentity
     [JsonPropertyName("run_key")]
     public string RunKey { get; set; } = string.Empty;
 
+    [JsonPropertyName("started_coverage_sent")]
+    public bool StartedCoverageSent { get; set; }
+
     [JsonPropertyName("context")]
     public SakuraTelemetryRunContext? Context { get; set; }
 

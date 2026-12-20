@@ -5,7 +5,7 @@ using SakuraMod.SakuraModCode.FourthAct.Visuals;
 
 namespace SakuraMod.SakuraModCode.FourthAct.Wind.Models;
 
-// Wind adds its own hurt sound and preloads each standee's action frames.
+// Wind adds its own hurt sound. Fly declares its transition frames separately.
 public abstract class WindMonsterTemplate : FourthActMonsterTemplate
 {
     protected abstract string StandeePath { get; }
@@ -19,7 +19,6 @@ public abstract class WindMonsterTemplate : FourthActMonsterTemplate
     protected override IEnumerable<string> MonsterAssetPaths =>
         DeclaredIntents
             .SelectMany(static intent => intent.AssetPaths)
-            .Concat(WindEnemyAssets.ActionFramesFor(StandeePath))
             .Concat(AdditionalAssetPaths)
             .Prepend(StandeePath)
             .Distinct();
