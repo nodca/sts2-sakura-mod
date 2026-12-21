@@ -407,8 +407,7 @@ internal abstract class CelVfxSession : IDisposable
             return IsActive();
         }
 
-        if (SakuraChibiStandeeIdleController.TryGet(casterNode) is not null
-            || SakuraStandeeIdleController.TryGet(casterNode) is not null)
+        if (SakuraStandeeVisuals.HasAnimatedRig(casterNode))
             return await PlayStandardPrelude(card);
 
         return IsActive();

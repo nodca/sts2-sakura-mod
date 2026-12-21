@@ -15,6 +15,7 @@ const RESOLUTION := 64
 const SCALE := 49.0
 const ORIGIN := Vector2(-86, 234)
 
+var fast_cast := false
 var model: Node3D = preload("res://SakuraMod/scenes/vfx/fourth_act/earth/shadow/Shadow.glb").instantiate()
 var player: AnimationPlayer = model.get_node("AnimationPlayer")
 var cloak: MeshInstance3D = model.get_node("Skeleton3D/Cloak")
@@ -138,3 +139,39 @@ func _process(delta: float):
 			begin("Idle")
 	elif frame != cursor:
 		pose(frame)
+
+
+func windup_seconds() -> float:
+	return (limit + 1 - cursor) / FPS
+
+
+func cast_contact() -> float:
+	return float(eyes.get_meta("contact_time", 0.0)) if clip == "ShadowBite" else -1.0
+
+
+func launch_origin() -> Variant:
+	return null
+
+
+func owns_travel() -> bool:
+	return false
+
+
+func owns_impact() -> bool:
+	return false
+
+
+func owns_cues() -> bool:
+	return false
+
+
+func cue_resource(_action: String, _contact_index: int) -> String:
+	return ""
+
+
+func persists_after_death() -> bool:
+	return false
+
+
+func style_impact(_effect: Node2D):
+	pass

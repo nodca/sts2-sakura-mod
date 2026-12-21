@@ -17,7 +17,7 @@ public sealed class WindEnemyContractSuite
     public void WindyUsesTheSameRigForBothLightBranchesSummonAndHeavyGale()
     {
         var actor = new WindyMonster();
-        Assert.Equal(FourthActRigActor.WindyScene, actor.RigScene);
+        Assert.Equal("res://SakuraMod/scenes/vfx/fourth_act/wind/windy/actor.tscn", actor.RigScene);
         Assert.Equal(FourthActFxId.GustBolt, actor.Presentation("FIRST_GUST").TravelFx);
         Assert.Equal(FourthActFxId.TornadoTravel, actor.Presentation("HEAVY_GALE").TravelFx);
         Assert.Equal("WindBlades", actor.Presentation("FIRST_GUSTS").RigClip);
@@ -28,7 +28,7 @@ public sealed class WindEnemyContractSuite
         Assert.Equal("HeavyGale", actor.Presentation("HEAVY_GALE").RigClip);
 
         var folder = Path.GetDirectoryName(RegressionTestHarness.FindRepoFile(actor.RigScene["res://".Length..]))!;
-        var clips = SkinnedClipDurations(Path.Combine(folder, "Windy.glb"));
+        var clips = GlbContractHelper.SkinnedClipDurations(Path.Combine(folder, "Windy.glb"));
         Assert.All(actor.Moves, move =>
         {
             Assert.False(move.Presentation.Pose);
@@ -83,7 +83,7 @@ public sealed class WindEnemyContractSuite
     [Fact]
     public void SleepKeepsThePortraitUvSeparateFromTheCelPalette()
     {
-        using var model = ReadGlbHeader(RegressionTestHarness.FindRepoFile(
+        using var model = GlbContractHelper.ReadGlbHeader(RegressionTestHarness.FindRepoFile(
             "SakuraMod/scenes/vfx/fourth_act/wind/sleep/Sleep.glb"));
         var mesh = model.RootElement.GetProperty("meshes").EnumerateArray()
             .Single(m => m.GetProperty("name").GetString() == "Dreamer");
@@ -101,7 +101,7 @@ public sealed class WindEnemyContractSuite
         Assert.NotNull(moveClip);
         Assert.Contains(actor.RigScene, actor.AssetPaths);
         var folder = Path.GetDirectoryName(RegressionTestHarness.FindRepoFile(actor.RigScene["res://".Length..]))!;
-        var clips = SkinnedClipDurations(Path.Combine(folder, model));
+        var clips = GlbContractHelper.SkinnedClipDurations(Path.Combine(folder, model));
         Assert.Contains(moveClip, clips.Keys);
         Assert.Contains("Idle", clips.Keys);
         Assert.Contains("Hit", clips.Keys);
@@ -123,33 +123,12 @@ public sealed class WindEnemyContractSuite
             });
         }
 
-        var clips = SkinnedClipDurations(RegressionTestHarness.FindRepoFile(
+        var clips = GlbContractHelper.SkinnedClipDurations(RegressionTestHarness.FindRepoFile(
             "SakuraMod/scenes/vfx/fourth_act/wind/illusion/Illusion.glb"));
         foreach (var name in new[] { "Idle", "BeguilingStrike", "LuredFall", "Shuffle", "Reweave", "Hit", "ProjectionFade", "Death" })
             Assert.Contains(name, clips.Keys);
         Assert.Equal(new IllusionMonster().DeathAnimLengthOverride, clips["Death"]);
         Assert.Equal(IllusionActor.ProjectionFadeDuration, clips["ProjectionFade"]);
-    }
-
-    private static JsonDocument ReadGlbHeader(string path)
-    {
-        using var file = new BinaryReader(File.OpenRead(path));
-        file.BaseStream.Position = 12;
-        var length = file.ReadInt32();
-        Assert.Equal("JSON", new string(file.ReadChars(4)));
-        return JsonDocument.Parse(file.ReadBytes(length));
-    }
-
-    private static Dictionary<string, float> SkinnedClipDurations(string path)
-    {
-        using var data = ReadGlbHeader(path);
-        var root = data.RootElement;
-        Assert.NotEmpty(root.GetProperty("skins").EnumerateArray());
-        var accessors = root.GetProperty("accessors");
-        return root.GetProperty("animations").EnumerateArray().ToDictionary(
-            clip => clip.GetProperty("name").GetString()!,
-            clip => clip.GetProperty("samplers").EnumerateArray()
-                .Max(s => accessors[s.GetProperty("input").GetInt32()].GetProperty("max")[0].GetSingle()));
     }
 
     [Fact]

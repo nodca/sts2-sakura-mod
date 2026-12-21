@@ -88,7 +88,7 @@ public abstract class SakuraCardModel : ModCardTemplate
         // Cue once per play without gating effects or damage on the visual clip.
         if (Type == CardType.Attack && !NonInteractiveMode.IsActive
             && NCombatRoom.Instance?.GetCreatureNode(Owner.Creature) is { } node
-            && SakuraStandeeIdleController.TryGet(node) is not null)
+            && SakuraStandeeVisuals.HasSkeletalAttackAnim(node))
         {
             if (UsesNativeAttackAnimation)
                 await CreatureCmd.TriggerAnim(Owner.Creature, "Attack", 0f);
@@ -137,7 +137,7 @@ public abstract class SakuraCardModel : ModCardTemplate
             .WithValueProp(props)
             .Targeting(target);
         if (!UsesNativeAttackAnimation || (NCombatRoom.Instance?.GetCreatureNode(Owner.Creature) is { } node
-            && SakuraStandeeIdleController.TryGet(node) is not null))
+            && SakuraStandeeVisuals.HasSkeletalAttackAnim(node)))
             attack.WithNoAttackerAnim();
         WithHitFx(attack, hitVfx, hitSfx, hitTmpSfx, hitVfxNode, spawnHitVfxAtBase);
         return await WithHitObserver(attack, onHit).Execute(choiceContext);

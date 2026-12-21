@@ -39,7 +39,7 @@ public sealed class WateryMonster : FourthActMonsterTemplate
         Cue.HeavyHit, Fx.FloodRise, Fx.FloodSurge, CastAnchor: FourthActFxAnchor.Feet,
         ImpactAnchor: FourthActFxAnchor.Feet, Shake: ShakeStrength.Weak, RigClip: "Flood"));
 
-    internal override string RigScene => FourthActRigActor.WateryScene;
+    internal override string RigScene => "res://SakuraMod/scenes/vfx/fourth_act/water/watery/actor.tscn";
     internal override float DissolveDuration => 64 / 24f;
     internal override FourthActElement Element => FourthActElement.Water;
     internal override FourthActFxId? Ambient => FourthActFxId.WaterSurface;

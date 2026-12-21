@@ -38,9 +38,7 @@ public sealed class SakuraFourthAct : ModActTemplate
     protected override int BaseNumberOfRooms => 4;
 
     public override IEnumerable<EncounterModel> BossDiscoveryOrder =>
-        FourthActRouteCatalog.Resolve().CompleteRoutes is [var route, ..]
-            ? [Encounter(RequiredElementalBoss(route).EncounterType)]
-            : [];
+        [Encounter(FourthActRouteCatalog.Routes[0].ElementalBoss.EncounterType)];
 
     public override IEnumerable<AncientEventModel> AllAncients =>
         ModelDb.Act<Glory>().AllAncients;
@@ -48,7 +46,7 @@ public sealed class SakuraFourthAct : ModActTemplate
     public override IEnumerable<EventModel> AllEvents => [];
 
     public override IEnumerable<EncounterModel> GenerateAllEncounters() =>
-        FourthActRouteCatalog.Resolve().CompleteEncounterTypes.Select(Encounter);
+        FourthActRouteCatalog.EncounterTypes.Select(Encounter);
 
     public override IEnumerable<AncientEventModel> GetUnlockedAncients(UnlockState unlockState) =>
         AllAncients;
@@ -100,12 +98,9 @@ public sealed class SakuraFourthAct : ModActTemplate
 
     internal void ConfigureRouteBosses()
     {
-        var route = FourthActRouteCatalog.Resolve().CompleteRoutes.FirstOrDefault()
-            ?? throw new InvalidOperationException("A complete fourth-act route is required to configure Sakura's fourth act.");
-        var endpoint = route.Endpoint.EncounterType
-            ?? throw new InvalidOperationException("A complete fourth-act route requires an endpoint encounter.");
-        SetBossEncounter(Encounter(RequiredElementalBoss(route).EncounterType));
-        SetSecondBossEncounter(Encounter(endpoint));
+        var route = FourthActRouteCatalog.Routes[0];
+        SetBossEncounter(Encounter(route.ElementalBoss.EncounterType));
+        SetSecondBossEncounter(Encounter(route.Endpoint.EncounterType));
     }
 
     protected override void ApplyActDiscoveryOrderModifications(UnlockState unlockState) =>
@@ -113,8 +108,4 @@ public sealed class SakuraFourthAct : ModActTemplate
 
     private static EncounterModel Encounter(Type encounterType) =>
         ModelDb.GetById<EncounterModel>(ModelDb.GetId(encounterType));
-
-    private static FourthActRouteEncounter RequiredElementalBoss(FourthActRouteDefinition route) =>
-        route.ElementalBoss
-        ?? throw new InvalidOperationException("A complete fourth-act route requires an elemental boss.");
 }

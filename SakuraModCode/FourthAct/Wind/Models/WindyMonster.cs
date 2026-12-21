@@ -58,7 +58,7 @@ public sealed class WindyMonster : WindMonsterTemplate
 
     protected override string StandeePath => WindEnemyAssets.Windy;
     protected override string StandeeLabel => "Windy";
-    internal override string RigScene => FourthActRigActor.WindyScene;
+    internal override string RigScene => "res://SakuraMod/scenes/vfx/fourth_act/wind/windy/actor.tscn";
     internal override float DissolveDuration => 54 / 24f;
     protected override IEnumerable<string> AdditionalAssetPaths =>
         ModelDb.Monster<DashMonster>().AssetPaths

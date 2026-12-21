@@ -23,7 +23,7 @@ internal static class WateryRigScenario
         var room = NCombatRoom.Instance!;
         var node = room.GetCreatureNode(boss)!;
         var sprite = node.Visuals.GetNode<Sprite2D>("%Visuals");
-        var rig = sprite.GetNode<Node2D>("WateryActor");
+        var rig = sprite.GetNode<Node2D>(FourthActRigActor.ActorNodeName);
         string Clip() => rig.Get("clip").AsString();
         Task Recover() => CombatScenarioContext.WaitUntilAsync(() => Clip() == "Idle", "Watery recovery");
         assertions.True("watery_live_rig", FourthActRigActor.Find(node) is not null && sprite.SelfModulate.A == 0);

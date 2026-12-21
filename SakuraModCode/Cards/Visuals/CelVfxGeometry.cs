@@ -144,7 +144,7 @@ internal static class CelVfxGeometry
         if (casterNode is null || !GodotObject.IsInstanceValid(casterNode))
             return null;
 
-        var facing = ResolveFacingSign(casterNode);
+        var facing = SakuraStandeeVisuals.FacingSign(casterNode);
         if (casterNode.Hitbox is { } hitbox && GodotObject.IsInstanceValid(hitbox))
         {
             var rect = hitbox.GetGlobalRect();
@@ -163,25 +163,6 @@ internal static class CelVfxGeometry
         // between them lands on the same point either way and needs no special case.
         var fallback = casterNode.VfxSpawnPosition + Vector2.Down * FallbackFloorDrop;
         return new CasterAnchor(fallback, fallback, FallbackBodySize, facing, true);
-    }
-
-    /// <summary>
-    /// Which way the standee faces, as a sign to multiply a horizontal offset by.
-    /// </summary>
-    /// <remarks>
-    /// Only the sign, deliberately. Both idle controllers publish their flip by
-    /// writing <c>Scale = flip</c> on the controller node itself, so a caster-side
-    /// effect parented into that subtree would have its ink width and region size
-    /// mirrored along with its position. Such an effect belongs in the combat VFX
-    /// container and mirrors only its own offset — which needs this and nothing else.
-    /// </remarks>
-    private static float ResolveFacingSign(NCreature casterNode)
-    {
-        if (SakuraChibiStandeeIdleController.TryGet(casterNode) is { } chibi)
-            return chibi.FacingSign;
-        if (SakuraStandeeIdleController.TryGet(casterNode) is { } standard)
-            return standard.FacingSign;
-        return 1f;
     }
 
     internal static ShaderMaterial DuplicateMaterial(CanvasItem body, string label)

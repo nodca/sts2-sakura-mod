@@ -11,17 +11,23 @@ public enum FourthActEndpoint
 
 public sealed record FourthActRouteEncounter(Type EncounterType, SourceCardIdentity RewardIdentity);
 
-public sealed record FourthActEndpointEncounter(FourthActEndpoint Endpoint, Type? EncounterType);
+public sealed record FourthActEndpointEncounter(FourthActEndpoint Endpoint, Type EncounterType)
+{
+    public Type EncounterType { get; } = EncounterType ?? throw new ArgumentNullException(nameof(EncounterType));
+}
 
 public sealed class FourthActRouteDefinition
 {
     public FourthActRouteDefinition(
         SakuraElement element,
         IReadOnlyList<FourthActRouteEncounter> eliteCandidates,
-        FourthActRouteEncounter? elementalBoss,
+        FourthActRouteEncounter elementalBoss,
         FourthActEndpointEncounter endpoint)
     {
         ArgumentNullException.ThrowIfNull(eliteCandidates);
+        if (eliteCandidates.Count == 0)
+            throw new ArgumentException("A route needs an elite candidate.", nameof(eliteCandidates));
+        ArgumentNullException.ThrowIfNull(elementalBoss);
         ArgumentNullException.ThrowIfNull(endpoint);
         Element = element;
         EliteCandidates = Array.AsReadOnly(eliteCandidates.ToArray());
@@ -31,7 +37,7 @@ public sealed class FourthActRouteDefinition
 
     public SakuraElement Element { get; }
     public IReadOnlyList<FourthActRouteEncounter> EliteCandidates { get; }
-    public FourthActRouteEncounter? ElementalBoss { get; }
+    public FourthActRouteEncounter ElementalBoss { get; }
     public FourthActEndpointEncounter Endpoint { get; }
 
     internal int StableOrder => Element switch

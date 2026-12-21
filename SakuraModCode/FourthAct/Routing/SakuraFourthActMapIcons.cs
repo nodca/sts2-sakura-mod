@@ -32,7 +32,7 @@ internal static class SakuraFourthActMapIcons
 
     internal static EncounterAssetProfile? Resolve(NMapPoint point, IRunState runState) =>
         runState is RunState { Act: SakuraFourthAct } state
-            ? Resolve(FourthActRouteCatalog.Resolve().CompleteRoutes, point.Point.PointType,
+            ? Resolve(FourthActRouteCatalog.Routes, point.Point.PointType,
                 point.Point.coord, state.Map.BossMapPoint.coord, state.VisitedMapCoords)
             : null;
 
@@ -71,7 +71,7 @@ internal static class SakuraFourthActBranchBossNodePatch
         if (____runState.Act is not SakuraFourthAct)
             return;
 
-        var routes = FourthActRouteCatalog.Resolve().CompleteRoutes;
+        var routes = FourthActRouteCatalog.Routes;
         foreach (var original in ____mapPointDictionary.Values.OfType<NNormalMapPoint>().ToArray())
         {
             if (original.Point.PointType != MapPointType.Boss

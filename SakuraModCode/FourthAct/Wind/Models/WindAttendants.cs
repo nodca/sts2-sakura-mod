@@ -43,7 +43,7 @@ public sealed class DashMonster : WindAttendantMonster
 
     protected override string StandeePath => WindEnemyAssets.Dash;
     protected override string StandeeLabel => "Dash";
-    internal override string RigScene => FourthActRigActor.DashScene;
+    internal override string RigScene => "res://SakuraMod/scenes/vfx/fourth_act/wind/dash/actor.tscn";
     internal override float DissolveDuration => 36 / 24f;
     protected override IEnumerable<AbstractIntent> DeclaredIntents => [new SingleAttackIntent(BaseDamage)];
     protected override int BaseInitialHp => BaseHp;
@@ -80,7 +80,7 @@ public sealed class FloatMonster : WindAttendantMonster
 
     protected override string StandeePath => WindEnemyAssets.Float;
     protected override string StandeeLabel => "Float";
-    internal override string RigScene => FourthActRigActor.FloatScene;
+    internal override string RigScene => "res://SakuraMod/scenes/vfx/fourth_act/wind/float/actor.tscn";
     internal override float DissolveDuration => 36 / 24f;
     protected override IEnumerable<AbstractIntent> DeclaredIntents => [new DefendIntent()];
     protected override int BaseInitialHp => BaseHp;
@@ -128,7 +128,7 @@ public sealed class SleepMonster : WindAttendantMonster
 
     protected override string StandeePath => WindEnemyAssets.Sleep;
     protected override string StandeeLabel => "Sleep";
-    internal override string RigScene => FourthActRigActor.SleepScene;
+    internal override string RigScene => "res://SakuraMod/scenes/vfx/fourth_act/wind/sleep/actor.tscn";
     internal override float DissolveDuration => 48 / 24f;
     protected override IEnumerable<AbstractIntent> DeclaredIntents => [new CardDebuffIntent()];
     protected override int BaseInitialHp => BaseHp;

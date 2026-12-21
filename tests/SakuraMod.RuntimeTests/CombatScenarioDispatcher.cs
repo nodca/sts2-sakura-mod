@@ -57,6 +57,8 @@ internal static class CombatScenarioDispatcher
             { QueenBoundCleanup, QueenBoundCleanupScenario.ExecuteAsync },
             { FourthActCardAfflictions, FourthActCardAfflictionScenario.ExecuteAsync },
             { DarkEndpoint, DarkEndpointScenario.ExecuteAsync },
+            { DarkRig, DarkRigScenario.ExecuteAsync },
+            { FlyRig, FlyRigScenario.ExecuteAsync },
             { WindyRig, WindyRigScenario.ExecuteAsync },
             { WateryRig, WateryRigScenario.ExecuteAsync },
             { EarthyRig, EarthyRigScenario.ExecuteAsync },

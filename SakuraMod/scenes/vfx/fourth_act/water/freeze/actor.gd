@@ -12,6 +12,7 @@ const SWEEP = {
 	"Hit": Vector2(2, 11),
 	"Death": Vector2(9, 14)
 }
+var fast_cast := false
 var model: Node3D = (
 	preload("res://SakuraMod/scenes/vfx/fourth_act/water/freeze/Freeze.glb").instantiate()
 )
@@ -466,3 +467,48 @@ func rampart(layer, origin: Vector2, t: float):
 		line(layer, [base, core, cap], 3.8, PALE, a * .66)
 		line(layer, [a1, cap, a2], 5., PALE, a * .83)
 		dot(layer, "smoke", base, 222., ICE, a * .19, 0, .36)
+
+
+func windup_seconds() -> float:
+	return (limit + 1 - cursor) / 24.0
+
+
+func cast_contact() -> float:
+	return -1.0
+
+
+func launch_origin() -> Variant:
+	return null
+
+
+func owns_travel() -> bool:
+	return false
+
+
+func owns_impact() -> bool:
+	return false
+
+
+func owns_cues() -> bool:
+	return true
+
+
+func cue_resource(action: String, contact_index: int) -> String:
+	if action == "Hit":
+		return ""
+	var cue := action if contact_index < 0 else "%s%d" % [action, contact_index + 1]
+	return "res://SakuraMod/sfx/fourth_act/freeze/%s.ogg" % cue
+
+
+func persists_after_death() -> bool:
+	return false
+
+
+func style_impact(effect: Node2D):
+	if clip != "ColdBlow":
+		return
+	for part in ["Ring", "RingB", "Glints", "Flash"]:
+		var item := effect.get_node_or_null(part) as CanvasItem
+		if item:
+			item.hide()
+	effect.modulate = Color(1.0, 1.0, 1.0, 0.65)

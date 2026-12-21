@@ -53,7 +53,7 @@ public sealed class ShadowMonster : FourthActMonsterTemplate
 
     protected override string StandeeLabel => "Shadow";
     internal override float DissolveDuration => 86 / 24f;
-    internal override string RigScene => FourthActRigActor.ShadowScene;
+    internal override string RigScene => "res://SakuraMod/scenes/vfx/fourth_act/earth/shadow/actor.tscn";
 
     public override async Task AfterAddedToRoom()
     {
@@ -251,7 +251,7 @@ public sealed class EarthyMonster : FourthActMonsterTemplate
         CastAnchor: FourthActFxAnchor.Feet, ImpactAnchor: FourthActFxAnchor.Feet, Shake: ShakeStrength.Strong,
         HitStop: true, RigClip: "Landslide"));
 
-    internal override string RigScene => FourthActRigActor.EarthyScene;
+    internal override string RigScene => "res://SakuraMod/scenes/vfx/fourth_act/earth/earthy/actor.tscn";
     internal override float DissolveDuration => 64 / 24f;
     internal override FourthActElement Element => FourthActElement.Earth;
     internal override FourthActFxId? Ambient => FourthActFxId.SovereignDust;

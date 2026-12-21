@@ -70,12 +70,7 @@ internal sealed partial class SakuraStandeeIdleController : Node2D
     // fallback sprite, so every entry (not just _Ready) must hide it again.
     public override void _EnterTree() => HideStaticStandee();
 
-    private void HideStaticStandee()
-    {
-        var hidden = _body.SelfModulate;
-        hidden.A = 0f;
-        _body.SelfModulate = hidden;
-    }
+    private void HideStaticStandee() => SakuraStandeeVisuals.HideStaticStandee(_body);
 
     // Non-Spine Dead and Revive come from RitsuLib's StartDeathAnim and
     // StartReviveAnim hooks. Only the standard battle costume owns this rig.
@@ -112,19 +107,6 @@ internal sealed partial class SakuraStandeeIdleController : Node2D
     internal static SakuraStandeeIdleController? TryGet(NCreature node) =>
         node.Visuals.GetNodeOrNull<Node2D>("%Visuals")
             ?.GetNodeOrNull<SakuraStandeeIdleController>(NodeName);
-
-    /// <summary>
-    /// Which way the standee faces, as a sign a caster-side effect can multiply its
-    /// own horizontal offset by.
-    /// </summary>
-    /// <remarks>
-    /// Exposed as a sign rather than as this node's <see cref="Node2D.Scale"/>:
-    /// <see cref="SyncFlip"/> publishes the flip by negating that scale, so an effect
-    /// reading the transform would inherit the mirroring instead of deciding for
-    /// itself which side to sit on.
-    /// </remarks>
-    internal float FacingSign =>
-        GodotObject.IsInstanceValid(_body) && _body.FlipH ? -1f : 1f;
 
     internal void FocusEnemy(Creature target)
     {
@@ -219,13 +201,7 @@ internal sealed partial class SakuraStandeeIdleController : Node2D
 
     private void SyncFlip()
     {
-        if (GodotObject.IsInstanceValid(_body) && _body.Scale.X < 0f)
-        {
-            _body.Scale = new Vector2(Mathf.Abs(_body.Scale.X), _body.Scale.Y);
-            _body.FlipH = true;
-        }
-        var flip = new Vector2(_body.FlipH ? -1f : 1f, _body.FlipV ? -1f : 1f);
-        Scale = flip;
+        Scale = SakuraStandeeVisuals.SyncFlip(_body);
     }
 }
 

@@ -34,7 +34,7 @@ internal static class FourthActTerminalTransitionScenario
     {
         var context = await CombatScenarioContext.StartAsync(request, acts: Acts());
         var run = context.Run;
-        var routes = FourthActRouteCatalog.Resolve().CompleteRoutes;
+        var routes = FourthActRouteCatalog.Routes;
         // Verify intermediate branches before ending this run. Restarting an act
         // during the Architect's asynchronous entrance races native fades.
         for (var routeIndex = 0; routeIndex < routes.Count; routeIndex++)

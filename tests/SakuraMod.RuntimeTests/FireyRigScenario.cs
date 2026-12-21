@@ -23,7 +23,7 @@ internal static class FireyRigScenario
         var room = NCombatRoom.Instance!;
         var node = room.GetCreatureNode(boss)!;
         var sprite = node.Visuals.GetNode<Sprite2D>("%Visuals");
-        var rig = sprite.GetNode<Node2D>("FireyActor");
+        var rig = sprite.GetNode<Node2D>(FourthActRigActor.ActorNodeName);
         string Clip() => rig.Get("clip").AsString();
         Task Recover() => CombatScenarioContext.WaitUntilAsync(() => Clip() == "Idle", "Firey recovery");
         assertions.True("firey_live_rig", FourthActRigActor.Find(node) is not null && sprite.SelfModulate.A == 0);

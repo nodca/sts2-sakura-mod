@@ -42,12 +42,6 @@ internal static class FourthActEntryRegistration
             replayCurrentState: false);
     }
 
-    public static bool CanRegister(IEnumerable<FourthActRouteDefinition> routes) =>
-        FourthActRouteResolver.Resolve(routes).HasCompleteRoutes;
-
-    internal static bool CanRegister(FourthActRouteResolution resolution) =>
-        resolution.HasCompleteRoutes;
-
     internal static bool CanEnter(bool fourthActEnabled, bool isSakuraHost) =>
         fourthActEnabled && isSakuraHost;
 
@@ -71,28 +65,12 @@ internal static class FourthActEntryRegistration
         CanEnter(fourthActEnabled, hostCharacter is not null
             && SakuraStarterCompatibility.IsKinomotoSakuraCharacter(hostCharacter));
 
-    public static bool RegisterIfComplete<TAct>(
-        ModContentRegistry registry,
-        IEnumerable<FourthActRouteDefinition> routes)
-        where TAct : ActModel
+    internal static void Register<TAct>(ModContentRegistry registry) where TAct : ActModel
     {
-        var resolution = FourthActRouteResolver.Resolve(routes);
-        return RegisterIfComplete<TAct>(registry, resolution);
-    }
-
-    internal static bool RegisterIfComplete<TAct>(
-        ModContentRegistry registry,
-        FourthActRouteResolution resolution)
-        where TAct : ActModel
-    {
-        if (!CanRegister(resolution))
-            return false;
-
         registry.RegisterAct<TAct>();
         registry.RegisterActEnterForce<TAct>(
             FourthActSlotIndex,
             ForcePriority,
             static context => CanEnter(context.RunState));
-        return true;
     }
 }

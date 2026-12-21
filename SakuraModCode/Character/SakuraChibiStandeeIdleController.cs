@@ -62,10 +62,18 @@ internal sealed partial class SakuraChibiStandeeIdleController : Node2D
             return false;
         }
 
-        var hidden = baseSprite.SelfModulate;
-        hidden.A = 0f;
-        baseSprite.SelfModulate = hidden;
+        if (!controller.IsInsideTree())
+            controller.HideStaticStandee();
         return true;
+    }
+
+    public override void _EnterTree() => HideStaticStandee();
+
+    private void HideStaticStandee()
+    {
+        // Death deliberately shows the static sprite, even after reparenting.
+        if (Visible)
+            SakuraStandeeVisuals.HideStaticStandee(_body);
     }
 
     internal static void ShowStaticStandeeForDeath(Node2D body)
@@ -77,19 +85,6 @@ internal sealed partial class SakuraChibiStandeeIdleController : Node2D
     internal static SakuraChibiStandeeIdleController? TryGet(NCreature node) =>
         node.Visuals.GetNodeOrNull<Node2D>("%Visuals")
             ?.GetNodeOrNull<SakuraChibiStandeeIdleController>(NodeName);
-
-    /// <summary>
-    /// Which way the standee faces, as a sign a caster-side effect can multiply its
-    /// own horizontal offset by.
-    /// </summary>
-    /// <remarks>
-    /// Exposed as a sign rather than as this node's <see cref="Node2D.Scale"/>:
-    /// <see cref="SyncFlip"/> publishes the flip by negating that scale, so an effect
-    /// reading the transform would inherit the mirroring instead of deciding for
-    /// itself which side to sit on.
-    /// </remarks>
-    internal float FacingSign =>
-        GodotObject.IsInstanceValid(_body) && _body.FlipH ? -1f : 1f;
 
     public override void _Process(double delta) => SyncFlip();
 
@@ -177,13 +172,7 @@ internal sealed partial class SakuraChibiStandeeIdleController : Node2D
 
     private void SyncFlip()
     {
-        if (GodotObject.IsInstanceValid(_body) && _body.Scale.X < 0f)
-        {
-            _body.Scale = new Vector2(Mathf.Abs(_body.Scale.X), _body.Scale.Y);
-            _body.FlipH = true;
-        }
-        var flip = new Vector2(_body.FlipH ? -1f : 1f, _body.FlipV ? -1f : 1f);
-        Scale = flip;
-        Position = _alignmentPosition * flip;
+        Scale = SakuraStandeeVisuals.SyncFlip(_body);
+        Position = _alignmentPosition * Scale;
     }
 }

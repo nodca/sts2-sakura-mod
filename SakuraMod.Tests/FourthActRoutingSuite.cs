@@ -25,19 +25,18 @@ public sealed class FourthActRoutingSuite
     [Fact]
     public void ProductionCatalogEmitsTheCompleteWindWaterFireAndEarthRoutes()
     {
-        var resolution = FourthActRouteCatalog.Resolve();
+        var routes = FourthActRouteCatalog.Routes;
         Assert.Equal(
             [SakuraElement.Wind, SakuraElement.Water, SakuraElement.Fire, SakuraElement.Earth],
-            resolution.CompleteRoutes.Select(static route => route.Element));
-        Assert.Equal(FourthActEndpoint.Dark, resolution.CompleteRoutes[0].Endpoint.Endpoint);
-        Assert.Equal(typeof(DarkEncounter), resolution.CompleteRoutes[0].Endpoint.EncounterType);
-        Assert.Equal(FourthActEndpoint.Dark, resolution.CompleteRoutes[1].Endpoint.Endpoint);
-        Assert.Equal(typeof(DarkEncounter), resolution.CompleteRoutes[1].Endpoint.EncounterType);
-        Assert.Equal(FourthActEndpoint.Light, resolution.CompleteRoutes[2].Endpoint.Endpoint);
-        Assert.Equal(typeof(LightEncounter), resolution.CompleteRoutes[2].Endpoint.EncounterType);
-        Assert.Equal(FourthActEndpoint.Light, resolution.CompleteRoutes[3].Endpoint.Endpoint);
-        Assert.Equal(typeof(LightEncounter), resolution.CompleteRoutes[3].Endpoint.EncounterType);
-        Assert.True(FourthActEntryRegistration.CanRegister(resolution));
+            routes.Select(static route => route.Element));
+        Assert.Equal(FourthActEndpoint.Dark, routes[0].Endpoint.Endpoint);
+        Assert.Equal(typeof(DarkEncounter), routes[0].Endpoint.EncounterType);
+        Assert.Equal(FourthActEndpoint.Dark, routes[1].Endpoint.Endpoint);
+        Assert.Equal(typeof(DarkEncounter), routes[1].Endpoint.EncounterType);
+        Assert.Equal(FourthActEndpoint.Light, routes[2].Endpoint.Endpoint);
+        Assert.Equal(typeof(LightEncounter), routes[2].Endpoint.EncounterType);
+        Assert.Equal(FourthActEndpoint.Light, routes[3].Endpoint.Endpoint);
+        Assert.Equal(typeof(LightEncounter), routes[3].Endpoint.EncounterType);
         Assert.Equal(
             [
                 typeof(FlyEncounter), typeof(IllusionEncounter), typeof(WindyEncounter), typeof(DarkEncounter),
@@ -45,13 +44,13 @@ public sealed class FourthActRoutingSuite
                 typeof(SwordEncounter), typeof(LibraEncounter), typeof(FireyEncounter), typeof(LightEncounter),
                 typeof(ShadowEncounter), typeof(WoodEncounter), typeof(EarthyEncounter)
             ],
-            resolution.CompleteEncounterTypes);
+            FourthActRouteCatalog.EncounterTypes);
     }
 
     [Fact]
     public void ProductionMapDispatchesDeterministicRouteEncounters()
     {
-        var routes = FourthActRouteCatalog.Resolve().CompleteRoutes;
+        var routes = FourthActRouteCatalog.Routes;
         var windElite = new MapCoord { col = 0, row = 2 };
         var waterElite = new MapCoord { col = 2, row = 2 };
         var waterBoss = new MapCoord { col = 2, row = 3 };
@@ -79,7 +78,7 @@ public sealed class FourthActRoutingSuite
     [Fact]
     public void EndpointDispatchFollowsTheRouteTheRunWalked()
     {
-        var routes = FourthActRouteCatalog.Resolve().CompleteRoutes;
+        var routes = FourthActRouteCatalog.Routes;
         var bossCoord = new MapCoord { col = 3, row = 5 };
 
         Assert.Equal(typeof(DarkEncounter),
@@ -105,7 +104,7 @@ public sealed class FourthActRoutingSuite
     [Fact]
     public void MapIconsFollowBranchCoordinatesAndTheRestoredEndpointRoute()
     {
-        var routes = FourthActRouteCatalog.Resolve().CompleteRoutes;
+        var routes = FourthActRouteCatalog.Routes;
         var endpoint = new MapCoord { col = 3, row = 5 };
         var expected = new[] { "windy", "watery", "firey", "earthy" };
         for (var route = 0; route < expected.Length; route++)
@@ -207,14 +206,12 @@ public sealed class FourthActRoutingSuite
     }
 
     [Theory]
-    [InlineData(true, true, false, 2, 3, true)]
-    [InlineData(false, true, false, 2, 3, false)]
-    [InlineData(true, false, false, 2, 3, false)]
-    [InlineData(true, true, true, 2, 3, false)]
-    [InlineData(true, true, false, 1, 3, false)]
-    [InlineData(true, true, false, 2, 4, false)]
+    [InlineData(true, false, 2, 3, true)]
+    [InlineData(false, false, 2, 3, false)]
+    [InlineData(true, true, 2, 3, false)]
+    [InlineData(true, false, 1, 3, false)]
+    [InlineData(true, false, 2, 4, false)]
     public void RunTransitionOnlyAppendsTheMissingSakuraFourthSlot(
-        bool hasCompleteRoute,
         bool canEnterFourthAct,
         bool currentRoomIsVictoryRoom,
         int currentActIndex,
@@ -223,7 +220,6 @@ public sealed class FourthActRoutingSuite
         Assert.Equal(
             expected,
             SakuraFourthActRunTransition.ShouldAppendSlot(
-                hasCompleteRoute,
                 canEnterFourthAct,
                 currentRoomIsVictoryRoom,
                 currentActIndex,
@@ -339,81 +335,6 @@ public sealed class FourthActRoutingSuite
             "SakuraMod/localization/jpn/acts.json")));
     }
 
-    [Fact]
-    public void CompletenessUsesEncounterRoomTypesAndAuthoritativeCardElements()
-    {
-        var complete = Route(SakuraElement.Wind, SourceCardIdentity.Fly, SourceCardIdentity.Windy);
-        var wrongElement = Route(SakuraElement.Water, SourceCardIdentity.Fly, SourceCardIdentity.Windy);
-        var missingEndpoint = new FourthActRouteDefinition(
-            SakuraElement.Wind,
-            FourthActRouteCatalog.Wind.EliteCandidates,
-            FourthActRouteCatalog.Wind.ElementalBoss,
-            new(FourthActEndpoint.Dark, null));
-
-        Assert.True(FourthActRouteResolver.Resolve([complete]).HasCompleteRoutes);
-        Assert.False(FourthActRouteResolver.Resolve([wrongElement]).HasCompleteRoutes);
-        Assert.False(FourthActRouteResolver.Resolve([missingEndpoint]).HasCompleteRoutes);
-    }
-
-    [Fact]
-    public void RouteDefinitionDefersResolutionUntilTheRuntimeSeam()
-    {
-        var route = Route(SakuraElement.Wind, SourceCardIdentity.Fly, SourceCardIdentity.Windy);
-        var unresolved = new FourthActRouteResolutionContext(
-            static _ => null,
-            static _ => null);
-        var resolved = new FourthActRouteResolutionContext(
-            static encounterType => encounterType == typeof(FlyEncounter)
-                ? RoomType.Elite
-                : encounterType == typeof(WindyEncounter)
-                    ? RoomType.Boss
-                    : null,
-            static identity => identity is SourceCardIdentity.Fly or SourceCardIdentity.Windy
-                ? SakuraElementSet.Wind
-                : null);
-
-        Assert.Empty(FourthActRouteResolver.Resolve([route], unresolved).CompleteRoutes);
-        var successfulResolution = FourthActRouteResolver.Resolve([route], resolved);
-        Assert.Single(successfulResolution.CompleteRoutes);
-        Assert.Empty(successfulResolution.Diagnostics);
-    }
-
-    [Fact]
-    public void RouteResolutionReportsIncompleteRouteDiagnostics()
-    {
-        var route = new FourthActRouteDefinition(
-            SakuraElement.Water,
-            [new(typeof(FlyEncounter), SourceCardIdentity.Fly)],
-            null,
-            new(FourthActEndpoint.Dark, null));
-        var resolution = FourthActRouteResolver.Resolve(
-            [route],
-            new FourthActRouteResolutionContext(
-                static _ => RoomType.Elite,
-                static _ => SakuraElementSet.Wind));
-
-        Assert.Empty(resolution.CompleteRoutes);
-        Assert.Contains(resolution.Diagnostics, diagnostic => diagnostic.Code == "elite-element-mismatch");
-        Assert.Contains(resolution.Diagnostics, diagnostic => diagnostic.Code == "elemental-boss-missing");
-        Assert.Contains(resolution.Diagnostics, diagnostic => diagnostic.Code == "endpoint-missing");
-    }
-
-    [Fact]
-    public void CompleteRoutesHaveStableElementOrder()
-    {
-        var routes = new[]
-        {
-            Route(SakuraElement.Earth, SourceCardIdentity.Earthy, SourceCardIdentity.Earthy),
-            Route(SakuraElement.Fire, SourceCardIdentity.Firey, SourceCardIdentity.Firey),
-            Route(SakuraElement.Water, SourceCardIdentity.Watery, SourceCardIdentity.Watery),
-            Route(SakuraElement.Wind, SourceCardIdentity.Fly, SourceCardIdentity.Windy)
-        };
-
-        Assert.Equal(
-            [SakuraElement.Wind, SakuraElement.Water, SakuraElement.Fire, SakuraElement.Earth],
-            FourthActRouteCatalog.CompleteRoutesFrom(routes).Select(static route => route.Element));
-    }
-
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
@@ -421,14 +342,9 @@ public sealed class FourthActRoutingSuite
     [InlineData(4)]
     public void NativeMapForkMatchesCompleteRouteCount(int routeCount)
     {
-        var routes = new[]
-        {
-            Route(SakuraElement.Wind, SourceCardIdentity.Fly, SourceCardIdentity.Windy),
-            Route(SakuraElement.Water, SourceCardIdentity.Watery, SourceCardIdentity.Watery),
-            Route(SakuraElement.Fire, SourceCardIdentity.Firey, SourceCardIdentity.Firey),
-            Route(SakuraElement.Earth, SourceCardIdentity.Earthy, SourceCardIdentity.Earthy)
-        };
-        var map = new SakuraFourthActMap(routes.Take(routeCount));
+        var routes = FourthActRouteCatalog.Routes.Take(routeCount);
+        var map = new SakuraFourthActMap(routes.Reverse());
+        Assert.Equal(routes, map.Routes);
 
         Assert.Equal(MapPointType.Ancient, map.StartingMapPoint.PointType);
         Assert.Equal(MapPointType.Shop, map.MerchantMapPoint.PointType);
@@ -447,32 +363,18 @@ public sealed class FourthActRoutingSuite
     }
 
     [Fact]
-    public void MapRejectsZeroIncompleteOrExcessRoutes()
+    public void MapRejectsZeroOrExcessRoutes()
     {
-        var complete = Route(SakuraElement.Wind, SourceCardIdentity.Fly, SourceCardIdentity.Windy);
+        var complete = FourthActRouteCatalog.Wind;
 
         Assert.Throws<ArgumentException>(() => new SakuraFourthActMap([]));
-        var incomplete = new[]
-        {
-            new FourthActRouteDefinition(
-                SakuraElement.Wind,
-                FourthActRouteCatalog.Wind.EliteCandidates,
-                FourthActRouteCatalog.Wind.ElementalBoss,
-                new(FourthActEndpoint.Dark, null))
-        };
-        Assert.Throws<ArgumentException>(() => new SakuraFourthActMap(incomplete));
         Assert.Throws<ArgumentException>(() => new SakuraFourthActMap(Enumerable.Repeat(complete, 5)));
     }
 
     [Fact]
     public void NativeSerializationRoundTripPreservesTheFork()
     {
-        var map = new SakuraFourthActMap(
-        [
-            Route(SakuraElement.Wind, SourceCardIdentity.Fly, SourceCardIdentity.Windy),
-            Route(SakuraElement.Water, SourceCardIdentity.Watery, SourceCardIdentity.Watery)
-        ]);
-
+        var map = new SakuraFourthActMap(FourthActRouteCatalog.Routes.Take(2));
         var restored = new SavedActMap(SerializableActMap.FromActMap(map));
         var merchant = restored.GetPoint(map.MerchantMapPoint.coord)!;
 
@@ -502,14 +404,4 @@ public sealed class FourthActRoutingSuite
         Assert.Empty(rooms.NormalEncounterIds);
         Assert.Empty(rooms.EliteEncounterIds);
     }
-
-    private static FourthActRouteDefinition Route(
-        SakuraElement element,
-        SourceCardIdentity eliteIdentity,
-        SourceCardIdentity bossIdentity) =>
-        new(
-            element,
-            [new(typeof(FlyEncounter), eliteIdentity)],
-            new(typeof(WindyEncounter), bossIdentity),
-            new(FourthActEndpoint.Dark, typeof(WindyEncounter)));
 }

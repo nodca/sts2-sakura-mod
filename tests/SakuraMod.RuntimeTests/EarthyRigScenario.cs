@@ -24,7 +24,7 @@ internal static class EarthyRigScenario
         var earthy = (EarthyMonster)boss.Monster!;
         var node = NCombatRoom.Instance!.GetCreatureNode(boss)!;
         var sprite = node.Visuals.GetNode<Sprite2D>("%Visuals");
-        var rig = sprite.GetNode<Node2D>("EarthyActor");
+        var rig = sprite.GetNode<Node2D>(FourthActRigActor.ActorNodeName);
         string Clip() => rig.Get("clip").AsString();
         string Pose() => $"{Clip()}:{rig.Get("cursor").AsInt32()}";
         Task Recover() => CombatScenarioContext.WaitUntilAsync(() => Clip() == "Idle", "Earthy recovery");

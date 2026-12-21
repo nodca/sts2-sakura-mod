@@ -347,7 +347,7 @@ internal static class RuntimeSmokeScenario
     private static void InspectClearDressRig(RuntimeAssertionCollector assertions)
     {
         var character = ModelDb.Character<ClassicSakura>();
-        var visuals = SakuraStandeeVisuals.CreateWithLayeredIdle(character.CustomVisualsPath, "Clear Dress");
+        var visuals = SakuraCombatVisuals.CreateSelected(character.CustomVisualsPath, false, false, false);
         var gameOverContainer = new Control();
         try
         {
@@ -565,7 +565,7 @@ internal static class RuntimeSmokeScenario
         {
             var point = runState.Map.GetAllMapPoints()
                 .Single(point => point.coord.col == index * 2 && point.coord.row == 3);
-            var routeEncounter = SakuraFourthActMap.EncounterAt(FourthActRouteCatalog.Resolve().CompleteRoutes,
+            var routeEncounter = SakuraFourthActMap.EncounterAt(FourthActRouteCatalog.Routes,
                 point.coord, runState.Rng.Seed)!;
             var encounter = ModelDb.GetById<EncounterModel>(ModelDb.GetId(routeEncounter.EncounterType));
             var node = NBossMapPoint.Create(point, null!, encounter, runState);

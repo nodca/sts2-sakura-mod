@@ -1,6 +1,7 @@
 using Godot;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Nodes.Combat;
+using static SakuraMod.SakuraModCode.Character.SakuraStandeeVisuals;
 using SakuraMod.SakuraModCode.Extensions;
 
 namespace SakuraMod.SakuraModCode.Character;
@@ -65,28 +66,15 @@ internal static class SakuraCombatVisuals
             FormattableString.Invariant($"sakura_costume_v1:{runSeed}:{playerId}")) & 1) == 0;
 
     internal static SakuraCombatVisualVariant ResolveVariant(
-        bool combatArtFeatureEnabled,
-        bool useChibi,
-        bool hasRedCape,
-        bool hasFrogRaincoat,
-        bool hasPinkTransformationCostume = false)
+        bool useChibi, bool hasRedCape, bool hasFrogRaincoat, bool hasPinkTransformationCostume = false)
     {
-        if (combatArtFeatureEnabled && useChibi)
-            return hasRedCape
-                ? SakuraCombatVisualVariant.RedCapeChibi
-                : hasPinkTransformationCostume
-                    ? SakuraCombatVisualVariant.PinkTransformationChibi
-                    : hasFrogRaincoat
-                        ? SakuraCombatVisualVariant.FrogRaincoatChibi
-                        : SakuraCombatVisualVariant.Chibi;
-
-        return hasRedCape
-            ? SakuraCombatVisualVariant.RedCape
-            : hasFrogRaincoat
-                ? SakuraCombatVisualVariant.FrogRaincoat
-            : hasPinkTransformationCostume
-                ? SakuraCombatVisualVariant.PinkTransformation
-                : SakuraCombatVisualVariant.Standard;
+        if (hasRedCape)
+            return useChibi ? SakuraCombatVisualVariant.RedCapeChibi : SakuraCombatVisualVariant.RedCape;
+        if (hasFrogRaincoat)
+            return useChibi ? SakuraCombatVisualVariant.FrogRaincoatChibi : SakuraCombatVisualVariant.FrogRaincoat;
+        if (hasPinkTransformationCostume)
+            return useChibi ? SakuraCombatVisualVariant.PinkTransformationChibi : SakuraCombatVisualVariant.PinkTransformation;
+        return useChibi ? SakuraCombatVisualVariant.Chibi : SakuraCombatVisualVariant.Standard;
     }
 
     internal static NCreatureVisuals CreateSelected(
@@ -95,112 +83,44 @@ internal static class SakuraCombatVisuals
         bool hasRedCape,
         bool hasFrogRaincoat,
         bool hasPinkTransformationCostume = false,
-        bool useGrayTransformation = false)
+        bool useGrayTransformation = false) =>
+        Create(SpecFor(ResolveVariant(useChibi, hasRedCape, hasFrogRaincoat, hasPinkTransformationCostume),
+            standardVisualPath, useGrayTransformation));
+
+    private static StandeeSpec SpecFor(SakuraCombatVisualVariant variant, string standardVisualPath, bool gray)
     {
-        var variant = ResolveVariant(
-            SakuraCombatArtFeature.IsEnabled,
-            useChibi,
-            hasRedCape,
-            hasFrogRaincoat,
-            hasPinkTransformationCostume);
+        static StandeeSpec Outfit(string path, float scale, Vector2 position, Rect2 bounds, bool chibi) =>
+            new(path, "Sakura costume", scale, position, bounds, position,
+                new(0, chibi ? -393 : -456.5f), new(0, chibi ? -145 : -169), new(0, chibi ? -320 : -374));
 
-        if (variant == SakuraCombatVisualVariant.Standard)
-            return SakuraStandeeVisuals.CreateWithLayeredIdle(standardVisualPath, "Sakura Kinomoto");
-
-        if (variant == SakuraCombatVisualVariant.RedCape)
+        return variant switch
         {
-            return SakuraStandeeVisuals.CreateWithWholeSpriteIdle(
+            // The shoe soles are 698 source pixels below the rig origin.
+            SakuraCombatVisualVariant.Standard => new(standardVisualPath, "Sakura Kinomoto", 0.25f,
+                new(0, -22.56f - 698f * 0.25f), new(-100, -300, 200, 300), new(0, -160),
+                new(0, -340), new(0, -130), new(0, -286), IdleMode.ClearDressRig),
+            SakuraCombatVisualVariant.Chibi => new(ChibiVisualPath, "Sakura Kinomoto chibi", ChibiScale,
+                ChibiVisualPosition, ChibiBounds, new(0, -176), new(0, -393), new(0, -145), new(0, -320), IdleMode.ChibiRig),
+            SakuraCombatVisualVariant.RedCape => Outfit(
                 RedCapeVisualPath,
-                "Sakura Kinomoto red cape costume",
-                RedCapeScale,
-                RedCapeVisualPosition,
-                RedCapeBounds,
-                centerPosition: RedCapeVisualPosition,
-                intentPosition: new Vector2(0f, -456.5f),
-                orbPosition: new Vector2(0f, -169f),
-                talkPosition: new Vector2(0f, -374f));
-        }
-
-        if (variant == SakuraCombatVisualVariant.RedCapeChibi)
-        {
-            return SakuraStandeeVisuals.CreateWithWholeSpriteIdle(
+                RedCapeScale, RedCapeVisualPosition, RedCapeBounds, chibi: false),
+            SakuraCombatVisualVariant.RedCapeChibi => Outfit(
                 RedCapeChibiVisualPath,
-                "Sakura Kinomoto chibi red cape costume",
-                RedCapeChibiScale,
-                RedCapeChibiVisualPosition,
-                RedCapeChibiBounds,
-                centerPosition: RedCapeChibiVisualPosition,
-                intentPosition: new Vector2(0f, -393f),
-                orbPosition: new Vector2(0f, -145f),
-                talkPosition: new Vector2(0f, -320f));
-        }
-
-        if (variant == SakuraCombatVisualVariant.FrogRaincoat)
-        {
-            return SakuraStandeeVisuals.CreateWithWholeSpriteIdle(
+                RedCapeChibiScale, RedCapeChibiVisualPosition, RedCapeChibiBounds, chibi: true),
+            SakuraCombatVisualVariant.FrogRaincoat => Outfit(
                 FrogRaincoatVisualPath,
-                "Sakura Kinomoto frog raincoat",
-                FrogRaincoatScale,
-                FrogRaincoatVisualPosition,
-                FrogRaincoatBounds,
-                centerPosition: FrogRaincoatVisualPosition,
-                intentPosition: new Vector2(0f, -456.5f),
-                orbPosition: new Vector2(0f, -169f),
-                talkPosition: new Vector2(0f, -374f));
-        }
-
-        if (variant == SakuraCombatVisualVariant.FrogRaincoatChibi)
-        {
-            return SakuraStandeeVisuals.CreateWithWholeSpriteIdle(
+                FrogRaincoatScale, FrogRaincoatVisualPosition, FrogRaincoatBounds, chibi: false),
+            SakuraCombatVisualVariant.FrogRaincoatChibi => Outfit(
                 FrogRaincoatChibiVisualPath,
-                "Sakura Kinomoto chibi frog raincoat",
-                FrogRaincoatChibiScale,
-                FrogRaincoatChibiVisualPosition,
-                FrogRaincoatChibiBounds,
-                centerPosition: FrogRaincoatChibiVisualPosition,
-                intentPosition: new Vector2(0f, -393f),
-                orbPosition: new Vector2(0f, -145f),
-                talkPosition: new Vector2(0f, -320f));
-        }
-
-        if (variant == SakuraCombatVisualVariant.PinkTransformation)
-        {
-            return SakuraStandeeVisuals.CreateWithWholeSpriteIdle(
-                useGrayTransformation ? GrayTransformationTextureFile.ImagePath() : PinkTransformationVisualPath,
-                "Sakura Kinomoto pink transformation costume",
-                PinkTransformationScale,
-                PinkTransformationVisualPosition,
-                PinkTransformationBounds,
-                centerPosition: PinkTransformationVisualPosition,
-                intentPosition: new Vector2(0f, -456.5f),
-                orbPosition: new Vector2(0f, -169f),
-                talkPosition: new Vector2(0f, -374f));
-        }
-
-        if (variant == SakuraCombatVisualVariant.PinkTransformationChibi)
-        {
-            return SakuraStandeeVisuals.CreateWithWholeSpriteIdle(
-                useGrayTransformation ? GrayTransformationChibiTextureFile.ImagePath() : PinkTransformationChibiVisualPath,
-                "Sakura Kinomoto chibi pink transformation costume",
-                PinkTransformationChibiScale,
-                PinkTransformationChibiVisualPosition,
-                PinkTransformationChibiBounds,
-                centerPosition: PinkTransformationChibiVisualPosition,
-                intentPosition: new Vector2(0f, -393f),
-                orbPosition: new Vector2(0f, -145f),
-                talkPosition: new Vector2(0f, -320f));
-        }
-
-        return SakuraStandeeVisuals.CreateWithChibiLayeredIdle(
-            ChibiVisualPath,
-            "Sakura Kinomoto chibi",
-            ChibiScale,
-            ChibiVisualPosition,
-            ChibiBounds,
-            centerPosition: new Vector2(0f, -176f),
-            intentPosition: new Vector2(0f, -393f),
-            orbPosition: new Vector2(0f, -145f),
-            talkPosition: new Vector2(0f, -320f));
+                FrogRaincoatChibiScale, FrogRaincoatChibiVisualPosition, FrogRaincoatChibiBounds, chibi: true),
+            SakuraCombatVisualVariant.PinkTransformation => Outfit(
+                gray ? GrayTransformationTextureFile.ImagePath() : PinkTransformationVisualPath,
+                PinkTransformationScale, PinkTransformationVisualPosition, PinkTransformationBounds, chibi: false),
+            SakuraCombatVisualVariant.PinkTransformationChibi => Outfit(
+                gray ? GrayTransformationChibiTextureFile.ImagePath() : PinkTransformationChibiVisualPath,
+                PinkTransformationChibiScale, PinkTransformationChibiVisualPosition, PinkTransformationChibiBounds, chibi: true),
+            _ => throw new ArgumentOutOfRangeException(nameof(variant))
+        };
     }
 }
 

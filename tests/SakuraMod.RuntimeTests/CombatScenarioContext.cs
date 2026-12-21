@@ -124,6 +124,12 @@ internal sealed record CombatScenarioContext(
             "The Sword encounter reached player Play phase.",
             RoomType.Elite);
 
+    public Task<CombatState> EnterFlyCombatAsync() =>
+        EnterCombatAsync(
+            ModelDb.Encounter<FlyEncounter>().ToMutable(),
+            "The Fly encounter reached player Play phase.",
+            RoomType.Elite);
+
     public Task<CombatState> EnterWindyCombatAsync() =>
         EnterCombatAsync(
             ModelDb.Encounter<WindyEncounter>().ToMutable(),
