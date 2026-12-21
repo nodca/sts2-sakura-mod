@@ -60,14 +60,9 @@ public sealed class WaterEnemyContractSuite
         long bytes = 0;
         foreach (var rig in new[] { "Freeze", "Shatter" })
         {
-            using var glb = new BinaryReader(File.OpenRead(RegressionTestHarness.FindRepoFile($"{root}{rig}.glb")));
-            bytes += glb.BaseStream.Length;
-            Assert.Equal("glTF", new string(glb.ReadChars(4)));
-            Assert.Equal(2, glb.ReadInt32());
-            Assert.Equal(glb.BaseStream.Length, (long)glb.ReadInt32());
-            var length = glb.ReadInt32();
-            Assert.Equal("JSON", new string(glb.ReadChars(4)));
-            using var model = JsonDocument.Parse(glb.ReadBytes(length));
+            var path = RegressionTestHarness.FindRepoFile($"{root}{rig}.glb");
+            bytes += new FileInfo(path).Length;
+            using var model = GlbContractHelper.ReadGlbHeader(path);
             Assert.True(model.RootElement.GetProperty("skins").GetArrayLength() > 0);
             var clips = model.RootElement.GetProperty("animations").EnumerateArray()
                 .Select(animation => animation.GetProperty("name").GetString()).ToArray();

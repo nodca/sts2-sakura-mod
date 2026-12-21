@@ -16,7 +16,6 @@ var moon := skeleton.find_bone("Moon")
 var trail := PackedVector2Array()
 var release_point := Vector2.ZERO
 var dream := ShaderMaterial.new()
-var fast_cast := false
 
 
 func _ready():
@@ -28,10 +27,6 @@ func _ready():
 	dream.next_pass = ink
 	skeleton.get_node("Dreamer").material_override = dream
 	mount(model, RES, HEIGHT, SCALE)
-
-
-func _process(delta: float):
-	super._process(delta * 2.0 if fast_cast and limit >= 0 else delta)
 
 
 func contact(index: int) -> bool:

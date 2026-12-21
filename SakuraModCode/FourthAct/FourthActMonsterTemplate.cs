@@ -73,6 +73,8 @@ public abstract class FourthActMonsterTemplate : ModMonsterTemplate
 
     protected virtual IEnumerable<string> MonsterAssetPaths => [CustomVisualsPath!];
 
+    internal virtual string? ActionPoseTexture => null;
+    internal virtual IReadOnlyList<string> SwapTextures => [];
     internal virtual string? RigScene => null;
 
     protected virtual NCreatureVisuals? CreateStandee() =>
@@ -104,6 +106,12 @@ public abstract class FourthActMonsterTemplate : ModMonsterTemplate
         var visuals = CreateStandee();
         if (visuals is not null && RigScene is { } scene)
             FourthActRigActor.Attach(visuals, scene);
+        if (visuals is not null && (ActionPoseTexture is not null || SwapTextures.Count > 0))
+        {
+            var body = visuals.GetNode<Node2D>("%Visuals");
+            if (!body.HasNode(FourthActRigActor.ActorNodeName))
+                FourthActTextureSwapController.Attach(body, CustomVisualsPath!, ActionPoseTexture, SwapTextures);
+        }
         if (visuals is not null)
             FourthActStandeeMaterial.Attach(visuals, this);
         return visuals;

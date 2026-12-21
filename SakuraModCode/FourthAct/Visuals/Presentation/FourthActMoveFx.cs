@@ -102,7 +102,7 @@ internal static class FourthActMoveFx
 
         var actor = monster.Creature;
         var standee = FourthActStandeeMaterial.TryGet(actor);
-        var controller = SakuraStandeeActionController.TryGet(actor);
+        var controller = FourthActTextureSwapController.TryGet(actor);
         var shown = false;
         try
         {
@@ -144,7 +144,7 @@ internal static class FourthActMoveFx
 
             if (rig?.OwnsTravel != true && presentation.TravelFx is { } travelFx && AimOf(monster, impactTargets) is { } aim
                 && FourthActFxPlayer.SpawnToward(travelFx, actor, presentation.CastAnchor, aim,
-                    presentation.ImpactAnchor, rig?.LaunchPosition) is { } arrival)
+                    presentation.ImpactAnchor, rig?.LaunchPosition, scaleWithFastMode: rig is not null) is { } arrival)
                 await Cmd.CustomScaledWait(arrival * 0.5f, arrival);
         }
         catch (Exception exception)

@@ -24,7 +24,7 @@ public class ClassicRedCapeRelic : SakuraRelicModel
     public override RelicRarity Rarity => RelicRarity.Ancient;
     public override bool IsAllowedInShops => false;
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Turns", 3)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Turns", 2)];
 
     public override bool IsAllowed(IRunState runState) => false;
 

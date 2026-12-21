@@ -28,7 +28,7 @@ internal static class SakuraFourthActMapFactory
 
         if (fourthAct.IsMutable)
             fourthAct.ConfigureRouteBosses();
-        map = new SakuraFourthActMap(FourthActRouteCatalog.Resolve());
+        map = new SakuraFourthActMap(FourthActRouteCatalog.Routes);
         return true;
     }
 }
@@ -44,7 +44,7 @@ internal static class SakuraFourthActEncounterDispatch
             return null;
         }
 
-        var routes = FourthActRouteCatalog.Resolve().CompleteRoutes;
+        var routes = FourthActRouteCatalog.Routes;
         var encounterType = SakuraFourthActMap.EncounterAt(routes, coord, runState.Rng.Seed)?.EncounterType
             ?? SakuraFourthActMap.EndpointEncounterAt(routes, coord, runState.VisitedMapCoords);
         if (encounterType is null)
@@ -121,13 +121,11 @@ internal static class SakuraFourthActRunTransition
             .GetSetMethod(nonPublic: true)!;
 
     internal static bool ShouldAppendSlot(
-        bool hasCompleteRoute,
         bool canEnterFourthAct,
         bool currentRoomIsVictoryRoom,
         int currentActIndex,
         int actCount) =>
-        hasCompleteRoute
-        && canEnterFourthAct
+        canEnterFourthAct
         && !currentRoomIsVictoryRoom
         && currentActIndex == FourthActEntryRegistration.FourthActSlotIndex - 1
         && actCount == FourthActEntryRegistration.FourthActSlotIndex;
@@ -139,7 +137,6 @@ internal static class SakuraFourthActRunTransition
         // another mod votes to move on). Appending then would start the fourth
         // act after the finale instead of letting the run end.
         if (!ShouldAppendSlot(
-                FourthActEntryRegistration.CanRegister(FourthActRouteCatalog.Resolve()),
                 FourthActEntryRegistration.CanEnter(runState),
                 runState.CurrentRoom is { IsVictoryRoom: true },
                 runState.CurrentActIndex,
@@ -256,7 +253,7 @@ internal static class SakuraFourthActElementalBossRewardsPatch
             || ____runState.CurrentRoom is not CombatRoom { RoomType: RoomType.Boss } room
             || ____runState.CurrentMapCoord is not { } coord
             || SakuraFourthActMap.EncounterAt(
-                FourthActRouteCatalog.Resolve().CompleteRoutes, coord, ____runState.Rng.Seed)
+                FourthActRouteCatalog.Routes, coord, ____runState.Rng.Seed)
                 ?.EncounterType != room.Encounter.GetType())
         {
             return true;

@@ -23,7 +23,6 @@ var charge: AnimationPlayer = gather.get_node("Player")
 var breeze := ShaderMaterial.new()
 var ink := ShaderMaterial.new()
 var next_hit := 0
-var fast_cast := false
 
 
 func _ready():
@@ -56,10 +55,6 @@ func begin(action: String, aim := Vector2.ZERO) -> bool:
 		swirl.speed_scale = 2.0 if fast_cast else 1.0
 		swirl.restart()
 	return true
-
-
-func _process(delta: float):
-	super._process(delta * 2.0 if fast_cast and limit >= 0 else delta)
 
 
 func palm(hand: int) -> Vector2:
@@ -173,3 +168,11 @@ func disperse():
 			draw_colored_polygon(
 				[p - axis, p - bend * 0.32, p + axis, p + bend * 0.06], Color(tint, alpha)
 			)
+
+
+func cast_contact() -> float:
+	return float(gather.get_meta("contact_time", 0.0)) if clip in ["WindBlades", "Gust"] else -1.0
+
+
+func launch_origin() -> Variant:
+	return bolt_origin() if clip == "Gust" else null

@@ -46,7 +46,7 @@ public sealed class FreezeMonster : FourthActMonsterTemplate
     public override string? HurtSfx => "event:/sfx/enemy/enemy_attacks/skulking_colony/skulking_colony_hurt";
     protected override string StandeeLabel => "The Freeze";
     internal override float DissolveDuration => (60 - 6) / 24f;
-    internal override string RigScene => FourthActRigActor.FreezeScene;
+    internal override string RigScene => "res://SakuraMod/scenes/vfx/fourth_act/water/freeze/actor.tscn";
 
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {

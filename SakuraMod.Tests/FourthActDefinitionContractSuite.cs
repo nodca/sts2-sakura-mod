@@ -27,7 +27,7 @@ public sealed class FourthActDefinitionContractSuite
     public static TheoryData<Type> EncounterTypes()
     {
         var data = new TheoryData<Type>();
-        foreach (var type in FourthActRouteCatalog.EncounterTypes(FourthActRouteCatalog.DraftRoutes))
+        foreach (var type in FourthActRouteCatalog.EncounterTypes)
             data.Add(type);
         return data;
     }
@@ -55,8 +55,8 @@ public sealed class FourthActDefinitionContractSuite
         static object Shape(FourthActRouteDefinition route) => (
             route.Element,
             string.Join(",", route.EliteCandidates.Select(static e => $"{e.EncounterType.Name}:{e.RewardIdentity}")),
-            $"{route.ElementalBoss!.EncounterType.Name}:{route.ElementalBoss.RewardIdentity}",
-            $"{route.Endpoint.Endpoint}:{route.Endpoint.EncounterType!.Name}");
+            $"{route.ElementalBoss.EncounterType.Name}:{route.ElementalBoss.RewardIdentity}",
+            $"{route.Endpoint.Endpoint}:{route.Endpoint.EncounterType.Name}");
 
         Assert.Equal(
         [
@@ -64,10 +64,23 @@ public sealed class FourthActDefinitionContractSuite
             (SakuraElement.Water, "FreezeEncounter:Freeze,RainEncounter:Rain", "WateryEncounter:Watery", "Dark:DarkEncounter"),
             (SakuraElement.Fire, "SwordEncounter:Sword,LibraEncounter:Libra", "FireyEncounter:Firey", "Light:LightEncounter"),
             (SakuraElement.Earth, "ShadowEncounter:Shadow,WoodEncounter:Wood", "EarthyEncounter:Earthy", "Light:LightEncounter")
-        ], FourthActRouteCatalog.DraftRoutes.Select(Shape));
+        ], FourthActRouteCatalog.Routes.Select(Shape));
         Assert.True(FourthActRouteCatalog.IsEndpointEncounter(new DarkEncounter()));
         Assert.True(FourthActRouteCatalog.IsEndpointEncounter(new LightEncounter()));
         Assert.False(FourthActRouteCatalog.IsEndpointEncounter(new FireyEncounter()));
+    }
+
+    [Fact]
+    public void RouteRewardsMatchTheirElement()
+    {
+        foreach (var route in FourthActRouteCatalog.Routes)
+        foreach (var encounter in route.EliteCandidates.Append(route.ElementalBoss))
+        {
+            var type = SakuraSourceCardRules.ClowTypeFor(encounter.RewardIdentity);
+            Assert.NotNull(type);
+            var card = Assert.IsAssignableFrom<SakuraSourceCard>(Activator.CreateInstance(type));
+            Assert.True(card.Elements.HasElement(route.Element), $"{encounter.RewardIdentity}: {route.Element}");
+        }
     }
 
     [Theory]
@@ -75,7 +88,7 @@ public sealed class FourthActDefinitionContractSuite
     public void EncountersAreRewardlessFourthActRoomsWithASceneAndBackground(Type encounterType)
     {
         var encounter = Assert.IsAssignableFrom<FourthActEncounterTemplate>(Activator.CreateInstance(encounterType));
-        var isElite = FourthActRouteCatalog.DraftRoutes
+        var isElite = FourthActRouteCatalog.Routes
             .Any(route => route.EliteCandidates.Any(elite => elite.EncounterType == encounterType));
         Assert.Equal(isElite ? RoomType.Elite : RoomType.Boss, encounter.RoomType);
         Assert.False(encounter.ShouldGiveRewards);
@@ -142,6 +155,40 @@ public sealed class FourthActDefinitionContractSuite
                 .Invoke(monster, null)!)
             .States.Values.OfType<MoveState>().Select(static move => move.StateId);
         Assert.All(states, state => Assert.Contains(state, declared));
+    }
+
+    public static TheoryData<Type> RiggedMonsters()
+    {
+        var data = new TheoryData<Type>();
+        foreach (var type in FourthActRouteCatalog.MonsterTypes.Append(typeof(ClassicTheNothingMonster)))
+            if (Activator.CreateInstance(type) is FourthActMonsterTemplate { RigScene: not null })
+                data.Add(type);
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(RiggedMonsters))]
+    public void RigSupportsDeclaredMovesAndPresentationProtocol(Type type)
+    {
+        var monster = (FourthActMonsterTemplate)Activator.CreateInstance(type)!;
+        var scene = Assert.IsType<string>(monster.RigScene);
+        RequireResource(scene);
+        var folder = Path.GetDirectoryName(RepoPath(scene))!;
+        var script = File.ReadAllText(Path.Combine(folder, "actor.gd"));
+        const string common = "res://SakuraMod/scenes/vfx/fourth_act/common/rig.gd";
+        var protocol = script.StartsWith($"extends \"{common}\"", StringComparison.Ordinal)
+            ? File.ReadAllText(RepoPath(common)) : script;
+        Assert.Contains("var fast_cast", protocol);
+        foreach (var method in new[] { "begin", "contact", "finish", "windup_seconds", "cast_contact", "launch_origin",
+                     "owns_travel", "owns_impact", "owns_cues", "cue_resource", "persists_after_death", "style_impact" })
+            Assert.Contains($"func {method}(", protocol);
+
+        var model = type.Name[..^"Monster".Length] + ".glb";
+        Assert.Contains(model, script);
+        var clips = GlbContractHelper.SkinnedClipDurations(Path.Combine(folder, model));
+        foreach (var clip in monster.Moves.Select(m => m.Presentation.RigClip).OfType<string>()
+                     .Concat(["Idle", "Hit", "Death"]))
+            Assert.Contains(clip, clips.Keys);
     }
 
     // Vanilla stops time only on a boss's signature single heavy blow; keep hit stop that rare.

@@ -16,7 +16,6 @@ var jewel := skeleton.find_bone("Sunstone")
 var mouth := skeleton.find_bone("Chant")
 var solar := ShaderMaterial.new()
 var ink := ShaderMaterial.new()
-var fast_cast := false
 var launch := 0
 var gather: Node2D
 var next_hit := 0
@@ -122,11 +121,11 @@ func finish():
 
 
 func _process(delta: float):
-	var step := delta * 2.0 if fast_cast and limit >= 0 else delta
+	var step := windup_delta(delta)
 	if clip == "FlameBreath" and limit >= 0 and next_hit > 0 and cursor + step * FPS >= BREATH_END:
 		cursor = BREATH_START
 		player.seek(cursor / FPS, true)
-	super._process(step)
+	advance(step)
 
 
 func pose(frame: float):
@@ -191,3 +190,17 @@ func _draw():
 			var opacity := sin(age * PI)
 			light(GLOW, Vector2(x, y), 24, AMBER, 0.65 * opacity)
 			light(FLAME, Vector2(x, y), 6 + i % 9, GOLD, opacity)
+
+
+func cast_contact() -> float:
+	if clip in ["Arson", "Fireball"]:
+		return float(launch) / FPS
+	return windup_seconds() - 1.0 / FPS if clip == "FlameBreath" else -1.0
+
+
+func launch_origin() -> Variant:
+	return bolt_origin() if clip in ["Arson", "Fireball"] else null
+
+
+func owns_travel() -> bool:
+	return clip == "FlameBreath"

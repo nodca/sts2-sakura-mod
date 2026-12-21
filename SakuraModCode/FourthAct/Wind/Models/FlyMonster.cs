@@ -9,7 +9,6 @@ using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.MonsterMoves.Intents;
 using MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine;
 using SakuraMod.SakuraModCode.FourthAct.Visuals;
-using SakuraMod.SakuraModCode.FourthAct.Wind.Visuals;
 
 using Cue = SakuraMod.SakuraModCode.FourthAct.Visuals.FourthActAudioCue;
 using Fx = SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation.FourthActFxId;
@@ -19,11 +18,11 @@ namespace SakuraMod.SakuraModCode.FourthAct.Wind.Models;
 public sealed class FlyMonster : WindMonsterTemplate
 {
     private static readonly FourthActMove HighAttackMove = new("HIGH_ATTACK", new(FourthActElement.Wind,
-        Cue.WindAttack, Cue.SlashHit, Fx.WindGather, ImpactCycle: [Fx.WindBladeA, Fx.WindBladeB]));
+        Cue.WindAttack, Cue.SlashHit, Fx.WindGather, ImpactCycle: [Fx.WindBladeA, Fx.WindBladeB], RigClip: "HighAttack"));
     private static readonly FourthActMove DiveMove = new("DIVE", new(FourthActElement.Wind, Cue.HeavyWindAttack,
-        Cue.HeavyHit, Fx.DiveSpiral, Fx.DiveImpact, ImpactAnchor: FourthActFxAnchor.Feet, Shake: ShakeStrength.Medium));
+        Cue.HeavyHit, Fx.DiveSpiral, Fx.DiveImpact, ImpactAnchor: FourthActFxAnchor.Feet, Shake: ShakeStrength.Medium, RigClip: "Dive"));
     private static readonly FourthActMove TakeoffMove = new("TAKEOFF", new(FourthActElement.Wind, Cue.WindTakeoff,
-        CastFx: Fx.UpdraftLift, Charge: false, CastAnchor: FourthActFxAnchor.Feet));
+        CastFx: Fx.UpdraftLift, Charge: false, CastAnchor: FourthActFxAnchor.Feet, RigClip: "Takeoff"));
 
     internal override FourthActElement Element => FourthActElement.Wind;
     internal override FourthActFxId? Ambient => FourthActFxId.SoarCurrents;
@@ -39,8 +38,12 @@ public sealed class FlyMonster : WindMonsterTemplate
 
     protected override string StandeePath => WindEnemyAssets.FlyAirborne;
     protected override string StandeeLabel => "Fly";
-    protected override IEnumerable<string> AdditionalAssetPaths =>
-        WindEnemyAssets.FlyTransitionFrames.Append(WindEnemyAssets.FlyGrounded);
+    internal override string RigScene => "res://SakuraMod/scenes/vfx/fourth_act/wind/fly/actor.tscn";
+    internal override float DissolveDuration => 40 / 24f;
+
+    // Only loaded by the sprite fallback if the rig cannot be attached.
+    internal override IReadOnlyList<string> SwapTextures { get; } =
+        [WindEnemyAssets.FlyGrounded, .. WindEnemyAssets.FlyTransitionFrames];
     protected override IEnumerable<AbstractIntent> DeclaredIntents =>
     [
         new MultiAttackIntent(BaseHighAttackDamage, HighAttackHits),
@@ -89,7 +92,14 @@ public sealed class FlyMonster : WindMonsterTemplate
     {
         await AttackAsync(DamageCmd.Attack(DiveDamage).FromMonster(this));
         FourthActEnemyAudio.Play(FourthActAudioCue.FlyLanding);
-        await FlyVisualController.PlayLandingAsync(Creature);
+        if (FourthActRigActor.Find(Creature.GetCreatureNode()) is not null)
+        {
+            // From the beak strike to touchdown; instant mode skips the recovery wait.
+            const float landing = (28 - 13) / 24f;
+            await Cmd.CustomScaledWait(landing / 2, landing);
+        }
+        else
+            await FourthActTextureSwapController.PlayFlyLandingAsync(Creature);
         await PowerCmd.Remove<SoarPower>(Creature);
     }
 
@@ -97,7 +107,7 @@ public sealed class FlyMonster : WindMonsterTemplate
     {
         await PerformAsync(async () =>
         {
-            await FlyVisualController.PlayTakeoffAsync(Creature);
+            await FourthActTextureSwapController.PlayFlyTakeoffAsync(Creature);
             await PowerCmd.Apply<SoarPower>(new ThrowingPlayerChoiceContext(), Creature, 1, Creature, null, false);
         });
     }

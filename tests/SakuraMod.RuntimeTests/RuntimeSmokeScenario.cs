@@ -348,7 +348,7 @@ internal static class RuntimeSmokeScenario
     private static void InspectClearDressRig(RuntimeAssertionCollector assertions)
     {
         var character = ModelDb.Character<ClassicSakura>();
-        var visuals = SakuraStandeeVisuals.CreateWithLayeredIdle(character.CustomVisualsPath, "Clear Dress");
+        var visuals = SakuraCombatVisuals.CreateSelected(character.CustomVisualsPath, false, false, false);
         var gameOverContainer = new Control();
         try
         {

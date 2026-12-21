@@ -43,15 +43,8 @@ internal static class SakuraContentRegistration
 
     private static void RegisterFourthAct(ModContentRegistry registry)
     {
-        var resolution = FourthActRouteCatalog.Resolve();
-        if (!FourthActEntryRegistration.RegisterIfComplete<SakuraFourthAct>(
-                registry,
-                resolution))
-        {
-            return;
-        }
-
-        foreach (var encounterType in resolution.CompleteEncounterTypes)
+        FourthActEntryRegistration.Register<SakuraFourthAct>(registry);
+        foreach (var encounterType in FourthActRouteCatalog.EncounterTypes)
             registry.RegisterActEncounter(typeof(SakuraFourthAct), encounterType);
     }
 

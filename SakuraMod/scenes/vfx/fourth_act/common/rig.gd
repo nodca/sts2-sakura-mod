@@ -3,6 +3,7 @@ extends Node2D
 # FourthActRigActor releases each held contact from the native damage callback.
 const FPS := 24.0
 
+var fast_cast := false
 var player: AnimationPlayer
 var contacts: Dictionary[String, int] = {}
 var view := SubViewport.new()
@@ -71,8 +72,52 @@ func finish():
 		begin("Idle")
 
 
+func windup_seconds() -> float:
+	return (limit + 1 - cursor) / FPS
+
+
+func cast_contact() -> float:
+	return -1.0
+
+
+func launch_origin() -> Variant:
+	return null
+
+
+func owns_travel() -> bool:
+	return false
+
+
+func owns_impact() -> bool:
+	return false
+
+
+func owns_cues() -> bool:
+	return false
+
+
+func cue_resource(_action: String, _contact_index: int) -> String:
+	return ""
+
+
+func persists_after_death() -> bool:
+	return false
+
+
+func style_impact(_effect: Node2D):
+	pass
+
+
+func windup_delta(delta: float) -> float:
+	return delta * 2.0 if fast_cast and limit >= 0 else delta
+
+
 func _process(delta: float):
-	var frame := cursor + delta * FPS
+	advance(windup_delta(delta))
+
+
+func advance(step: float):
+	var frame := cursor + step * FPS
 	if limit >= 0:
 		frame = minf(frame, limit)
 	if frame >= player.current_animation_length * FPS:

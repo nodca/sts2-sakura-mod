@@ -47,7 +47,7 @@ internal static class SakuraCharacterSelectOptionsPatch
     }
 
     internal static bool ShouldShow(bool isSakura, bool isRandom, bool isLocked) =>
-        SakuraCombatArtFeature.IsEnabled && IsEligibleSelection(isSakura, isRandom, isLocked);
+        IsEligibleSelection(isSakura, isRandom, isLocked);
 
     internal static bool IsEligibleSelection(bool isSakura, bool isRandom, bool isLocked) =>
         isSakura && !isRandom && !isLocked;

@@ -42,12 +42,12 @@ public sealed class SakuraRelicParitySuite
             ClassicRedCapeRelic.IsEligible(clowEligible)
             && !ClassicRedCapeRelic.IsEligible(clowWithoutExtraEffect)
             && !ClassicRedCapeRelic.IsEligible(sakuraCard)
-            && ClassicRedCapeRelic.CanActivateFreeExtraEffect(1, 0, 3, true, true)
-            && !ClassicRedCapeRelic.CanActivateFreeExtraEffect(1, 1, 3, true, true)
-            && !ClassicRedCapeRelic.CanActivateFreeExtraEffect(1, 0, 3, false, true)
-            && !ClassicRedCapeRelic.CanActivateFreeExtraEffect(1, 0, 3, true, false)
-            && ClassicRedCapeRelic.CanActivateFreeExtraEffect(3, 2, 3, true, true)
-            && !ClassicRedCapeRelic.CanActivateFreeExtraEffect(4, 3, 3, true, true),
+            && ClassicRedCapeRelic.CanActivateFreeExtraEffect(1, 0, 2, true, true)
+            && !ClassicRedCapeRelic.CanActivateFreeExtraEffect(1, 1, 2, true, true)
+            && !ClassicRedCapeRelic.CanActivateFreeExtraEffect(1, 0, 2, false, true)
+            && !ClassicRedCapeRelic.CanActivateFreeExtraEffect(1, 0, 2, true, false)
+            && ClassicRedCapeRelic.CanActivateFreeExtraEffect(2, 1, 2, true, true)
+            && !ClassicRedCapeRelic.CanActivateFreeExtraEffect(3, 2, 2, true, true),
             "Expected Red Cape to grant the first eligible Clow Card of each active turn a free Extra Effect.");
         RegressionTestHarness.Require(
             SakuraFormVoid.ShouldAdd(addsVoidOnNormalSakuraPlay: true, hasPinkTransformationCostume: false)

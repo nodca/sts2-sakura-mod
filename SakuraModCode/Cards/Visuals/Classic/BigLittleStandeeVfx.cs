@@ -4,7 +4,6 @@ using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using SakuraMod.SakuraModCode.Character;
-using SakuraMod.SakuraModCode.FourthAct.Visuals;
 
 namespace SakuraMod.SakuraModCode.Cards;
 
@@ -69,13 +68,12 @@ internal sealed class BigLittleStandeeVfx : CelVfxSession
             if (session.Room.GetCreatureNode(caster) is not { } casterNode
                 || casterNode.Entity.Player is not { } player
                 || !SakuraStarterCompatibility.IsKinomotoSakura(player)
-                || SakuraStandeeActionController.TryGet(casterNode) is not { } controller)
+                || !await SakuraStandeeVisuals.TryPlaySizeEffectAsync(casterNode, effect, ResolveOnce))
             {
                 await ResolveOnce();
                 return;
             }
 
-            await controller.PlaySizeEffectAsync(effect, ResolveOnce);
         }
         finally
         {
@@ -92,14 +90,8 @@ internal sealed class BigLittleStandeeVfx : CelVfxSession
 
     private static void ApplySizeEffectState(Creature caster, SakuraStandeeSizeEffect effect)
     {
-        if (NCombatRoom.Instance is not { } room
-            || room.GetCreatureNode(caster) is not { } casterNode
-            || SakuraStandeeActionController.TryGet(casterNode) is not { } controller)
-        {
-            return;
-        }
-
-        controller.ApplySizeEffectState(effect);
+        if (NCombatRoom.Instance?.GetCreatureNode(caster) is { } node)
+            SakuraStandeeVisuals.ApplySizeEffectState(node, effect);
     }
 
     private static BigLittleStandeeVfx? TryCreate()

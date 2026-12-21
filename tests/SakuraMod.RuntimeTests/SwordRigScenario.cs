@@ -24,7 +24,7 @@ internal static class SwordRigScenario
         var room = NCombatRoom.Instance!;
         var node = room.GetCreatureNode(enemy)!;
         var sprite = node.Visuals.GetNode<Sprite2D>("%Visuals");
-        var rig = sprite.GetNode<Node2D>("SwordActor");
+        var rig = sprite.GetNode<Node2D>(FourthActRigActor.ActorNodeName);
         var body = rig.Get("body").As<Sprite2D>();
         string Clip() => rig.Get("clip").AsString();
         Task Recover() => CombatScenarioContext.WaitUntilAsync(() => Clip() == "Idle", "Sword recovery");

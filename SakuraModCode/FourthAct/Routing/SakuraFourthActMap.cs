@@ -12,17 +12,12 @@ public sealed class SakuraFourthActMap : ActMap
     private const int GridRowCount = RestSiteRow + 1;
 
     private readonly MapPoint?[,] _grid;
-    public SakuraFourthActMap(IEnumerable<FourthActRouteDefinition> routes) :
-        this(FourthActRouteResolver.Resolve(routes))
+    public SakuraFourthActMap(IEnumerable<FourthActRouteDefinition> routes)
     {
-    }
-
-    internal SakuraFourthActMap(FourthActRouteResolution resolution)
-    {
-        ArgumentNullException.ThrowIfNull(resolution);
-        Routes = resolution.CompleteRoutes;
+        ArgumentNullException.ThrowIfNull(routes);
+        Routes = routes.OrderBy(static route => route.StableOrder).ToArray();
         if (Routes.Count is < 1 or > 4)
-            throw new ArgumentException("A fourth-act map requires one to four complete routes.", nameof(resolution));
+            throw new ArgumentException("A fourth-act map requires one to four complete routes.", nameof(routes));
 
         var columnCount = Routes.Count * 2 - 1;
         var centerColumn = columnCount / 2;

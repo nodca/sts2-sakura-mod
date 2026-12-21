@@ -37,13 +37,13 @@ public static class FourthActRouteCatalog
         new(typeof(EarthyEncounter), SourceCardIdentity.Earthy),
         new(FourthActEndpoint.Light, typeof(LightEncounter)));
 
-    internal static IReadOnlyList<FourthActRouteDefinition> DraftRoutes { get; } = [Wind, Water, Fire, Earth];
+    public static IReadOnlyList<FourthActRouteDefinition> Routes { get; } = [Wind, Water, Fire, Earth];
 
-    public static IReadOnlyList<FourthActRouteDefinition> CompleteRoutes =>
-        Resolve().CompleteRoutes;
-
-    public static IReadOnlyList<Type> CompleteEncounterTypes =>
-        Resolve().CompleteEncounterTypes;
+    public static IReadOnlyList<Type> EncounterTypes { get; } = Array.AsReadOnly(Routes
+        .SelectMany(static route => route.EliteCandidates.Select(static elite => elite.EncounterType)
+            .Append(route.ElementalBoss.EncounterType)
+            .Append(route.Endpoint.EncounterType))
+        .Distinct().ToArray());
 
     // The canonical model once ModelDb is ready; a fresh instance during registration and tests.
     internal static EncounterModel? EncounterModelOf(Type encounterType) =>
@@ -53,36 +53,18 @@ public static class FourthActRouteCatalog
     // Dark or Light: whichever encounters the routes name as their endpoint.
     internal static bool IsEndpointEncounter(EncounterModel? encounter) =>
         encounter is not null
-        && DraftRoutes.Any(route => route.Endpoint.EncounterType == encounter.GetType());
-
-    // Every encounter the routes name: elites, bosses and endpoints alike.
-    internal static IEnumerable<Type> EncounterTypes(IEnumerable<FourthActRouteDefinition> routes) =>
-        routes.SelectMany(static route => route.EliteCandidates
-                .Select(static encounter => encounter.EncounterType)
-                .Concat(route.ElementalBoss is { } boss ? [boss.EncounterType] : [])
-                .Concat(route.Endpoint.EncounterType is { } endpoint ? [endpoint] : []))
-            .Distinct();
+        && Routes.Any(route => route.Endpoint.EncounterType == encounter.GetType());
 
     // Monster types the route encounters declare, summons included, for registration.
     public static IReadOnlyList<Type> MonsterTypes =>
-        EncounterTypes(DraftRoutes)
+        EncounterTypes
             .Select(EncounterModelOf)
             .OfType<FourthActEncounterTemplate>()
             .SelectMany(static encounter => encounter.MonsterTypes)
             .Distinct()
             .ToArray();
 
-    internal static FourthActRouteResolution Resolve() =>
-        FourthActRouteResolver.Resolve(DraftRoutes);
-
     internal static FourthActRouteEncounter? RewardEncounterFor(Type encounterType) =>
-        Resolve().CompleteRoutes
-            .SelectMany(static route => route.EliteCandidates
-                .Append(route.ElementalBoss
-                    ?? throw new InvalidOperationException("A complete fourth-act route requires an elemental boss.")))
+        Routes.SelectMany(static route => route.EliteCandidates.Append(route.ElementalBoss))
             .FirstOrDefault(encounter => encounter.EncounterType == encounterType);
-
-    public static IReadOnlyList<FourthActRouteDefinition> CompleteRoutesFrom(
-        IEnumerable<FourthActRouteDefinition> routes) =>
-        FourthActRouteResolver.Resolve(routes).CompleteRoutes;
 }

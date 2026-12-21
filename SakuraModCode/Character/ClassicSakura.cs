@@ -91,7 +91,7 @@ public class ClassicSakura : ModCharacterTemplate<ClassicSakuraCardPool, Classic
     protected override ModAnimStateMachine? SetupCustomCombatAnimationStateMachine(
         Node visualsRoot,
         CharacterModel character) =>
-        SakuraStandeeIdleController.CreateAnimator(visualsRoot);
+        SakuraStandeeVisuals.TryCreateAnimator(visualsRoot);
 
     protected override ModAnimStateMachine SetupCustomRestSiteAnimationStateMachine(
         Node restSiteRoot,

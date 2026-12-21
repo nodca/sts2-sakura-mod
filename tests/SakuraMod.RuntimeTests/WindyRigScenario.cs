@@ -24,7 +24,7 @@ internal static class WindyRigScenario
         var windy = (WindyMonster)boss.Monster!;
         var node = NCombatRoom.Instance!.GetCreatureNode(boss)!;
         var sprite = node.Visuals.GetNode<Sprite2D>("%Visuals");
-        var rig = sprite.GetNode<Node2D>("WindyActor");
+        var rig = sprite.GetNode<Node2D>(FourthActRigActor.ActorNodeName);
         string Clip() => rig.Get("clip").AsString();
         assertions.True("windy_live_rig", FourthActRigActor.Find(node) is not null && sprite.SelfModulate.A == 0);
         assertions.True("windy_no_pose_swap", !windy.AssetPaths.Contains(WindEnemyAssets.WindyAction));

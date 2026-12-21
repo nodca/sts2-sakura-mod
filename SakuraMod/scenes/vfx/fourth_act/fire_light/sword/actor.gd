@@ -8,7 +8,6 @@ var model: Node3D = preload("res://SakuraMod/scenes/vfx/fourth_act/fire_light/sw
 var steel := ShaderMaterial.new()
 var pearl := ShaderMaterial.new()
 var lacquer := ShaderMaterial.new()
-var fast_cast := false
 var next_hit := 0
 var target := Vector2.ZERO
 var fall_start := Vector2.ZERO
@@ -70,12 +69,10 @@ func _process(delta: float):
 		set_process(false)
 		return
 	# The native damage delay + pre-hit wait leave 0.25 s for the 12-frame reversal.
-	if limit >= 0:
-		if fast_cast:
-			delta *= 2.0
-		if next_hit > 0:
-			delta *= 2.0
-	super._process(delta)
+	var step := windup_delta(delta)
+	if limit >= 0 and next_hit > 0:
+		step *= 2.0
+	advance(step)
 
 
 func lunge(frame: float) -> Vector2:
@@ -119,3 +116,11 @@ func pose(frame: float):
 	steel.set_shader_parameter("gleam", gleam)
 	steel.set_shader_parameter("spent", spent)
 	pearl.set_shader_parameter("spent", spent)
+
+
+func cast_contact() -> float:
+	return windup_seconds() - 1.0 / FPS if CUTS.has(clip) else -1.0
+
+
+func persists_after_death() -> bool:
+	return true

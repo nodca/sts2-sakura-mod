@@ -104,7 +104,7 @@ internal static class SakuraCombatArtPreference
     }
 
     internal static bool IsChibi(SakuraCombatArtState? state) =>
-        SakuraCombatArtFeature.IsEnabled && state?.UseChibi == true;
+        state?.UseChibi == true;
 }
 
 [HarmonyPatch(typeof(Creature), nameof(Creature.CreateVisuals))]

@@ -10,7 +10,6 @@ var effects: Node3D = preload("Orogeny.glb").instantiate()
 var terra := ShaderMaterial.new()
 var ink := ShaderMaterial.new()
 var enamel := ShaderMaterial.new()
-var fast_cast := false
 var next_hit := 0
 var keys: Array
 var layer: MeshInstance3D
@@ -64,7 +63,7 @@ func _process(delta: float):
 		if cursor < CHARGE_LINK:
 			pose(minf(cursor + step, CHARGE_LINK))
 	else:
-		super._process(delta * 2.0 if fast_cast and limit >= 0 else delta)
+		super._process(delta)
 
 
 func finish():
@@ -107,3 +106,14 @@ func pose(frame: float):
 		layer.visible = shape >= 0
 		if shape >= 0:
 			layer.set_blend_shape_value(shape, 1.0)
+
+
+func cast_contact() -> float:
+	if clip in ["Tremor", "Rockfall"]:
+		return windup_seconds() - 1.0 / FPS
+	# The wave travels for 0.42 s before the native hit on frame 23.
+	return 12.0 / FPS if clip == "Landslide" else -1.0
+
+
+func owns_impact() -> bool:
+	return clip == "RockfallCharge"

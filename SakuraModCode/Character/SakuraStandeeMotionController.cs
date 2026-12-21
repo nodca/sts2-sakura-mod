@@ -1,12 +1,9 @@
 using Godot;
-using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.TestSupport;
-using SakuraMod.SakuraModCode.FourthAct.Dark;
-using SakuraMod.SakuraModCode.FourthAct.Wind;
 
-namespace SakuraMod.SakuraModCode.FourthAct.Visuals;
+namespace SakuraMod.SakuraModCode.Character;
 
 internal enum SakuraStandeeSizeEffect
 {
@@ -75,13 +72,9 @@ internal sealed class SakuraStandeePlaybackState
     internal void Dispose() => IsDisposed = true;
 }
 
-// Owns a static standee's transform: entry and idle motion for the Sakura-side standees,
-// the persistent Big/Little size state, and texture swaps (fourth-act action poses, Fly
-// frames). Fourth-act enemies attach with motion off; their acting lives in
-// FourthActStandeeMaterial and the move effect layers.
-internal sealed partial class SakuraStandeeActionController : Node
+internal sealed partial class SakuraStandeeMotionController : Node
 {
-    internal const string NodeName = "SakuraStandeeActionController";
+    internal const string NodeName = "SakuraStandeeMotionController";
 
     private const float EntryOffsetY = 16f;
     private const float EntryDuration = 0.42f;
@@ -93,37 +86,26 @@ internal sealed partial class SakuraStandeeActionController : Node
     private readonly Vector2 _restPosition;
     private readonly Vector2 _restScale;
     private readonly float _floorY;
-    private readonly Sprite2D? _sprite;
-    private readonly bool _motion;
     private readonly bool _playIdleMotion;
-    private readonly Dictionary<string, Texture2D> _textures = new(StringComparer.Ordinal);
     private readonly SakuraStandeePlaybackState _playback = new();
-    private string _restTexturePath;
-    private bool _posing;
     private Tween? _idleTween;
     private Tween? _clipTween;
     private TaskCompletionSource<bool>? _phaseCompletion;
     private bool _bigActive;
     private bool _littleActive;
 
-    private SakuraStandeeActionController(
+    private SakuraStandeeMotionController(
         Node2D body,
         Vector2 restPosition,
         Vector2 restScale,
         float floorY,
-        string restTexturePath,
-        bool motion,
         bool playIdleMotion)
     {
         _body = body;
         _restPosition = restPosition;
         _restScale = restScale;
         _floorY = floorY;
-        _restTexturePath = restTexturePath;
-        _motion = motion;
-        _playIdleMotion = motion && playIdleMotion;
-        _sprite = FindSprite(body);
-        PreloadTextures(restTexturePath);
+        _playIdleMotion = playIdleMotion;
         Name = NodeName;
     }
 
@@ -132,54 +114,28 @@ internal sealed partial class SakuraStandeeActionController : Node
         Vector2 restPosition,
         Vector2 restScale,
         float floorY,
-        string restTexturePath,
-        bool playIdleMotion = true,
-        bool motion = true)
+        bool playIdleMotion)
     {
-        if (body.GetNodeOrNull<SakuraStandeeActionController>(NodeName) is not null)
+        if (body.GetNodeOrNull<SakuraStandeeMotionController>(NodeName) is not null)
             return;
 
-        body.AddChild(new SakuraStandeeActionController(
+        body.AddChild(new SakuraStandeeMotionController(
             body,
             restPosition,
             restScale,
             floorY,
-            restTexturePath,
-            motion,
             playIdleMotion));
     }
 
-    internal static SakuraStandeeActionController? TryGet(Creature creature) =>
-        creature.GetCreatureNode() is { } node ? TryGet(node) : null;
-
-    internal static SakuraStandeeActionController? TryGet(NCreature node) =>
+    internal static SakuraStandeeMotionController? TryGet(NCreature node) =>
         node.Visuals.GetNodeOrNull<Node2D>("%Visuals")
-            ?.GetNodeOrNull<SakuraStandeeActionController>(NodeName);
-
-    internal bool HasActionPose => ActionTexturePath(_restTexturePath) is not null;
+            ?.GetNodeOrNull<SakuraStandeeMotionController>(NodeName);
 
     public override void _Ready()
     {
         TreeExiting += OnTreeExiting;
-        if (_motion && !TestMode.IsOn)
+        if (!TestMode.IsOn)
             TaskHelper.RunSafely(PlayEntryAsync());
-    }
-
-    // An instant swap to the standee's action pose, held until released. No transform moves.
-    internal void SetActionPose(bool posing)
-    {
-        _posing = posing;
-        if (!posing)
-        {
-            ApplyRestTexture();
-            return;
-        }
-
-        if (_sprite is not null
-            && IsUsable(_sprite)
-            && ActionTexturePath(_restTexturePath) is { } path
-            && _textures.TryGetValue(path, out var texture))
-            _sprite.Texture = texture;
     }
 
     internal async Task PlaySizeEffectAsync(
@@ -253,37 +209,6 @@ internal sealed partial class SakuraStandeeActionController : Node
         ActivateSizeEffect(effect);
         if (TryBegin(SakuraStandeePlaybackPriority.Action, out var generation))
             FinishClip(generation);
-    }
-
-    internal async Task PlayTextureSequenceAsync(
-        IEnumerable<string> frames,
-        string finalTexturePath,
-        double frameSeconds)
-    {
-        _restTexturePath = finalTexturePath;
-        if (_sprite is null || !TryBegin(SakuraStandeePlaybackPriority.Action, out var generation))
-        {
-            ApplyRestTexture();
-            return;
-        }
-
-        foreach (var frame in frames)
-        {
-            if (!IsCurrent(generation) || !IsUsable(_sprite))
-                break;
-
-            if (!_textures.TryGetValue(frame, out var texture))
-                break;
-
-            _sprite.Texture = texture;
-            await _sprite.ToSignal(
-                _sprite.GetTree().CreateTimer(frameSeconds),
-                SceneTreeTimer.SignalName.Timeout);
-        }
-
-        if (IsCurrent(generation))
-            ApplyRestTexture();
-        FinishClip(generation);
     }
 
     private async Task PlayEntryAsync()
@@ -382,7 +307,6 @@ internal sealed partial class SakuraStandeeActionController : Node
         _body.Scale = RestScale;
         _body.Rotation = 0f;
         _body.Modulate = Colors.White;
-        SetActionPose(_posing);
     }
 
     private void StartIdle()
@@ -428,40 +352,6 @@ internal sealed partial class SakuraStandeeActionController : Node
             _littleActive = true;
     }
 
-    private void ApplyRestTexture()
-    {
-        if (_sprite is not null
-            && IsUsable(_sprite)
-            && _textures.TryGetValue(_restTexturePath, out var texture))
-            _sprite.Texture = texture;
-    }
-
-    private static string? ActionTexturePath(string restTexturePath) =>
-        restTexturePath == DarkEnemyAssets.Standee ? DarkEnemyAssets.Action : null;
-
-    private void PreloadTextures(string restTexturePath)
-    {
-        IEnumerable<string> paths = [restTexturePath];
-        if (restTexturePath == WindEnemyAssets.FlyAirborne)
-        {
-            paths = paths
-                .Append(WindEnemyAssets.FlyGrounded)
-                .Concat(WindEnemyAssets.FlyTransitionFrames);
-        }
-        else if (restTexturePath == DarkEnemyAssets.Standee)
-        {
-            paths = paths.Append(DarkEnemyAssets.Action);
-        }
-
-        foreach (var path in paths.Distinct(StringComparer.Ordinal))
-        {
-            if (ResourceLoader.Load<Texture2D>(path) is { } texture)
-                _textures[path] = texture;
-            else
-                MainFile.Logger.Error($"Could not preload fourth-act standee texture {path}.");
-        }
-    }
-
     private void OnTreeExiting()
     {
         _playback.Dispose();
@@ -473,15 +363,4 @@ internal sealed partial class SakuraStandeeActionController : Node
     private static bool IsUsable(GodotObject value) =>
         GodotObject.IsInstanceValid(value) && value is Node node && node.IsInsideTree();
 
-    private static Sprite2D? FindSprite(Node root)
-    {
-        if (root is Sprite2D sprite)
-            return sprite;
-        foreach (var child in root.GetChildren())
-        {
-            if (FindSprite(child) is { } nested)
-                return nested;
-        }
-        return null;
-    }
 }

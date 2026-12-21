@@ -34,7 +34,7 @@ public sealed class SwordMonster : FourthActMonsterTemplate
         Cue.BladeDoubleCut, Cue.SlashHit, Fx.SwordGlint, ImpactCycle: [Fx.SwordCutDown, Fx.SwordCutUp], RigClip: "DoubleCut"));
 
     internal override FourthActElement Element => FourthActElement.Blade;
-    internal override string RigScene => FourthActRigActor.SwordScene;
+    internal override string RigScene => "res://SakuraMod/scenes/vfx/fourth_act/fire_light/sword/actor.tscn";
     internal override float DissolveDuration => 60 / 24f;
     internal override IReadOnlyList<FourthActMove> Moves => [SlashMove, DoubleCutMove];
 
@@ -142,7 +142,7 @@ public sealed class FireyMonster : FourthActMonsterTemplate
         ImpactCycle: [Fx.FireballBlastSmall, Fx.FireballBlastMedium, Fx.FireballBlastLarge], RigClip: "Fireball"));
 
     internal override FourthActElement Element => FourthActElement.Fire;
-    internal override string RigScene => FourthActRigActor.FireyScene;
+    internal override string RigScene => "res://SakuraMod/scenes/vfx/fourth_act/fire_light/firey/actor.tscn";
     internal override float DissolveDuration => 54 / 24f;
     internal override FourthActFxId? Ambient => FourthActFxId.FireHeatHaze;
     internal override IReadOnlyList<FourthActMove> Moves => [FlameBreathMove, ArsonMove, BreathKindleMove,

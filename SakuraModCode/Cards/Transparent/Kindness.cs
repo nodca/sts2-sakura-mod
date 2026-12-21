@@ -22,7 +22,7 @@ using STS2RitsuLib.Combat.HandSize;
 
 namespace SakuraMod.SakuraModCode.Cards;
 
-public class Kindness() : TransparentCard(1, CardType.Power, CardRarity.Rare, TargetType.Self)
+public class Kindness() : TransparentCard(2, CardType.Power, CardRarity.Rare, TargetType.Self)
 {
     public override IEnumerable<CardKeyword> CanonicalKeywords => [SakuraKeywords.Earth];
     internal override IEnumerable<CardKeyword> ReferencedKeywords =>
@@ -41,5 +41,5 @@ public class Kindness() : TransparentCard(1, CardType.Power, CardRarity.Rare, Ta
             false);
     }
 
-    protected override void OnUpgrade() => AddKeywordIfMissing(CardKeyword.Innate);
+    protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 }

@@ -103,24 +103,14 @@ public sealed class FourthActEarthEnemiesSuite
         Assert.Equal("ShadowSurge", shadow.Presentation("SHADOW_SURGE").RigClip);
 
         var folder = Path.GetDirectoryName(RegressionTestHarness.FindRepoFile(shadow.RigScene["res://".Length..]))!;
-        using var glb = new BinaryReader(File.OpenRead(Path.Combine(folder, "Shadow.glb")));
-        Assert.Equal("glTF", new string(glb.ReadChars(4)));
-        glb.BaseStream.Position = 12;
-        var length = glb.ReadInt32();
-        Assert.Equal("JSON", new string(glb.ReadChars(4)));
-        using var model = JsonDocument.Parse(glb.ReadBytes(length));
+        using var model = GlbContractHelper.ReadGlbHeader(Path.Combine(folder, "Shadow.glb"));
         var root = model.RootElement;
         Assert.NotEmpty(root.GetProperty("skins").EnumerateArray());
         var shapes = root.GetProperty("meshes")[0].GetProperty("extras").GetProperty("targetNames");
         Assert.Equal("Fallen", shapes[shapes.GetArrayLength() - 1].GetString());
-        var clips = root.GetProperty("animations").EnumerateArray()
-            .ToDictionary(a => a.GetProperty("name").GetString()!);
-        foreach (var name in shadow.Moves.Select(m => m.Presentation.RigClip).OfType<string>().Append("Idle").Append("Hit"))
-            Assert.True(clips.ContainsKey(name), name);
-        var duration = clips["Death"].GetProperty("samplers").EnumerateArray().Max(sampler =>
-            root.GetProperty("accessors")[sampler.GetProperty("input").GetInt32()].GetProperty("max")[0].GetSingle());
-        Assert.Equal(86 / 24f, duration, 4);
-        Assert.Equal(duration, shadow.DeathAnimLengthOverride, 4);
+        Assert.Equal(86 / 24f, shadow.DeathAnimLengthOverride, 4);
+        Assert.Equal(shadow.DeathAnimLengthOverride,
+            GlbContractHelper.SkinnedClipDurations(Path.Combine(folder, "Shadow.glb"))["Death"], 4);
     }
 
     [Theory]

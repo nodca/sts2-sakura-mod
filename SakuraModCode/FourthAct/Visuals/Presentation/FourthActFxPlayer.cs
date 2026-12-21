@@ -58,7 +58,7 @@ internal static class FourthActFxPlayer
     // From one creature towards another: the scene either flies there (travel_time) or is
     // rotated to point there (aimed). Returns when it arrives.
     internal static float? SpawnToward(FourthActFxId id, Creature from, FourthActFxAnchor fromAnchor, Creature to,
-        FourthActFxAnchor toAnchor = FourthActFxAnchor.Center, Vector2? launchPosition = null)
+        FourthActFxAnchor toAnchor = FourthActFxAnchor.Center, Vector2? launchPosition = null, bool scaleWithFastMode = false)
     {
         if (TestMode.IsOn
             || NCombatRoom.Instance is not { } room
@@ -68,10 +68,7 @@ internal static class FourthActFxPlayer
 
         // The rig reaches contact in half the time on Fast. Keep the projectile
         // and its trails in that window; Instant goes straight to the hit effect.
-        var speed = id is FourthActFxId.GustBolt or FourthActFxId.TornadoTravel or FourthActFxId.WaterDragon
-            or FourthActFxId.Firebrand or FourthActFxId.FireballShot or FourthActFxId.LandslideWave
-            ? SaveManager.Instance.PrefsSave.FastMode
-            : FastModeType.Normal;
+        var speed = scaleWithFastMode ? SaveManager.Instance.PrefsSave.FastMode : FastModeType.Normal;
         if (speed == FastModeType.Instant)
             return null;
         var start = launchPosition ?? AnchorOf(fromNode, fromAnchor);

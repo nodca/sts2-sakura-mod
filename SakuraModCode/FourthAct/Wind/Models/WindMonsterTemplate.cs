@@ -5,7 +5,7 @@ using SakuraMod.SakuraModCode.FourthAct.Visuals;
 
 namespace SakuraMod.SakuraModCode.FourthAct.Wind.Models;
 
-// Wind adds its own hurt sound. Fly declares its transition frames separately.
+// Wind adds its own hurt sound.
 public abstract class WindMonsterTemplate : FourthActMonsterTemplate
 {
     protected abstract string StandeePath { get; }

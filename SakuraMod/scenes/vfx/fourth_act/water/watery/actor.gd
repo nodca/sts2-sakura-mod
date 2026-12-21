@@ -14,7 +14,6 @@ var finger := skeleton.find_bone("Long.L.03")
 var current := ShaderMaterial.new()
 var ink := ShaderMaterial.new()
 var foam := Sprite2D.new()
-var fast_cast := false
 var launch := 0
 var curves: PackedVector4Array
 
@@ -36,16 +35,16 @@ func _ready():
 
 
 func _process(delta: float):
-	var step := delta * 2.0 if fast_cast and limit >= 0 else delta
+	var step := windup_delta(delta)
 	if clip == "DragonEcho" and limit < 0 and cursor + step * FPS >= player.current_animation_length * FPS:
 		# The optional second stroke ends exactly where the main cast starts to recover.
 		var overflow := cursor + step * FPS - player.current_animation_length * FPS
 		begin("WaterDragon")
 		limit = -1
 		pose(DRAGON_CONTACT)
-		super._process(overflow / FPS)
+		advance(overflow / FPS)
 	else:
-		super._process(step)
+		advance(step)
 
 
 func bolt_origin() -> Vector2:
@@ -74,3 +73,11 @@ func pose(frame: float):
 	current.set_shader_parameter("flow", frame / last + (0.5 if clip == "DragonEcho" else 0.0))
 	ink.set_shader_parameter("tide", state.z)
 	foam.texture = SPRAY.get_frame_texture(clip, mini(roundi(frame), last))
+
+
+func cast_contact() -> float:
+	return float(launch) / FPS if clip in ["TidalDraw", "WaterDragon", "Flood"] else -1.0
+
+
+func launch_origin() -> Variant:
+	return bolt_origin() if clip in ["WaterDragon", "DragonEcho"] else null
