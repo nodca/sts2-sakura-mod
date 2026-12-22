@@ -96,8 +96,9 @@ public static class SakuraManifestLoop
         return manifested;
     }
 
-    // A random Transparent card with Forgotten, drawn from the same weighted pool
-    // as Manifest. It is not a Manifest, so Appear grants no Spell for it.
+    // A random Transparent card with Forgotten, weighted by rarity like Manifest.
+    // It is not a Manifest, so Appear grants no Spell for it, and like Creative AI
+    // the pool includes the card that made it.
     // The first upgradedCount cards are upgraded.
     public static async Task<IReadOnlyList<CardModel>> AddRandomTransparentCardsToHand(
         Player owner,
@@ -106,7 +107,7 @@ public static class SakuraManifestLoop
         int upgradedCount = 0)
     {
         List<CardModel> added = [];
-        var weightedSources = WeightedManifestAtlasSources();
+        var weightedSources = WeightedSources(RandomPoolCardTypes());
         var rng = owner.RunState.Rng.CombatCardSelection;
         for (var i = 0; i < amount; i++)
         {
@@ -156,8 +157,14 @@ public static class SakuraManifestLoop
     internal static IEnumerable<Type> ManifestPoolCardTypes() =>
         SakuraTransparentCardCatalog.TransparentCardTypes.Where(IsAllowedInManifestPool);
 
+    internal static IEnumerable<Type> RandomPoolCardTypes() =>
+        SakuraTransparentCardCatalog.TransparentCardTypes;
+
     private static List<CardModel> WeightedManifestAtlasSources(Func<CardModel, bool>? predicate = null) =>
-        ManifestPoolCardTypes()
+        WeightedSources(ManifestPoolCardTypes(), predicate);
+
+    private static List<CardModel> WeightedSources(IEnumerable<Type> cardTypes, Func<CardModel, bool>? predicate = null) =>
+        cardTypes
             .Select(SakuraTransparentCardCatalog.CardTemplate)
             .Where(card => predicate?.Invoke(card) != false)
             .SelectMany(card => Enumerable.Repeat(card, ManifestWeight(card.Rarity)))

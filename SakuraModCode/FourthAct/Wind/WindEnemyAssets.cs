@@ -14,7 +14,6 @@ public static class WindEnemyAssets
     public static string Float => $"{Root}/float.png".ImagePath();
     public static string Sleep => $"{Root}/sleep.png".ImagePath();
     public static string IllusionCast => $"{Root}/action_frames/illusion_cast.png".ImagePath();
-    public static string WindyAction => $"{Root}/action_frames/windy_action.png".ImagePath();
     public static string DashAttack => $"{Root}/action_frames/dash_attack.png".ImagePath();
     public static string SleepCast => $"{Root}/action_frames/sleep_cast.png".ImagePath();
 
@@ -33,15 +32,8 @@ public static class WindEnemyAssets
         Float,
         Sleep,
         IllusionCast,
-        WindyAction,
         DashAttack,
         SleepCast,
         .. FlyTransitionFrames
     ];
-
-    public static IEnumerable<string> ActionFramesFor(string standeePath)
-    {
-        if (standeePath == Windy)
-            yield return WindyAction;
-    }
 }

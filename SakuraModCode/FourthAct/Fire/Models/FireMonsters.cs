@@ -204,15 +204,15 @@ public sealed class FireyMonster : FourthActMonsterTemplate
 public sealed class LightMonster : FourthActMonsterTemplate
 {
     private static readonly FourthActMove RadianceMove = new("RADIANCE", new(FourthActElement.Light, Cue.LightCast,
-        Cue.BluntHit, Fx.LightHalo, Fx.LightBurst, CastAnchor: FourthActFxAnchor.Head));
+        Cue.BluntHit, Fx.LightHalo, Fx.LightBurst, CastAnchor: FourthActFxAnchor.Head, RigClip: "Radiance"));
     private static readonly FourthActMove BenedictionMove = new("BENEDICTION", new(FourthActElement.Light,
-        Cue.LightCast, Cue.BluntHit, Fx.LightHalo, Fx.LightBurst, CastAnchor: FourthActFxAnchor.Head));
+        Cue.LightCast, Cue.BluntHit, Fx.LightHalo, Fx.LightBurst, CastAnchor: FourthActFxAnchor.Head, RigClip: "Benediction"));
     private static readonly FourthActMove BenedictionHealMove = new("BENEDICTION_HEAL", new(FourthActElement.Light,
-        Cue.LightHeal, ImpactFx: Fx.LightPillar, Charge: false, ImpactAnchor: FourthActFxAnchor.Feet));
+        Cue.LightHeal, ImpactFx: Fx.LightPillar, Charge: false, ImpactAnchor: FourthActFxAnchor.Feet, RigClip: "BenedictionHeal"));
     // Variant: 0/1/2 by the target's hand size.
     private static readonly FourthActMove JudgmentMove = new("JUDGMENT", new(FourthActElement.Light, Cue.LightBeam,
         Cue.HeavyHit, ImpactAnchor: FourthActFxAnchor.Feet, ImpactCycle: [Fx.JudgmentBeamNarrow, Fx.JudgmentBeamWide,
-        Fx.JudgmentBeamFull]));
+        Fx.JudgmentBeamFull], RigClip: "Judgment"));
 
     internal override FourthActElement Element => FourthActElement.Light;
     internal override FourthActFxId? Ambient => FourthActFxId.LightRays;
@@ -220,6 +220,8 @@ public sealed class LightMonster : FourthActMonsterTemplate
         JudgmentMove];
 
     protected override int BaseInitialHp => FireEnemyRules.LightHp; protected override int ToughInitialHp => FireEnemyRules.LightToughHp;
+    internal override string RigScene => "res://SakuraMod/scenes/vfx/fourth_act/fire_light/aurora/actor.tscn";
+    internal override float DissolveDuration => 72 / 24f;
     public override string? CustomVisualsPath => FireEnemyAssets.Light;
     protected override string StandeeLabel => "Light";
     private bool IsEmpowered => FireEnemyRules.IsLightEmpowered(Creature.CurrentHp, Creature.MaxHp);
@@ -272,12 +274,8 @@ public sealed class LightMonster : FourthActMonsterTemplate
                 var hand = CardPile.GetCards(player, PileType.Hand).Count();
                 await AttackAsync(DamageCmd.Attack(FireEnemyRules.JudgmentDamage(hand, IsEmpowered))
                     .FromMonster(this)
-                    .TargetingFiltered([player.Creature])
-                    .BeforeDamage(() =>
-                    {
-                        LightEternalDayVisuals.For(Creature)?.ReleaseJudgment();
-                        return Task.CompletedTask;
-                    }), JudgmentTier(hand), player.Creature);
+                    .TargetingFiltered([player.Creature]), JudgmentTier(hand), player.Creature,
+                    onContact: () => LightEternalDayVisuals.For(Creature)?.ReleaseJudgment());
             }
         }
         finally

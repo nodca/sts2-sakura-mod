@@ -159,17 +159,17 @@ internal static class SpellTurnTransformationScenario
                     ?? throw new InvalidOperationException("Aqua presentation failed to mount.");
                 await cues.ReachAsync(target);
                 assertions.True($"aqua_{frozen}_bird_reaches_before_gameplay",
-                    phoenix.GetNode<Node2D>("%Bird").Visible);
+                    FindBack("SakuraAquaRear")?.GetNode<Sprite2D>("Bird").Visible == true);
                 assertions.True($"aqua_{frozen}_splash_lands_on_the_hit",
                     phoenix.GetNode<Node2D>("%Splashes").GetChildren().OfType<Node2D>()
-                        .Any(static splash => splash.Name != "SplashTemplate"));
+                        .Any(static splash => splash.Visible && splash.Name != "SplashTemplate"));
                 cues.Return(frozen ? [target] : []);
                 assertions.Equal($"aqua_{frozen}_ice_returns_only_for_frostbite",
                     frozen ? AquaPhoenixVfx.CrystalsPerEnemy * 2 : 0,
                     phoenix.GetNode<Node2D>("%Ice").GetChildCount());
             });
             assertions.Equal($"aqua_{frozen}_gameplay_resolves_once", 1, aquaCalls);
-            await CombatScenarioContext.WaitUntilAsync(() => Find("SakuraAquaPhoenixVfx") is null,
+            await CombatScenarioContext.WaitUntilAsync(() => Find("SakuraAquaPhoenixVfx") is null && FindBack("SakuraAquaRear") is null,
                 $"Aqua {(frozen ? "frozen" : "normal")} cleanup");
             assertions.True($"aqua_{frozen}_outro_cleans_up", Find("SakuraAquaPhoenixVfx") is null);
         }

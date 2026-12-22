@@ -1201,9 +1201,11 @@ internal static class RuntimeSmokeScenario
                     == BackBufferCopy.CopyModeEnum.Viewport);
             assertions.True(
                 "aqua_phoenix_layers_are_scene_authored",
-                aquaRoot?.GetNodeOrNull<ColorRect>("Vortex/VortexBody")?.Material is ShaderMaterial
-                && aquaRoot.GetNodeOrNull<Line2D>("Tail")?.Material is ShaderMaterial
-                && aquaRoot.GetNodeOrNull<ColorRect>("Bird/BirdBody")?.Material is ShaderMaterial
+                aquaRoot?.GetNodeOrNull<Sprite2D>("Rear/Vortex")?.Texture is not null
+                && aquaRoot.GetNodeOrNull<Sprite2D>("Wave")?.Texture is not null
+                && aquaRoot.GetNodeOrNull<Sprite2D>("Rear/Bird")?.Texture is not null
+                && aquaRoot.GetNodeOrNull<Sprite2D>("Splashes/RimeTemplate")?.Texture is not null
+                && aquaRoot.GetNodeOrNull<ColorRect>("Reflection")?.Material is ShaderMaterial
                 && aquaRoot.GetNodeOrNull<Node2D>("Ice") is not null);
             assertions.True(
                 "aqua_water_sphere_is_retired",
@@ -1213,8 +1215,8 @@ internal static class RuntimeSmokeScenario
             var template = aquaRoot?.GetNodeOrNull<Node2D>("Splashes/SplashTemplate");
             firstSplash = template?.Duplicate() as Node2D;
             secondSplash = template?.Duplicate() as Node2D;
-            var firstBody = firstSplash?.GetNodeOrNull<ColorRect>("SplashBody");
-            var secondBody = secondSplash?.GetNodeOrNull<ColorRect>("SplashBody");
+            var firstBody = firstSplash as Sprite2D;
+            var secondBody = secondSplash as Sprite2D;
             if (firstBody?.Material is ShaderMaterial firstSource)
                 firstBody.Material = (ShaderMaterial)firstSource.Duplicate();
             if (secondBody?.Material is ShaderMaterial secondSource)
@@ -1226,11 +1228,11 @@ internal static class RuntimeSmokeScenario
                 firstMaterial is not null
                 && secondMaterial is not null
                 && !ReferenceEquals(firstMaterial, secondMaterial));
-            firstMaterial?.SetShaderParameter("freeze", 1f);
+            firstMaterial?.SetShaderParameter("beat", 1f);
             assertions.Equal(
-                "aqua_splash_freeze_parameter_is_independent",
+                "aqua_splash_beat_parameter_is_independent",
                 0f,
-                secondMaterial?.GetShaderParameter("freeze").AsSingle() ?? -1f);
+                secondMaterial?.GetShaderParameter("beat").AsSingle() ?? -1f);
         }
         finally
         {

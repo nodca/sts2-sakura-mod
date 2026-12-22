@@ -1,113 +1,50 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=9 format=3]
 
-[ext_resource type="Shader" uid="uid://hyhcak6lq38i" path="res://SakuraMod/shaders/card_vfx/blaze_phoenix.gdshader" id="1_phoenix"]
+[ext_resource type="Script" path="res://SakuraMod/scenes/combat/card_vfx/blaze_phoenix_vfx.gd" id="driver"]
+[ext_resource type="Shader" path="res://SakuraMod/shaders/card_vfx/blaze_phoenix.gdshader" id="heat"]
+[ext_resource type="Texture2D" path="res://SakuraMod/images/card_vfx/blaze/flight.webp" id="flight"]
+[ext_resource type="Texture2D" path="res://SakuraMod/images/card_vfx/blaze/kindle.webp" id="kindle"]
+[ext_resource type="Texture2D" path="res://SakuraMod/images/card_vfx/blaze/burst.webp" id="burst"]
+[ext_resource type="Texture2D" path="res://SakuraMod/images/card_vfx/blaze/fuel.webp" id="fuel"]
+[ext_resource type="Texture2D" path="res://SakuraMod/images/card_vfx/blaze/ash.webp" id="ash"]
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_bird"]
+[sub_resource type="ShaderMaterial" id="fire"]
 resource_local_to_scene = true
-shader = ExtResource("1_phoenix")
-shader_parameter/region_size = Vector2(500, 460)
-shader_parameter/mode = 0.0
-shader_parameter/elapsed = 0.0
-shader_parameter/seed = 0.0
-shader_parameter/form = 0.0
-shader_parameter/spread = 0.0
-shader_parameter/strength = 0.5
-shader_parameter/empowered = 0.0
-shader_parameter/dissolve = 0.0
-shader_parameter/opacity = 0.0
+shader = ExtResource("heat")
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_strike"]
-resource_local_to_scene = true
-shader = ExtResource("1_phoenix")
-shader_parameter/region_size = Vector2(900, 560)
-shader_parameter/mode = 1.0
-shader_parameter/elapsed = 0.0
-shader_parameter/seed = 0.0
-shader_parameter/form = 0.0
-shader_parameter/spread = 0.0
-shader_parameter/strength = 0.5
-shader_parameter/empowered = 0.0
-shader_parameter/dissolve = 0.0
-shader_parameter/opacity = 0.0
+[node name="Blaze" type="Node2D"]
+script = ExtResource("driver")
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_inferno"]
-resource_local_to_scene = true
-shader = ExtResource("1_phoenix")
-shader_parameter/region_size = Vector2(1200, 860)
-shader_parameter/mode = 2.0
-shader_parameter/elapsed = 0.0
-shader_parameter/seed = 0.0
-shader_parameter/form = 0.0
-shader_parameter/spread = 0.0
-shader_parameter/strength = 0.5
-shader_parameter/empowered = 0.0
-shader_parameter/dissolve = 0.0
-shader_parameter/opacity = 0.0
+[node name="Rear" type="Node2D" parent="."]
 
-[node name="BlazePhoenixVfx" type="Node2D"]
-
-[node name="StableCombatFrame" type="BackBufferCopy" parent="."]
-copy_mode = 2
-
-[node name="Fuel" type="Node2D" parent="."]
-unique_name_in_owner = true
-
-[node name="Bird" type="Node2D" parent="."]
-unique_name_in_owner = true
+[node name="Kindle" type="Sprite2D" parent="Rear"]
 visible = false
+texture = ExtResource("kindle")
+material = SubResource("fire")
 
-[node name="BirdBody" type="ColorRect" parent="Bird"]
-unique_name_in_owner = true
-material = SubResource("ShaderMaterial_bird")
-offset_left = -290.0
-offset_top = -300.0
-offset_right = 210.0
-offset_bottom = 160.0
-pivot_offset = Vector2(290, 300)
-mouse_filter = 2
-color = Color(1, 1, 1, 1)
-
-[node name="Inferno" type="Node2D" parent="."]
-unique_name_in_owner = true
+[node name="Bird" type="Sprite2D" parent="Rear"]
 visible = false
+texture = ExtResource("flight")
+material = SubResource("fire")
 
-[node name="InfernoBody" type="ColorRect" parent="Inferno"]
-unique_name_in_owner = true
-material = SubResource("ShaderMaterial_inferno")
-offset_left = -600.0
-offset_top = -640.0
-offset_right = 600.0
-offset_bottom = 220.0
-pivot_offset = Vector2(600, 640)
-mouse_filter = 2
-color = Color(1, 1, 1, 1)
-
-[node name="InfernoSparks" type="Node2D" parent="Inferno"]
-unique_name_in_owner = true
-
-[node name="Strike" type="Node2D" parent="."]
-unique_name_in_owner = true
+[node name="Dive" type="Sprite2D" parent="."]
 visible = false
+texture = ExtResource("flight")
+material = SubResource("fire")
 
-[node name="StrikeFlare" type="ColorRect" parent="Strike"]
-unique_name_in_owner = true
-material = SubResource("ShaderMaterial_strike")
-offset_left = -450.0
-offset_top = -330.0
-offset_right = 450.0
-offset_bottom = 230.0
-pivot_offset = Vector2(450, 330)
-mouse_filter = 2
-color = Color(1, 1, 1, 1)
+[node name="Burst" type="Sprite2D" parent="."]
+visible = false
+texture = ExtResource("burst")
+material = SubResource("fire")
 
-[node name="StrikeEmbers" type="Node2D" parent="Strike"]
-unique_name_in_owner = true
+[node name="Fuel" type="Sprite2D" parent="."]
+visible = false
+texture = ExtResource("fuel")
+z_as_relative = false
+z_index = 3000
 
-[node name="Ash" type="Node2D" parent="."]
-unique_name_in_owner = true
-
-[node name="InputPassThrough" type="Control" parent="."]
-layout_mode = 0
-offset_right = 1.0
-offset_bottom = 1.0
-mouse_filter = 2
+[node name="Ash" type="Sprite2D" parent="."]
+visible = false
+texture = ExtResource("ash")
+z_as_relative = false
+z_index = 3000

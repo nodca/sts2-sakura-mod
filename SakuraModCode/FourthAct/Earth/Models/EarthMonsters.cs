@@ -168,9 +168,11 @@ public sealed class WoodMonster : FourthActMonsterTemplate
     // Variant: 0/1/2 by the target's Rooted (exhausted) count.
     private static readonly FourthActMove TwiningStrikeMove = new("TWINING_STRIKE", new(FourthActElement.Wood,
         Cue.WoodLash, Cue.BluntHit, Fx.VineSprout, CastAnchor: FourthActFxAnchor.Feet,
-        ImpactAnchor: FourthActFxAnchor.Feet, ImpactCycle: [Fx.VineSnareSmall, Fx.VineSnareMedium, Fx.VineSnareLarge]));
+        ImpactAnchor: FourthActFxAnchor.Feet, ImpactCycle: [Fx.VineSnareSmall, Fx.VineSnareMedium, Fx.VineSnareLarge],
+        RigClip: "TwiningStrike"));
     private static readonly FourthActMove VitalSproutMove = new("VITAL_SPROUT", new(FourthActElement.Wood,
-        Cue.WoodGrow, CastFx: Fx.LeafSwirl, ImpactFx: Fx.SproutBloom, ImpactAnchor: FourthActFxAnchor.Feet));
+        Cue.WoodGrow, CastFx: Fx.LeafSwirl, ImpactFx: Fx.SproutBloom, ImpactAnchor: FourthActFxAnchor.Feet,
+        RigClip: "VitalSprout"));
 
     internal override FourthActElement Element => FourthActElement.Wood;
     internal override FourthActFxId? Ambient => FourthActFxId.FallingLeaves;
@@ -178,6 +180,8 @@ public sealed class WoodMonster : FourthActMonsterTemplate
 
     protected override int BaseInitialHp => EarthEnemyRules.WoodHp;
     protected override int ToughInitialHp => EarthEnemyRules.WoodToughHp;
+    internal override string RigScene => "res://SakuraMod/scenes/vfx/fourth_act/earth/wood/actor.tscn";
+    internal override float DissolveDuration => 64 / 24f;
     public override string? CustomVisualsPath => EarthEnemyAssets.Wood;
 
     private int RootedCount
@@ -190,6 +194,15 @@ public sealed class WoodMonster : FourthActMonsterTemplate
     }
 
     protected override string StandeeLabel => "Wood";
+
+    protected override NCreatureVisuals? CreateStandee()
+    {
+        var visuals = base.CreateStandee();
+        // Leave room for both intent icons above the raised leaf crown during Vital Sprout.
+        if (visuals?.GetNodeOrNull<Marker2D>("%IntentPos") is { } intent)
+            intent.Position += Vector2.Up * 64f;
+        return visuals;
+    }
 
     // Falling leaves thicken as the players' exhaust piles grow.
     internal override float AmbientLevel => 0.3f + 0.7f * Mathf.Min(1f, RootedCount / 8f);
