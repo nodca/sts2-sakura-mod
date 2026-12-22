@@ -61,7 +61,7 @@ tracks/5/keys = {"times": PackedFloat32Array(0.000, 0.080, 0.100, 0.600, 0.850),
 _data = {&"play": SubResource("Animation_3")}
 
 [node name="VineSprout" type="Node2D"]
-metadata/contact_time = 0.35
+metadata/contact_time = 0.75
 metadata/lifetime = 0.9
 
 [node name="Vine0" type="Sprite2D" parent="."]

@@ -24,11 +24,11 @@ internal static class FourthActMoveFx
 
     // `variant` picks the first ImpactCycle entry (see FourthActMovePresentation); `aim` is
     // the creature a TravelFx flies at when the command's targets are not known up front.
-    internal static Task AttackAsync(FourthActMonsterTemplate monster, string id, AttackCommand command, int variant = 0, Creature? aim = null)
+    internal static Task AttackAsync(FourthActMonsterTemplate monster, string id, AttackCommand command, int variant = 0, Creature? aim = null, Action? onContact = null)
     {
         var presentation = monster.Presentation(id);
         var rig = FourthActRigActor.Cast(monster, presentation.RigClip);
-        Dress(monster, presentation, command, variant, rig);
+        Dress(monster, presentation, command, variant, rig, onContact);
         return PerformCoreAsync(monster, presentation, () => command.Execute(null), aim is null ? [] : [aim], attack: true, rig);
     }
 
@@ -37,7 +37,7 @@ internal static class FourthActMoveFx
     internal static AttackCommand Dress(FourthActMonsterTemplate monster, string id, AttackCommand command, int variant = 0) =>
         Dress(monster, monster.Presentation(id), command, variant);
 
-    private static AttackCommand Dress(FourthActMonsterTemplate monster, FourthActMovePresentation presentation, AttackCommand command, int variant, FourthActRigActor? rig = null)
+    private static AttackCommand Dress(FourthActMonsterTemplate monster, FourthActMovePresentation presentation, AttackCommand command, int variant, FourthActRigActor? rig = null, Action? onContact = null)
     {
         var attacker = monster.Creature;
         var hit = 0;
@@ -53,12 +53,14 @@ internal static class FourthActMoveFx
                 return effect;
             })
             .WithWaitBeforeHit(0.02f, 0.05f);
-        if (rig is not null)
+        if (rig is not null || onContact is not null)
         {
-            // Native BeforeDamage runs once per strike, unlike the per-target VFX callback.
+            // AttackCommand has a single BeforeDamage slot. Release the pose and
+            // any room effect together, once per strike rather than per target.
             command.BeforeDamage(() =>
             {
-                rig.Contact(command.Results.Count());
+                rig?.Contact(command.Results.Count());
+                onContact?.Invoke();
                 return Task.CompletedTask;
             });
         }
@@ -119,9 +121,10 @@ internal static class FourthActMoveFx
                 shown = true;
             }
 
-            var contact = presentation.CastFx is { } castFx
-                ? rig?.CastContact ?? FourthActFxPlayer.SpawnAt(castFx, actor, presentation.CastAnchor)
-                : null;
+            // A rig can supply its entire wind-up even without a separate caster scene.
+            var contact = rig?.CastContact;
+            if (contact is null && presentation.CastFx is { } castFx)
+                contact = FourthActFxPlayer.SpawnAt(castFx, actor, presentation.CastAnchor);
             // A ripple on just the caster would identify the real body.
             if (monster is IllusionMonster && presentation.CastFx is { } mirrorFx)
             {

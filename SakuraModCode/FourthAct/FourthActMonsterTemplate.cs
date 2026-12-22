@@ -140,8 +140,8 @@ public abstract class FourthActMonsterTemplate : ModMonsterTemplate
 
     // NextMove is the move being performed for the whole of MonsterModel.PerformMove, so a
     // method shared by several moves resolves under whichever one is running.
-    protected Task AttackAsync(AttackCommand command, int variant = 0, Creature? aim = null) =>
-        AttackAsync(NextMove.Id, command, variant, aim);
+    protected Task AttackAsync(AttackCommand command, int variant = 0, Creature? aim = null, Action? onContact = null) =>
+        FourthActMoveFx.AttackAsync(this, NextMove.Id, command, variant, aim, onContact);
 
     protected Task PerformAsync(Func<Task> resolve, IEnumerable<Creature>? impactTargets = null) =>
         PerformAsync(NextMove.Id, resolve, impactTargets);

@@ -102,10 +102,10 @@ public class SakuraSnow() : SakuraFormCard(1, CardType.Attack, TargetType.AllEne
     public override SakuraElementSet Elements => SakuraElementSet.Water;
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new SakuraCombatHistoryDamageVar(5, ValueProp.Move, SakuraSnowRules.PlayedWateryCards),
-        new SakuraSourceDamageVar(SakuraSnowRules.PerCardDamageVar, 5, ValueProp.Move),
+        new SakuraCombatHistoryDamageVar(6, ValueProp.Move, SakuraSnowRules.PlayedWateryCards),
+        new SakuraSourceDamageVar(SakuraSnowRules.PerCardDamageVar, 6, ValueProp.Move),
         new SakuraCombatHistoryCountVar(SakuraSnowRules.PlayedWateryCards),
-        new PowerVar<SakuraFrostbitePower>(2)
+        new PowerVar<SakuraFrostbitePower>(3)
     ];
 
     protected override Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play) =>
@@ -115,7 +115,6 @@ public class SakuraSnow() : SakuraFormCard(1, CardType.Attack, TargetType.AllEne
             CombatState!.HittableEnemies.ToList(),
             async cues =>
             {
-                var receivers = new List<Creature>();
                 var count = SakuraSnowRules.PlayedWateryCards(this);
                 for (var i = 0; i < count; i++)
                 {
@@ -124,10 +123,10 @@ public class SakuraSnow() : SakuraFormCard(1, CardType.Attack, TargetType.AllEne
                     var targets = CombatState!.HittableEnemies.ToList();
                     foreach (var target in targets)
                         cues.Impact(target);
-                    receivers.AddRange(SakuraSnowRules.FrostbiteReceivers(
-                        await DealDamageToEnemies(choiceContext, play, targets, SnowDamage())));
+                    await DealDamageToEnemies(choiceContext, play, targets, SnowDamage());
                 }
-                await SakuraSnowRules.ApplyFrostbite(choiceContext, this, receivers);
+                // Unlike Clow Snow, Frostbite does not depend on the hits landing.
+                await SakuraSnowRules.ApplyFrostbite(choiceContext, this, CombatState!.HittableEnemies.ToList());
             });
 
     private int SnowDamage() => DynamicVars[SakuraSnowRules.PerCardDamageVar].IntValue;

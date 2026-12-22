@@ -1,4 +1,5 @@
 using MegaCrit.Sts2.Core.Nodes.Vfx.Utilities;
+using Godot;
 using SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation;
 using MegaCrit.Sts2.Core.Entities.Ascension;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -25,13 +26,15 @@ public sealed class RainMonster : FourthActMonsterTemplate
 {
     private static readonly FourthActMove DownpourMove = new("DOWNPOUR", new(FourthActElement.Water, Cue.WaterWave,
         Cue.BluntHit, Fx.RainCloud, Fx.DownpourSplash, CastAnchor: FourthActFxAnchor.Head,
-        ImpactAnchor: FourthActFxAnchor.Feet));
+        ImpactAnchor: FourthActFxAnchor.Feet, RigClip: "Downpour"));
     private static readonly FourthActMove CloudCoverMove = new("CLOUD_COVER", new(FourthActElement.Water,
-        Cue.WaterWave, ImpactFx: Fx.CloudVeil));
+        Cue.WaterWave, ImpactFx: Fx.CloudVeil, RigClip: "CloudCover"));
     private static readonly FourthActMove FloodMove = new("FLOOD", new(FourthActElement.Water, Cue.WaterEruption,
         Cue.HeavyHit, Fx.FloodRise, Fx.FloodCrash, TravelFx: Fx.FloodWave, CastAnchor: FourthActFxAnchor.Feet,
-        ImpactAnchor: FourthActFxAnchor.Feet, Shake: ShakeStrength.Medium));
+        ImpactAnchor: FourthActFxAnchor.Feet, Shake: ShakeStrength.Medium, RigClip: "Flood"));
 
+    internal override string RigScene => "res://SakuraMod/scenes/vfx/fourth_act/water/rain/actor.tscn";
+    internal override float DissolveDuration => 60 / 24f;
     internal override FourthActElement Element => FourthActElement.Water;
     internal override FourthActFxId? Ambient => FourthActFxId.RainFall;
     internal override IReadOnlyList<FourthActMove> Moves => [DownpourMove, CloudCoverMove, FloodMove];
@@ -42,6 +45,16 @@ public sealed class RainMonster : FourthActMonsterTemplate
     protected override int ToughInitialHp => ToughHp;
     public override string? CustomVisualsPath => WaterEnemyAssets.Rain;
     protected override string StandeeLabel => "The Rain";
+
+    protected override NCreatureVisuals? CreateStandee()
+    {
+        var visuals = base.CreateStandee();
+        // Keep intent icons above the raised water wings without changing the hitbox.
+        if (visuals?.GetNodeOrNull<Marker2D>("%IntentPos") is { } intent)
+            intent.Position += Vector2.Up * 116f;
+        return visuals;
+    }
+
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
         var downpour = new MoveState(DownpourMove.Id, t => Hit(t, CurrentDownpour), new SingleAttackIntent(() => CurrentDownpour));

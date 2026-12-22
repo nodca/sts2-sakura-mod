@@ -175,9 +175,14 @@ public sealed class FourthActDefinitionContractSuite
         RequireResource(scene);
         var folder = Path.GetDirectoryName(RepoPath(scene))!;
         var script = File.ReadAllText(Path.Combine(folder, "actor.gd"));
-        const string common = "res://SakuraMod/scenes/vfx/fourth_act/common/rig.gd";
-        var protocol = script.StartsWith($"extends \"{common}\"", StringComparison.Ordinal)
-            ? File.ReadAllText(RepoPath(common)) : script;
+        var protocol = script;
+        var visited = new HashSet<string>();
+        while (protocol.StartsWith("extends \"res://", StringComparison.Ordinal))
+        {
+            var parent = protocol.Split('"', 3)[1];
+            Assert.True(visited.Add(parent), $"Circular rig inheritance: {parent}");
+            protocol = File.ReadAllText(RepoPath(parent));
+        }
         Assert.Contains("var fast_cast", protocol);
         foreach (var method in new[] { "begin", "contact", "finish", "windup_seconds", "cast_contact", "launch_origin",
                      "owns_travel", "owns_impact", "owns_cues", "cue_resource", "persists_after_death", "style_impact" })

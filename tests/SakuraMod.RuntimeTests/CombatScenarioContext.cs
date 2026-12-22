@@ -133,11 +133,23 @@ internal sealed record CombatScenarioContext(
             "The Windy encounter reached player Play phase.",
             RoomType.Boss);
 
+    public Task<CombatState> EnterWoodCombatAsync() =>
+        EnterCombatAsync(
+            ModelDb.Encounter<WoodEncounter>().ToMutable(),
+            "The Wood encounter reached player Play phase.",
+            RoomType.Elite);
+
     public Task<CombatState> EnterEarthyCombatAsync() =>
         EnterCombatAsync(
             ModelDb.Encounter<EarthyEncounter>().ToMutable(),
             "The Earthy encounter reached player Play phase.",
             RoomType.Boss);
+
+    public Task<CombatState> EnterRainCombatAsync() =>
+        EnterCombatAsync(
+            ModelDb.Encounter<RainEncounter>().ToMutable(),
+            "The Rain encounter reached player Play phase.",
+            RoomType.Elite);
 
     public Task<CombatState> EnterWateryCombatAsync() =>
         EnterCombatAsync(

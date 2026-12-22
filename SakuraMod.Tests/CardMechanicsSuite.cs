@@ -528,6 +528,26 @@ public sealed class CardMechanicsSuite
             && manifestPool.Contains(typeof(Choice))
             && manifestPool.Contains(typeof(Exchange)),
             "Expected Manifest pool to exclude Appear while retaining Action, Choice, and Exchange.");
+        RegressionTestHarness.Require(
+            SakuraManifestLoop.RandomPoolCardTypes().ToHashSet().SetEquals(manifestPool.Append(typeof(Appear))),
+            "Expected Appear's random turn-start pool to be the Manifest pool plus Appear itself.");
+    }
+
+    [Fact]
+    public void HailAddsDamageAndFrostbitePerSpentCharge()
+    {
+        var hail = new Hail();
+        RegressionTestHarness.Require(
+            HailRules.Damage(hail, 0) == 8
+            && HailRules.Damage(hail, 3) == 14
+            && HailRules.Frostbite(hail, 3) == 3,
+            "Expected Hail to deal 8 plus 2 per spent charge and apply 1 Frostbite per spent charge.");
+
+        var upgraded = RegressionTestHarness.MutableForCostTest(new Hail());
+        upgraded.UpgradeInternal();
+        RegressionTestHarness.Require(
+            HailRules.Damage(upgraded, 3) == 17,
+            "Expected upgraded Hail to raise only its base damage to 11.");
     }
 
     [Fact]

@@ -1,166 +1,129 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=16 format=3]
 
-[ext_resource type="Shader" uid="uid://4ui52ow0q4q3" path="res://SakuraMod/shaders/card_vfx/aqua_phoenix.gdshader" id="1_aqua"]
+[ext_resource type="Script" path="res://SakuraMod/scenes/combat/card_vfx/aqua_phoenix_vfx.gd" id="driver"]
+[ext_resource type="Shader" path="res://SakuraMod/shaders/card_vfx/aqua_phoenix.gdshader" id="water"]
+[ext_resource type="Texture2D" path="res://SakuraMod/images/card_vfx/aqua/bird.webp" id="bird"]
+[ext_resource type="Texture2D" path="res://SakuraMod/images/card_vfx/aqua/pool.webp" id="pool"]
+[ext_resource type="Texture2D" path="res://SakuraMod/images/card_vfx/aqua/wave.webp" id="wave"]
+[ext_resource type="Texture2D" path="res://SakuraMod/images/card_vfx/aqua/hit.webp" id="hit"]
+[ext_resource type="Texture2D" path="res://SakuraMod/images/card_vfx/aqua/ice.webp" id="ice"]
+[ext_resource type="Texture2D" path="res://SakuraMod/images/card_vfx/aqua/gold.webp" id="gold"]
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_vortex"]
+[sub_resource type="ShaderMaterial" id="mat_bird"]
 resource_local_to_scene = true
-shader = ExtResource("1_aqua")
-shader_parameter/mode = 2.0
-shader_parameter/elapsed = 0.0
-shader_parameter/seed = 0.0
-shader_parameter/form = 0.0
-shader_parameter/spread = 0.0
-shader_parameter/dissolve = 0.0
-shader_parameter/freeze = 0.0
-shader_parameter/shatter = 0.0
-shader_parameter/empowered = 0.0
-shader_parameter/opacity = 0.0
+shader = ExtResource("water")
+shader_parameter/grid = Vector2(8, 6)
+shader_parameter/layer = 0
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_tail"]
+[sub_resource type="ShaderMaterial" id="mat_pool"]
 resource_local_to_scene = true
-shader = ExtResource("1_aqua")
-shader_parameter/mode = 3.0
-shader_parameter/elapsed = 0.0
-shader_parameter/seed = 0.0
-shader_parameter/form = 0.0
-shader_parameter/spread = 0.0
-shader_parameter/dissolve = 0.0
-shader_parameter/freeze = 0.0
-shader_parameter/shatter = 0.0
-shader_parameter/empowered = 0.0
-shader_parameter/opacity = 0.0
+shader = ExtResource("water")
+shader_parameter/grid = Vector2(5, 4)
+shader_parameter/layer = 0
 
-[sub_resource type="Curve" id="Curve_tail"]
-_data = [Vector2(0, 1), 0.0, -0.6, 0, 0, Vector2(1, 0.22), -0.6, 0.0, 0, 0]
-point_count = 2
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_tail_branch"]
+[sub_resource type="ShaderMaterial" id="mat_wave"]
 resource_local_to_scene = true
-shader = ExtResource("1_aqua")
-shader_parameter/mode = 3.0
-shader_parameter/elapsed = 0.0
-shader_parameter/seed = 0.0
-shader_parameter/form = 0.0
-shader_parameter/spread = 0.0
-shader_parameter/dissolve = 0.0
-shader_parameter/freeze = 0.0
-shader_parameter/shatter = 0.0
-shader_parameter/empowered = 0.0
-shader_parameter/opacity = 0.0
+shader = ExtResource("water")
+shader_parameter/grid = Vector2(5, 8)
+shader_parameter/layer = 1
 
-[sub_resource type="Curve" id="Curve_tail_branch"]
-_data = [Vector2(0, 1), 0.0, -0.8, 0, 0, Vector2(1, 0.15), -0.8, 0.0, 0, 0]
-point_count = 2
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_bird"]
+[sub_resource type="ShaderMaterial" id="mat_hit"]
 resource_local_to_scene = true
-shader = ExtResource("1_aqua")
-shader_parameter/mode = 0.0
-shader_parameter/elapsed = 0.0
-shader_parameter/seed = 0.0
-shader_parameter/form = 0.0
-shader_parameter/spread = 0.0
-shader_parameter/dissolve = 0.0
-shader_parameter/freeze = 0.0
-shader_parameter/shatter = 0.0
-shader_parameter/empowered = 0.0
-shader_parameter/opacity = 0.0
+shader = ExtResource("water")
+shader_parameter/grid = Vector2(5, 4)
+shader_parameter/layer = 0
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_splash"]
+[sub_resource type="ShaderMaterial" id="mat_ice"]
 resource_local_to_scene = true
-shader = ExtResource("1_aqua")
-shader_parameter/mode = 1.0
-shader_parameter/elapsed = 0.0
-shader_parameter/seed = 0.0
-shader_parameter/form = 0.0
-shader_parameter/spread = 0.0
-shader_parameter/dissolve = 0.0
-shader_parameter/freeze = 0.0
-shader_parameter/shatter = 0.0
-shader_parameter/empowered = 0.0
-shader_parameter/opacity = 0.0
+shader = ExtResource("water")
+shader_parameter/grid = Vector2(5, 5)
+shader_parameter/layer = 2
+
+[sub_resource type="ShaderMaterial" id="mat_gold"]
+resource_local_to_scene = true
+shader = ExtResource("water")
+shader_parameter/grid = Vector2(6, 6)
+shader_parameter/layer = 0
+
+[sub_resource type="ShaderMaterial" id="mat_reflection"]
+resource_local_to_scene = true
+shader = ExtResource("water")
+shader_parameter/grid = Vector2(1, 1)
+shader_parameter/layer = 3
 
 [node name="AquaPhoenixVfx" type="Node2D"]
+script = ExtResource("driver")
 
 [node name="StableCombatFrame" type="BackBufferCopy" parent="."]
 copy_mode = 2
 
-[node name="Vortex" type="Node2D" parent="."]
+[node name="Rear" type="Node2D" parent="."]
+
+[node name="Vortex" type="Sprite2D" parent="Rear"]
 unique_name_in_owner = true
 visible = false
+material = SubResource("mat_pool")
+texture_filter = 2
+texture = ExtResource("pool")
+hframes = 5
+vframes = 4
 
-[node name="VortexBody" type="ColorRect" parent="Vortex"]
-unique_name_in_owner = true
-material = SubResource("ShaderMaterial_vortex")
-offset_left = -160.0
-offset_top = -62.0
-offset_right = 160.0
-offset_bottom = 62.0
-pivot_offset = Vector2(160, 62)
-mouse_filter = 2
-color = Color(1, 1, 1, 1)
-
-[node name="TailBranch" type="Line2D" parent="."]
+[node name="Bird" type="Sprite2D" parent="Rear"]
 unique_name_in_owner = true
 visible = false
-material = SubResource("ShaderMaterial_tail_branch")
-width = 25.0
-width_curve = SubResource("Curve_tail_branch")
-default_color = Color(1, 1, 1, 1)
-texture_mode = 2
-joint_mode = 2
-begin_cap_mode = 2
-end_cap_mode = 2
+material = SubResource("mat_bird")
+texture_filter = 2
+texture = ExtResource("bird")
+hframes = 8
+vframes = 6
 
-[node name="Tail" type="Line2D" parent="."]
+[node name="SunThread" type="Sprite2D" parent="Rear"]
 unique_name_in_owner = true
 visible = false
-material = SubResource("ShaderMaterial_tail")
-width = 46.0
-width_curve = SubResource("Curve_tail")
-default_color = Color(1, 1, 1, 1)
-texture_mode = 2
-joint_mode = 2
-begin_cap_mode = 2
-end_cap_mode = 2
+material = SubResource("mat_gold")
+texture_filter = 2
+texture = ExtResource("gold")
+hframes = 6
+vframes = 6
 
-[node name="Bird" type="Node2D" parent="."]
+[node name="Wave" type="Sprite2D" parent="."]
 unique_name_in_owner = true
 visible = false
-
-[node name="BirdBody" type="ColorRect" parent="Bird"]
-unique_name_in_owner = true
-material = SubResource("ShaderMaterial_bird")
-offset_left = -300.0
-offset_top = -310.0
-offset_right = 180.0
-offset_bottom = 190.0
-pivot_offset = Vector2(300, 310)
-mouse_filter = 2
-color = Color(1, 1, 1, 1)
+material = SubResource("mat_wave")
+texture_filter = 2
+texture = ExtResource("wave")
+hframes = 5
+vframes = 8
 
 [node name="Splashes" type="Node2D" parent="."]
 unique_name_in_owner = true
 
-[node name="SplashTemplate" type="Node2D" parent="Splashes"]
+[node name="SplashTemplate" type="Sprite2D" parent="Splashes"]
 unique_name_in_owner = true
 visible = false
+material = SubResource("mat_hit")
+texture_filter = 2
+texture = ExtResource("hit")
+hframes = 5
+vframes = 4
 
-[node name="SplashBody" type="ColorRect" parent="Splashes/SplashTemplate"]
-material = SubResource("ShaderMaterial_splash")
-offset_left = -180.0
-offset_top = -230.0
-offset_right = 180.0
-offset_bottom = 110.0
-pivot_offset = Vector2(180, 230)
-mouse_filter = 2
-color = Color(1, 1, 1, 1)
+[node name="RimeTemplate" type="Sprite2D" parent="Splashes"]
+unique_name_in_owner = true
+visible = false
+material = SubResource("mat_ice")
+texture_filter = 2
+texture = ExtResource("ice")
+hframes = 5
+vframes = 5
 
 [node name="Ice" type="Node2D" parent="."]
 unique_name_in_owner = true
 
-[node name="InputPassThrough" type="Control" parent="."]
-layout_mode = 0
-offset_right = 1.0
-offset_bottom = 1.0
+[node name="WetFrame" type="BackBufferCopy" parent="."]
+visible = false
+copy_mode = 2
+
+[node name="Reflection" type="ColorRect" parent="."]
+visible = false
+material = SubResource("mat_reflection")
 mouse_filter = 2

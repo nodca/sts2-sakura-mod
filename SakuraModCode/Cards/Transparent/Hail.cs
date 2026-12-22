@@ -1,5 +1,6 @@
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
@@ -21,7 +22,9 @@ public class Hail() : TransparentCard(1, CardType.Attack, CardRarity.Uncommon, T
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(8, ValueProp.Move),
+        new CalculationBaseVar(8),
+        new ExtraDamageVar(2),
+        new CalculatedDamageVar(ValueProp.Move).WithMultiplier(HailRules.SpendableMagicMultiplier),
         new PowerVar<SakuraFrostbitePower>(1),
         new DynamicVar("Magic", 3)
     ];
@@ -36,7 +39,9 @@ public class Hail() : TransparentCard(1, CardType.Attack, CardRarity.Uncommon, T
         if (spent > 0)
             await SakuraMagicCharge.SpendUpToMagic(choiceContext, Owner, maxSpend);
 
-        var damage = DynamicVars.Damage.IntValue;
+        // The preview reads charge that is still unspent; after spending, the
+        // amount actually spent sets the damage.
+        var damage = HailRules.Damage(this, spent);
         var frostbite = HailRules.Frostbite(this, spent);
         var targets = CombatState!.HittableEnemies.ToList();
         await HailStormVfx.PlayOrResolveAsync(this, Owner.Creature, targets, spent, maxSpend, async cues =>
@@ -61,11 +66,18 @@ public class Hail() : TransparentCard(1, CardType.Attack, CardRarity.Uncommon, T
         });
     }
 
-    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3);
+    protected override void OnUpgrade() => DynamicVars.CalculationBase.UpgradeValueBy(3);
 }
 
 internal static class HailRules
 {
+    internal static int Damage(CardModel card, int spentMagic) =>
+        card.DynamicVars.CalculationBase.IntValue
+        + Math.Max(0, spentMagic) * card.DynamicVars.ExtraDamage.IntValue;
+
+    internal static decimal SpendableMagicMultiplier(CardModel card, Creature? target) =>
+        SpendableMagic(card);
+
     internal static int Frostbite(CardModel card, int spentMagic) =>
         Math.Max(0, spentMagic) * card.DynamicVars["SakuraFrostbitePower"].IntValue;
 

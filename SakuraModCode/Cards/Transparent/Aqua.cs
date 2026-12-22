@@ -20,7 +20,7 @@ public class Aqua() : TransparentExtraEffectCard(1, CardType.Attack, CardRarity.
     internal override IEnumerable<CardKeyword> ReferencedKeywords => [SakuraKeywords.Frostbite];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(6, ValueProp.Move),
+        new DamageVar(7, ValueProp.Move),
         new DynamicVar("FrostbiteBonus", 4),
         new EnergyVar(2)
     ];
