@@ -197,7 +197,7 @@ internal static class KindnessExhaustReturnMultiplayerScenario
             if (hasKindness)
             {
                 var temporary = combat.CreateCard<Gale>(owner);
-                await SakuraGeneratedCardLifecycle.AddTemporaryGeneratedCardToHand(temporary, false, fixtureContext);
+                await SakuraGeneratedCardLifecycle.AddTemporaryGeneratedCardToHand(temporary, false);
                 assertions.True("kindness_preserves_non_manifest_forgotten", temporary.IsTemporary());
             }
         }

@@ -3,7 +3,6 @@ using MegaCrit.Sts2.Core;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
-using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards;
@@ -32,67 +31,23 @@ internal static class SakuraGeneratedCardLifecycle
 
     public static async Task<CardModel?> AddTemporaryCopyToHand(
         CardModel card,
-        bool freeThisTurn,
-        PlayerChoiceContext context) =>
+        bool freeThisTurn) =>
         await AddGeneratedCopyToHand(
             card,
-            TemporaryCopyOptions(freeThisTurn),
-            context);
-
-    public static async Task<CardModel> AddTemporaryGeneratedCardToHand<T>(
-        Player owner,
-        bool freeThisTurn,
-        PlayerChoiceContext context) where T : CardModel
-    {
-        var cards = await AddTemporaryGeneratedCardsToHand<T>(owner, 1, freeThisTurn, context);
-        return cards[0];
-    }
+            TemporaryCopyOptions(freeThisTurn));
 
     public static Task<CardModel> AddTemporaryGeneratedCardToHand(
         CardModel card,
-        bool freeThisTurn,
-        PlayerChoiceContext context) =>
-        AddGeneratedCardToCombat(card, TemporaryCopyOptions(freeThisTurn), context);
-
-    public static async Task<IReadOnlyList<CardModel>> AddTemporaryGeneratedCardsToHand<T>(
-        Player owner,
-        int count,
-        bool freeThisTurn,
-        PlayerChoiceContext context,
-        bool refreshGeneratedTransparentHandVisual = true,
-        int upgradeLevel = 0) where T : CardModel
-    {
-        if (count <= 0)
-            return [];
-
-        var combatState = owner.Creature.CombatState
-            ?? throw new InvalidOperationException($"Generated {typeof(T).Name} requires an active combat.");
-        var cards = new List<CardModel>(count);
-        for (var i = 0; i < count; i++)
-        {
-            var card = combatState.CreateCard<T>(owner);
-            while (card.CurrentUpgradeLevel < upgradeLevel && card.IsUpgradable)
-                card.UpgradeInternal();
-            cards.Add(card);
-        }
-
-        await AddGeneratedCardsToCombat(
-            cards,
-            TemporaryCopyOptions(freeThisTurn) with { Pile = PileType.Hand },
-            context,
-            refreshGeneratedTransparentHandVisual);
-        return cards;
-    }
+        bool freeThisTurn) =>
+        AddGeneratedCardToCombat(card, TemporaryCopyOptions(freeThisTurn));
 
     public static Task<CardModel> AddGeneratedCardToHand(
         CardModel card,
-        PlayerChoiceContext? context = null,
         CardPilePosition position = CardPilePosition.Random,
         bool refreshGeneratedTransparentHandVisual = true) =>
         AddGeneratedCardToCombat(
             card,
             GeneratedCardToHandOptions(position),
-            context,
             refreshGeneratedTransparentHandVisual);
 
     public static async Task<CardModel> AddGeneratedCardToCombat(
@@ -116,17 +71,6 @@ internal static class SakuraGeneratedCardLifecycle
         return result;
     }
 
-    public static async Task<IReadOnlyList<CardModel>> AddGeneratedCardsToCombat(
-        IEnumerable<CardModel> cards,
-        PileType pile,
-        Player? creator,
-        CardPilePosition position = CardPilePosition.Random)
-    {
-        var list = cards.ToList();
-        await AddGeneratedCardsToCombatWithResults(list, pile, creator, position);
-        return list;
-    }
-
     public static async Task<IReadOnlyList<CardPileAddResult>> AddGeneratedCardsToCombatWithResults(
         IEnumerable<CardModel> cards,
         PileType pile,
@@ -140,64 +84,25 @@ internal static class SakuraGeneratedCardLifecycle
         return results;
     }
 
-    public static async Task<IReadOnlyList<CardModel>> AddGeneratedCardsToCombat(
-        IReadOnlyList<CardModel> cards,
-        GeneratedCardOptions options,
-        PlayerChoiceContext? context = null,
-        bool refreshGeneratedTransparentHandVisual = true)
-    {
-        if (cards.Count == 0)
-            return cards;
-
-        var destinationPile = options.Pile ?? PileType.Hand;
-        var position = options.Position ?? CardPilePosition.Random;
-        var temporaryGrantedFlags = new bool[cards.Count];
-        for (var i = 0; i < cards.Count; i++)
-        {
-            ApplyGeneratedCardOptions(cards[i], options, out temporaryGrantedFlags[i]);
-            TrackGeneratedTransparentHandVisualCard(
-                cards[i],
-                destinationPile,
-                refreshGeneratedTransparentHandVisual);
-        }
-
-        await AddGeneratedCardsToCombatWithResults(cards, destinationPile, cards[0].Owner, position);
-
-        for (var i = 0; i < cards.Count; i++)
-        {
-            await FinalizeGeneratedCardAdd(
-                cards[i],
-                context,
-                temporaryGrantedFlags[i],
-                refreshGeneratedTransparentHandVisual);
-        }
-
-        return cards;
-    }
-
     public static async Task<CardModel?> AddGeneratedCopyToHand(
         CardModel card,
-        GeneratedCardOptions options,
-        PlayerChoiceContext? context = null) =>
+        GeneratedCardOptions options) =>
         await AddGeneratedCopy(
             card,
             options with
             {
                 Pile = PileType.Hand
-            },
-            context);
+            });
 
     public static async Task<CardModel?> AddGeneratedCopy(
         CardModel card,
-        GeneratedCardOptions options,
-        PlayerChoiceContext? context = null)
+        GeneratedCardOptions options)
     {
         var copy = card.CreateClone();
         // Copy-generated Clear Cards keep the native generated-card hand animation intact.
         await AddGeneratedCardToCombat(
             copy,
             options,
-            context,
             refreshGeneratedTransparentHandVisual: false);
         return copy;
     }
@@ -205,20 +110,18 @@ internal static class SakuraGeneratedCardLifecycle
     public static async Task<CardModel> AddGeneratedCardToCombat(
         CardModel card,
         GeneratedCardOptions options = default,
-        PlayerChoiceContext? context = null,
         bool refreshGeneratedTransparentHandVisual = true)
     {
-        await AddGeneratedCardToCombatWithResult(card, options, context, refreshGeneratedTransparentHandVisual);
+        await AddGeneratedCardToCombatWithResult(card, options, refreshGeneratedTransparentHandVisual);
         return card;
     }
 
     public static async Task<CardPileAddResult> AddGeneratedCardToCombatWithResult(
         CardModel card,
         GeneratedCardOptions options = default,
-        PlayerChoiceContext? context = null,
         bool refreshGeneratedTransparentHandVisual = true)
     {
-        ApplyGeneratedCardOptions(card, options, out var temporaryGranted);
+        ApplyGeneratedCardOptions(card, options);
 
         var destinationPile = options.Pile ?? PileType.Hand;
         TrackGeneratedTransparentHandVisualCard(card, destinationPile, refreshGeneratedTransparentHandVisual);
@@ -228,45 +131,18 @@ internal static class SakuraGeneratedCardLifecycle
             card.Owner,
             options.Position ?? CardPilePosition.Random);
 
-        await FinalizeGeneratedCardAdd(
-            card,
-            context,
-            temporaryGranted,
-            refreshGeneratedTransparentHandVisual);
+        if (refreshGeneratedTransparentHandVisual)
+            RefreshGeneratedTransparentHandVisual(card);
         return result;
     }
 
-    private static void ApplyGeneratedCardOptions(
-        CardModel card,
-        GeneratedCardOptions options,
-        out bool temporaryGranted)
+    private static void ApplyGeneratedCardOptions(CardModel card, GeneratedCardOptions options)
     {
-        temporaryGranted = false;
         if (options.AddTemporary)
-        {
-            var hadTemporary = card.IsTemporary();
             card.MakeTemporary(returnsToMemory: !options.PreventTemporaryMemoryReturn);
-            temporaryGranted = !hadTemporary && card.IsTemporary();
-        }
 
         if (options.FreeThisTurn)
             card.EnergyCost.SetThisTurnOrUntilPlayed(0, reduceOnly: true);
-    }
-
-    private static async Task FinalizeGeneratedCardAdd(
-        CardModel card,
-        PlayerChoiceContext? context,
-        bool temporaryGranted,
-        bool refreshGeneratedTransparentHandVisual)
-    {
-        if (temporaryGranted && context is not null)
-            await TriggerTemporaryGranted(context, card);
-
-        if (card.IsTemporary() && card.Pile?.Type == PileType.Hand)
-            await TrueOrFalsePower.AfterForgottenCardInHand(card);
-
-        if (refreshGeneratedTransparentHandVisual)
-            RefreshGeneratedTransparentHandVisual(card);
     }
 
     private static void NotifyGeneratedPileAddFinished(CardModel card, PileType requestedPile)
@@ -367,20 +243,12 @@ internal static class SakuraGeneratedCardLifecycle
 
     public static Task<CardModel> AddManifestChoiceToCombat(
         CardModel card,
-        PlayerChoiceContext context,
         bool addTemporary = true,
         bool freeThisTurn = false) =>
         AddGeneratedCardToCombat(
             card,
             ManifestChoiceOptions(addTemporary, card.Owner.Creature.GetPower<KindnessPower>() is not null, freeThisTurn),
-            context,
             refreshGeneratedTransparentHandVisual: false);
-
-    public static Task<CardModel> AddDiscoveredChoiceToCombat(
-        CardModel card,
-        PlayerChoiceContext context,
-        bool freeThisTurn) =>
-        AddGeneratedCardToCombat(card, DiscoveredChoiceOptions(freeThisTurn), context);
 
     public static CardModel CreateCombatCardFromTemplate(Player owner, CardModel source)
     {
@@ -446,19 +314,10 @@ internal static class SakuraGeneratedCardLifecycle
             Position = position
         };
 
-    private static GeneratedCardOptions DiscoveredChoiceOptions(bool freeThisTurn) =>
-        new()
-        {
-            FreeThisTurn = freeThisTurn
-        };
-
     private static CardModel CreateCardFromTemplate(SakuraCardModel source, CardModel card)
     {
         var scope = source.CardScope
             ?? throw new InvalidOperationException($"Cannot create generated {card.Id.Entry} without a card scope.");
         return scope.CreateCard(card, source.Owner);
     }
-
-    private static Task TriggerTemporaryGranted(PlayerChoiceContext context, CardModel card) =>
-        Task.CompletedTask;
 }

@@ -2,7 +2,6 @@ extends "res://SakuraMod/scenes/vfx/fourth_act/common/rig.gd"
 
 const PORTRAIT := preload("res://SakuraMod/images/monsters/fourth_act/earthy/earthy.png")
 const CURVES := preload("curves.json")
-const SECOND_DROP := 18
 const CHARGE_LINK := 24
 
 var model: Node3D = preload("Earthy.glb").instantiate()
@@ -10,17 +9,16 @@ var effects: Node3D = preload("Orogeny.glb").instantiate()
 var terra := ShaderMaterial.new()
 var ink := ShaderMaterial.new()
 var enamel := ShaderMaterial.new()
-var next_hit := 0
 var keys: Array
 var layer: MeshInstance3D
 var shape := -1
 
 
 func _ready():
-	contacts["Tremor"] = 8
-	contacts["Rockfall"] = 12
-	contacts["RockfallCharge"] = 10
-	contacts["Landslide"] = 23
+	contacts["Tremor"] = [8]
+	contacts["Rockfall"] = [12, 18]
+	contacts["RockfallCharge"] = [10]
+	contacts["Landslide"] = [23]
 	terra.shader = preload("terra.gdshader")
 	terra.set_shader_parameter("portrait", PORTRAIT)
 	terra.set_shader_parameter("pigments", preload("pigments.png"))
@@ -37,22 +35,6 @@ func _ready():
 	# Leave the native hitbox in place and keep the train above the health bar.
 	mount(model, Vector2i(1088, 1360), 12.0, 52.0)
 	body.position.y = -25.0
-
-
-func begin(action: String, aim := Vector2.ZERO) -> bool:
-	if not super.begin(action, aim):
-		return false
-	next_hit = 0
-	return true
-
-
-func contact(index: int) -> bool:
-	if index != next_hit or not super.contact(0):
-		return false
-	next_hit += 1
-	if clip == "Rockfall" and next_hit == 1:
-		limit = SECOND_DROP - 1
-	return true
 
 
 func _process(delta: float):

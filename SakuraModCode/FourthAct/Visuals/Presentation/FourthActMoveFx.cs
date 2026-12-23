@@ -1,4 +1,3 @@
-using SakuraMod.SakuraModCode.FourthAct.Wind.Models;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -104,7 +103,6 @@ internal static class FourthActMoveFx
 
         var actor = monster.Creature;
         var standee = FourthActStandeeMaterial.TryGet(actor);
-        var controller = FourthActTextureSwapController.TryGet(actor);
         var shown = false;
         try
         {
@@ -115,25 +113,11 @@ internal static class FourthActMoveFx
                 standee.SetCharge(true);
                 shown = true;
             }
-            if (presentation.Pose && controller is { HasActionPose: true })
-            {
-                controller.SetActionPose(true);
-                shown = true;
-            }
 
             // A rig can supply its entire wind-up even without a separate caster scene.
-            var contact = rig?.CastContact;
+            var contact = rig?.CastContact ?? monster.CastContact;
             if (contact is null && presentation.CastFx is { } castFx)
                 contact = FourthActFxPlayer.SpawnAt(castFx, actor, presentation.CastAnchor);
-            // A ripple on just the caster would identify the real body.
-            if (monster is IllusionMonster && presentation.CastFx is { } mirrorFx)
-            {
-                foreach (var image in monster.CombatState.Enemies)
-                {
-                    if (image.IsAlive && image.Monster is IllusionProjectionMonster)
-                        FourthActFxPlayer.SpawnAt(mirrorFx, image, presentation.CastAnchor);
-                }
-            }
             if (rig is not null && !attack)
             {
                 var rise = rig.Windup;
@@ -168,7 +152,6 @@ internal static class FourthActMoveFx
         {
             rig?.Finish();
             standee?.SetCharge(false);
-            controller?.SetActionPose(false);
         }
 
         // An attack's impact rides each native hit; anything else lands once it resolved.

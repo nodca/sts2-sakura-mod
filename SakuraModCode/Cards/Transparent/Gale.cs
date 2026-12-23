@@ -63,8 +63,7 @@ public class Gale() : TransparentExtraEffectCard(0, CardType.Attack, CardRarity.
         {
             await SakuraGeneratedCardLifecycle.AddTemporaryCopyToHand(
                 this,
-                freeThisTurn: false,
-                context: choiceContext);
+                freeThisTurn: false);
         }
     }
 

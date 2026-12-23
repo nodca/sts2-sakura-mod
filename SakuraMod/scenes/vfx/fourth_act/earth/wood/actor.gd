@@ -7,8 +7,8 @@ var leaves: MeshInstance3D
 
 
 func _ready():
-	contacts["TwiningStrike"] = 19
-	contacts["VitalSprout"] = 33
+	contacts["TwiningStrike"] = [19]
+	contacts["VitalSprout"] = [33]
 	var model := preload("Wood.glb").instantiate()
 	var skeleton := model.get_node("Wood/Skeleton3D")
 	surface.shader = preload("canopy.gdshader")

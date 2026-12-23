@@ -23,7 +23,8 @@ namespace SakuraMod.SakuraModCode.Events.Visuals;
 
 // The Nothing takes cards (Destruction). Each one shows its face for a moment where it was —
 // in the hand, or popping out of its pile — turns over to a Clow card back (Clow cards) or a
-// Sakura card back (everything else), and drifts, tilted and slowly turning, into her sphere.
+// Sakura card back (everything else), and drifts, tilted and slowly turning, to the hole her
+// hands hold open in her sphere; they close once the last one is in.
 // The sphere cuts it off flat where it crosses the boundary (card_sphere_clip), and its
 // surface ripples from where the card went in. Cards are staggered; the Voids wait for the last one.
 //
@@ -51,7 +52,8 @@ internal sealed partial class TheNothingCardTheftVfx : Node2D
     private const float ArcLift = 220f;
     private const float Tilt = 0.42f;
     private const float Sway = 0.2f;
-    private const float EndScale = 0.55f;
+    // Small enough at her hands to be wholly inside the sphere.
+    private const float EndScale = 0.18f;
 
     private readonly StringName CenterParam = "sphere_center";
     private readonly StringName RadiusParam = "sphere_radius";
@@ -99,6 +101,7 @@ internal sealed partial class TheNothingCardTheftVfx : Node2D
 
             CombatManager.Instance.CombatEnded += vfx.OnCombatEnded;
             FourthActEnemyAudio.Play(FourthActAudioCue.NothingSteal);
+            (nothing.Monster as ClassicTheNothingMonster)?.HoldForCards(true);
             return vfx;
         }
         catch (Exception exception)
@@ -159,6 +162,7 @@ internal sealed partial class TheNothingCardTheftVfx : Node2D
     public override void _ExitTree()
     {
         _done = true;
+        LetHandsClose();
         if (CombatManager.Instance is { } combat)
             combat.CombatEnded -= OnCombatEnded;
     }
@@ -249,11 +253,12 @@ internal sealed partial class TheNothingCardTheftVfx : Node2D
             return;
         }
 
-        // Drift into the sphere along a raised curve, slow at first and drawn in at the end.
+        // Drift to her hands along a raised curve, slow at first and drawn in at the end.
+        var goal = Focus() ?? ball.Center;
         var u = Mathf.Clamp((t - Reveal - Flip) / Drift, 0f, 1f);
         var e = u * u * (1.6f - 0.6f * u);
-        var control = (raised + ball.Center) * 0.5f + Vector2.Up * ArcLift;
-        var position = QuadraticBezier(raised, control, ball.Center, e);
+        var control = (raised + goal) * 0.5f + Vector2.Up * ArcLift;
+        var position = QuadraticBezier(raised, control, goal, e);
         holder.Position = position;
         var heading = (ball.Center - raised).X < 0f ? -1f : 1f;
         holder.Rotation = Mathf.Lerp(flight.StartRotation, heading * Tilt, Ease(Mathf.Min(1f, u * 2.5f)))
@@ -297,7 +302,7 @@ internal sealed partial class TheNothingCardTheftVfx : Node2D
     {
         flight.Finished = true;
         if (entry is { } point && Sphere() is { } ball && _nothing.Monster is ClassicTheNothingMonster nothing)
-            nothing.RippleWhereCardEntered((point - ball.Center) / ball.Radius * 0.9f);
+            nothing.ReceiveCard((point - ball.Center) / ball.Radius * 0.9f);
 
         if (IsInstanceValid(flight.Face))
             flight.Face.QueueFreeSafely();
@@ -317,6 +322,15 @@ internal sealed partial class TheNothingCardTheftVfx : Node2D
         return (fromViewport * center, radius * fromViewport.X.Length());
     }
 
+    // The hole in her hands, in this node's space.
+    private Vector2? Focus() =>
+        NCombatRoom.Instance?.GetCreatureNode(_nothing) is { } node && node.IsInsideTree()
+        && (_nothing.Monster as ClassicTheNothingMonster)?.CardFocus is { } point
+            ? GetGlobalTransformWithCanvas().AffineInverse() * (node.GetCanvasTransform() * point)
+            : null;
+
+    private void LetHandsClose() => (_nothing.Monster as ClassicTheNothingMonster)?.HoldForCards(false);
+
     private void Finish()
     {
         if (_done)
@@ -324,6 +338,7 @@ internal sealed partial class TheNothingCardTheftVfx : Node2D
         _done = true;
         foreach (var flight in _flights.Where(static flight => !flight.Finished))
             Complete(flight, null);
+        LetHandsClose();
         this.QueueFreeSafely();
     }
 

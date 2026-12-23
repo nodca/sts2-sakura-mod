@@ -43,7 +43,6 @@ public sealed class RainMonster : FourthActMonsterTemplate
     public const int CoverBlock = 14, DeadlyCoverBlock = 16;
     protected override int BaseInitialHp => BaseHp;
     protected override int ToughInitialHp => ToughHp;
-    public override string? CustomVisualsPath => WaterEnemyAssets.Rain;
     protected override string StandeeLabel => "The Rain";
 
     protected override NCreatureVisuals? CreateStandee()

@@ -41,7 +41,6 @@ public sealed class FreezeMonster : FourthActMonsterTemplate
     public const int ColdDamage = 14, DeadlyColdDamage = 16, ColdBlock = 8, IceBlock = 18, DeadlyIceBlock = 20;
     protected override int BaseInitialHp => BaseHp;
     protected override int ToughInitialHp => ToughHp;
-    public override string? CustomVisualsPath => WaterEnemyAssets.Freeze;
     // Vanilla's stone-bodied Skulking Colony pairs this hurt cry with the same Stone impact.
     public override string? HurtSfx => "event:/sfx/enemy/enemy_attacks/skulking_colony/skulking_colony_hurt";
     protected override string StandeeLabel => "The Freeze";

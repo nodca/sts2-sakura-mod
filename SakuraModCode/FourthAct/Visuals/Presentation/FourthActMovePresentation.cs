@@ -4,8 +4,8 @@ namespace SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation;
 
 // How one fourth-act move looks and sounds. Attacks hit with ImpactFx (default: the
 // element impact) and ImpactCue on every hit; other moves play ImpactFx on the targets the
-// move passes after it resolves. The standee never moves: Charge lights its rim while the
-// move winds up, and Pose swaps in its action pose when it has one.
+// move passes after it resolves. RigClip acts the move out, and Charge lights the rim while
+// it winds up.
 //
 // CastFx plays on the caster at CastAnchor; TravelFx then flies (or aims) from there at the
 // target, and the move resolves once it arrives. ImpactCycle replaces ImpactFx with one
@@ -19,7 +19,6 @@ internal sealed record FourthActMovePresentation(
     FourthActAudioCue? ImpactCue = null,
     FourthActFxId? CastFx = null,
     FourthActFxId? ImpactFx = null,
-    bool Pose = false,
     bool Charge = true,
     FourthActFxId? TravelFx = null,
     IReadOnlyList<FourthActFxId>? ImpactCycle = null,

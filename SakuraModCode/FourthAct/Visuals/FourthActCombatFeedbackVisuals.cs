@@ -255,7 +255,8 @@ internal static class FourthActCombatFeedbackVisuals
             if (_wallImpact is null)
                 return;
             _wallImpact.Name = "WindWallImpact";
-            _wallImpact.Position = _windWall.Position;
+            // The outermost ring is the one that gives way.
+            _wallImpact.Set("ring", _windWall.Get("layers").AsInt32() - 1);
             _wallImpact.ZIndex = 2;
             _root.AddChild(_wallImpact);
             _impactTween = _wallImpact.CreateTween();
@@ -263,7 +264,7 @@ internal static class FourthActCombatFeedbackVisuals
             _impactTween.TweenCallback(Callable.From(_wallImpact.QueueFreeSafely));
         }
 
-        // A looping gale screen in front of Windy; more layers make it more solid.
+        // One ring of wind round Windy for every layer.
         private void EnsureWindWall(int amount)
         {
             if (_windWall is null)
@@ -272,10 +273,9 @@ internal static class FourthActCombatFeedbackVisuals
                 if (_windWall is null)
                     return;
                 _windWall.Name = "WindWallBarrier";
-                _windWall.Position = new Vector2(-72f, 4f);
                 _root.AddChild(_windWall);
             }
-            _windWall.Modulate = new Color(1f, 1f, 1f, 0.5f + Math.Min(amount, 4) * 0.125f);
+            _windWall.Set("layers", amount);
         }
 
         private bool IsCurrent() =>

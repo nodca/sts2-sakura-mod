@@ -481,7 +481,7 @@ internal static class RuntimeSmokeScenario
     {
         foreach (var id in new[] { FourthActFxId.WindWallShield, FourthActFxId.WindWallDeflect })
         {
-            var visuals = SakuraStandeeVisuals.CreateFourthActEnemy(WindEnemyAssets.Windy, "Windy");
+            var visuals = SakuraStandeeVisuals.CreateFourthActEnemy("Windy");
             try
             {
                 var effect = ResourceLoader.Load<PackedScene>(FourthActFxScenes.PathFor(id)).Instantiate<Node2D>();
@@ -1115,8 +1115,6 @@ internal static class RuntimeSmokeScenario
             ["another_me_portrait"] = "res://SakuraMod/images/card_portraits/ancient/another_me.png",
             ["another_me_power_icon"] = "res://SakuraMod/images/powers/another_me.png",
             ["spell_turn_audio"] = SpellTurnTransformationVfx.TurnAudioPath,
-            ["dark_standee"] = DarkEnemyAssets.Standee,
-            ["dark_action"] = DarkEnemyAssets.Action,
             ["buried_affliction_overlay"] = BuriedAffliction.OverlayScenePath,
             ["frozen_affliction_overlay"] = FrozenAffliction.OverlayScenePath,
             ["sleeping_affliction_overlay"] = SleepingAffliction.OverlayScenePath,
@@ -1139,8 +1137,6 @@ internal static class RuntimeSmokeScenario
             assertions.True($"external_audio_{name}_not_packed",
                 !ResourceLoader.Exists($"{MainFile.ResPath}/{relativePath}"), relativePath);
         }
-        for (var index = 0; index < WindEnemyAssets.All.Count; index++)
-            resources[$"wind_enemy_{index}"] = WindEnemyAssets.All[index];
         for (var index = 0; index < LibraEnemyAssets.All.Count; index++)
             resources[$"libra_enemy_{index}"] = LibraEnemyAssets.All[index];
 

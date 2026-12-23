@@ -3,7 +3,12 @@ render_mode unshaded, fog_disabled;
 
 // The Surface UV encodes one palette slot per part, even after skinning.
 uniform float radiance = 0.0;
-uniform float burst = 0.0;
+uniform bool torn = false;
+varying vec3 point;
+
+void vertex() {
+	point = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
 
 vec3 paint(vec3 n, int slot) {
 	float key = dot(n, normalize(vec3(-0.76, 0.56, 0.36)));
@@ -44,7 +49,8 @@ vec3 paint(vec3 n, int slot) {
 }
 
 void fragment() {
+	// The burst canopy, and the ropes up to a ragged end.
+	if (torn && point.y > 0.55 + 0.22 * sin(point.x * 9.0)) discard;
 	vec3 col = paint(normalize(NORMAL), int(UV.x * 8.0));
-	col = mix(col, vec3(1.0, 1.0, 0.93), burst);
 	ALBEDO = OUTPUT_IS_SRGB ? col : pow((col + 0.055) / 1.055, vec3(2.4));
 }

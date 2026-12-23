@@ -10,9 +10,9 @@ var curves: PackedVector3Array
 
 
 func _ready():
-	contacts["Downpour"] = 19
-	contacts["CloudCover"] = 17
-	contacts["Flood"] = 24
+	contacts["Downpour"] = [19]
+	contacts["CloudCover"] = [17]
+	contacts["Flood"] = [24]
 	var model := preload("Rain.glb").instantiate()
 	surface.shader = preload("rain.gdshader")
 	surface.set_shader_parameter("portrait", preload("pigment.png"))

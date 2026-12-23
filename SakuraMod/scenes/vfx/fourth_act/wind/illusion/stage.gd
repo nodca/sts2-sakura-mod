@@ -5,6 +5,8 @@ const MODEL := preload("res://SakuraMod/scenes/vfx/fourth_act/wind/illusion/Illu
 const GOLD := preload("res://SakuraMod/scenes/vfx/fourth_act/wind/illusion/gold.gdshader")
 const HOLD := {"BeguilingStrike": 7, "LuredFall": 7, "Shuffle": 4, "Reweave": 14}
 const FPS := 24.0
+# Seconds a strike winds up: long enough for its mirror to stand before it breaks.
+const WINDUP := {"BeguilingStrike": 0.6, "LuredFall": 0.6}
 
 var model := MODEL.instantiate()
 var player: AnimationPlayer = model.get_node("AnimationPlayer")
@@ -17,6 +19,11 @@ var clip := ""
 var frame := 0.0
 var stop := -1
 var finished := false
+# Seconds since the clip began, doubled on Fast Mode. It runs on while the pose is held.
+var clock := 0.0
+var speed := 1.0
+# Where the current strike is aimed, in global coordinates.
+var aims := PackedVector2Array()
 
 
 func _ready():
@@ -37,8 +44,11 @@ func _ready():
 	player.speed_scale = 0
 
 
-func begin(action: String):
+func begin(action: String, at := PackedVector2Array(), fast := false):
 	finished = false
+	aims = at
+	clock = 0.0
+	speed = 2.0 if fast else 1.0
 	set_process(true)
 	clip = action
 	stop = HOLD.get(action, -1)
@@ -84,8 +94,12 @@ func pose(f: float):
 func _process(delta: float):
 	if finished:
 		return
+	clock += delta * speed
 	var next := frame + delta * FPS
 	if stop >= 0:
+		if WINDUP.has(clip):
+			# Lean back slowly and hold the last moment; the blow itself plays at full rate.
+			next = stop * smoothstep(0.0, WINDUP[clip] * 0.85, clock)
 		next = minf(next, stop)
 	if next >= player.current_animation_length * FPS:
 		if clip in ["Death", "ProjectionFade", "Hit"]:

@@ -23,7 +23,7 @@ internal static class SpellTurnTransformationScenario
     {
         var context = await CombatScenarioContext.StartAsync(request);
         var combat = await context.EnterWeakCrawlerCombatAsync();
-        var missedCacheAssetsBefore = InspectRunAssetCache(assertions);
+        var missedCacheAssetsBefore = InspectRunAssetCache(context.Player, assertions);
         var player = context.Player;
         var playerCombat = player.PlayerCombatState
             ?? throw new InvalidOperationException("Player combat state is unavailable.");
@@ -243,70 +243,39 @@ internal static class SpellTurnTransformationScenario
         assertions.True("time_turn_start_releases_every_layer", Over() is null && Under() is null && Seals() is null);
     }
 
-    private static int InspectRunAssetCache(RuntimeAssertionCollector assertions)
+    // Every card in the pool, so a new effect is covered as soon as its card declares it.
+    private static int InspectRunAssetCache(Player player, RuntimeAssertionCollector assertions)
     {
-        SakuraCardModel[] vfxCards =
-        [
-            ModelDb.Card<Aqua>(),
-            ModelDb.Card<Hail>(),
-            ModelDb.Card<Blaze>(),
-            ModelDb.Card<SakuraMod.SakuraModCode.Cards.Time>(),
-            ModelDb.Card<ClowShield>(),
-            ModelDb.Card<SakuraShield>(),
-            ModelDb.Card<ClowSword>(),
-            ModelDb.Card<SakuraSword>(),
-            ModelDb.Card<Blade>(),
-            ModelDb.Card<SpellTurn>()
-        ];
-        var expectedVfxPaths = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var card in vfxCards)
-        {
-            var runAssetPaths = card.RunAssetPaths.ToHashSet(StringComparer.Ordinal);
-            foreach (var (path, index) in card.CastRunAssetPaths
-                         .Distinct(StringComparer.Ordinal)
-                         .Select(static (path, index) => (path, index)))
-            {
-                expectedVfxPaths.Add(path);
-                assertions.True(
-                    $"{card.Id.Entry}_vfx_run_asset_{index}",
-                    runAssetPaths.Contains(path),
-                    path);
-            }
-        }
+        var vfxCards = player.Character.CardPool.AllCards.OfType<SakuraCardModel>().ToArray();
+        assertions.True("card_vfx_pool_enumerated", vfxCards.OfType<SpellTurn>().Any() && vfxCards.OfType<Aqua>().Any());
 
-        foreach (var (path, index) in expectedVfxPaths.Select(static (path, index) => (path, index)))
-        {
-            assertions.True(
-                $"card_vfx_run_cache_{index}",
-                PreloadManager.Cache.ContainsKey(path),
-                path);
-        }
+        var undeclared = vfxCards.SelectMany(static card => card.CastRunAssetPaths
+                .Except(card.RunAssetPaths, StringComparer.Ordinal)
+                .Select(path => $"{card.Id.Entry}: {path}"))
+            .ToArray();
+        assertions.True("card_vfx_assets_are_run_assets", undeclared.Length == 0, string.Join(", ", undeclared));
+
+        var paths = vfxCards.SelectMany(static card => card.CastRunAssetPaths)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        var uncached = paths.Where(static path => !PreloadManager.Cache.ContainsKey(path)).ToArray();
+        assertions.True("card_vfx_run_assets_cached", uncached.Length == 0, string.Join(", ", uncached));
 
         var missedCacheAssetsBefore = PreloadManager.Cache.MissedCacheAssetCount;
-        var scenePaths = new[]
-        {
-            AquaPhoenixVfx.ScenePath,
-            HailStormVfx.ScenePath,
-            HailStormVfx.StoneScenePath,
-            BlazePhoenixVfx.ScenePath,
-            TimeStopVfx.ScenePath,
-            SpellTurnTransformationVfx.ScenePath
-        };
-        foreach (var (scenePath, index) in scenePaths.Select(static (path, index) => (path, index)))
+        foreach (var scenePath in paths.Where(static path => path.EndsWith(".tscn", StringComparison.Ordinal)))
         {
             var instance = PreloadManager.Cache.GetScene(scenePath).Instantiate();
             assertions.True(
-                $"card_vfx_cached_scene_{index}",
+                $"card_vfx_cached_scene_{Path.GetFileNameWithoutExtension(scenePath)}",
                 GodotObject.IsInstanceValid(instance),
                 scenePath);
-            instance.Dispose();
+            instance.Free();
         }
 
-        foreach (var audioPath in SpellTurnTransformationVfx.AssetPaths
-                     .Where(static path => path.EndsWith(".ogg", StringComparison.Ordinal)))
+        foreach (var audioPath in paths.Where(static path => path.EndsWith(".ogg", StringComparison.Ordinal)))
         {
             assertions.True(
-                $"spell_turn_cached_audio_{Path.GetFileNameWithoutExtension(audioPath)}",
+                $"card_vfx_cached_audio_{Path.GetFileNameWithoutExtension(audioPath)}",
                 PreloadManager.Cache.GetAsset<AudioStream>(audioPath) is not null,
                 audioPath);
         }

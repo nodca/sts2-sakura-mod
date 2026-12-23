@@ -19,7 +19,7 @@ void fragment() {
 	col += (1.0 - col) * band * vec3(1.0, 0.93, 0.68) * smoothstep(0.20, 0.78, col.r);
 	float ruby = smoothstep(0.02, 0.13, col.b - col.g);
 	col += ruby * pulse * vec3(0.5, 0.26, 0.32);
-	col = mix(col, vec3(0.56, 0.94, 1.0), haze);
+	col = mix(col, vec3(0.78, 0.64, 1.0), haze);
 	if (OUTPUT_IS_SRGB) {
 		col = mix(12.92 * col, 1.055 * pow(col, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), col));
 	}

@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://SakuraMod/scenes/vfx/fourth_act/wind/windy/hit.gd" id="1_script"]
+
+[node name="GaleCutUp" type="Node2D"]
+script = ExtResource("1_script")
+angle = 3.75
+metadata/contact_time = 0.0
+metadata/lifetime = 0.6

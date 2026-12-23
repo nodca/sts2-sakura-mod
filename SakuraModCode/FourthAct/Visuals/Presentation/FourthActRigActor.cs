@@ -95,6 +95,10 @@ internal sealed class FourthActRigActor(Node2D actor)
             FourthActEnemyAudio.PlayResource(path, System.IO.Path.GetFileNameWithoutExtension(path));
     }
 
+    // A message only one rig understands; the others ignore it.
+    internal Variant Send(string method, params Variant[] arguments) =>
+        GodotObject.IsInstanceValid(actor) && actor.HasMethod(method) ? actor.Call(method, arguments) : default;
+
     internal void Finish()
     {
         if (IsCurrent)

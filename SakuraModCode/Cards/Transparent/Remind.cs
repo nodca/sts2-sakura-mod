@@ -102,7 +102,6 @@ public class Remind() : TransparentExtraEffectCard(0, CardType.Skill, CardRarity
 
             await SakuraGeneratedCardLifecycle.AddGeneratedCardToHand(
                 selected,
-                choiceContext,
                 refreshGeneratedTransparentHandVisual: false);
             selected.EnergyCost.AddThisCombat(-1);
             cues.Split(selected);

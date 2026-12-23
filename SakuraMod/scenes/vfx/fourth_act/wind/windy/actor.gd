@@ -3,43 +3,47 @@ extends "res://SakuraMod/scenes/vfx/fourth_act/common/rig.gd"
 const SCALE := 56.0
 const HEIGHT := 12.0
 const RES := Vector2i(1056, 1344)
-const BLADES := [9, 15, 21, 27, 33]
+const Gale := preload("res://SakuraMod/scenes/vfx/fourth_act/wind/windy/gale.gd")
+const Brush := preload("res://SakuraMod/scenes/vfx/fourth_act/wind/brush.gd")
+# Frames on which the drill and the whirlwind leave her, and a lash's flight before its hit.
 const LAUNCH := 8
+const CAST := 13
+const LASH := 5.0
+const FEET := Vector2(0, 234)
+# The ATTENDANT slot as seen from BOSS (WindEncounters).
+const ATTENDANT := Vector2(-360, 30)
 const PORTRAIT := preload("res://SakuraMod/images/monsters/fourth_act/wind/windy.png")
 const PIGMENTS := preload("res://SakuraMod/scenes/vfx/fourth_act/wind/windy/pigments.png")
-const GLOW := preload("res://SakuraMod/images/vfx/fourth_act/common/glow.png")
-const STAR := preload("res://SakuraMod/images/vfx/fourth_act/common/star.png")
-const JADE := Color("a2ffe0")
-const PEARL := Color("fff5bf")
 
 var model: Node3D = preload("res://SakuraMod/scenes/vfx/fourth_act/wind/windy/Windy.glb").instantiate()
 var skeleton: Skeleton3D = model.get_node("Windy/Skeleton3D")
 var right := skeleton.find_bone("Digit.R3")
 var left := skeleton.find_bone("Digit.L3")
-var gather: Node2D = preload("res://SakuraMod/scenes/vfx/fourth_act/wind/gale_gather.tscn").instantiate()
-var ball: Sprite2D = gather.get_node("Ball")
-var swirl: CPUParticles2D = gather.get_node("Drawn")
-var charge: AnimationPlayer = gather.get_node("Player")
+var gale := Gale.new()
+var target := Vector2(-600, 0)
+var clock := 0.0
 var breeze := ShaderMaterial.new()
 var ink := ShaderMaterial.new()
-var next_hit := 0
 
 
 func _ready():
-	# At 24 fps: gather + flight + the native pre-hit delay. Summon has no flight.
-	contacts["WindBlades"] = BLADES[0]
-	contacts["Gust"] = 17
-	contacts["Summon"] = 11
-	contacts["HeavyGale"] = 25
+	contacts["WindBlades"] = [9, 15, 21, 27, 33]
+	contacts["Gust"] = [17]
+	contacts["Summon"] = [11]
+	contacts["HeavyGale"] = [25]
 	ink.shader = preload("res://SakuraMod/scenes/vfx/fourth_act/wind/windy/ink.gdshader")
 	breeze.shader = preload("res://SakuraMod/scenes/vfx/fourth_act/wind/windy/breeze.gdshader")
 	breeze.set_shader_parameter("portrait", PORTRAIT)
 	breeze.set_shader_parameter("pigments", PIGMENTS)
 	breeze.next_pass = ink
 	skeleton.get_node("Sylph").material_override = breeze
-	charge.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	add_child(gather)
+	# Her wind passes behind her, and before whoever stands in front of her.
+	gale.remove_child(gale.back)
+	gale.back.show_behind_parent = true
+	gale.z_index = 1
+	add_child(gale.back)
 	mount(model, RES, HEIGHT, SCALE)
+	add_child(gale)
 	if body.material is ShaderMaterial:
 		body.material.set_shader_parameter("soften_ink", true)
 
@@ -47,13 +51,8 @@ func _ready():
 func begin(action: String, aim := Vector2.ZERO) -> bool:
 	if not super.begin(action, aim):
 		return false
-	next_hit = 0
-	gather.visible = clip == "Gust" or clip == "WindBlades"
-	if gather.visible:
-		charge.play("play")
-		charge.seek(0.0, true)
-		swirl.speed_scale = 2.0 if fast_cast else 1.0
-		swirl.restart()
+	if aim != Vector2.ZERO:
+		target = to_local(aim)
 	return true
 
 
@@ -62,36 +61,8 @@ func palm(hand: int) -> Vector2:
 	return Vector2(p.x, -p.y) * SCALE
 
 
-func bolt_origin() -> Vector2:
-	# Instant mode can request the projectile before the first process tick.
-	if clip == "Gust" and cursor < LAUNCH:
-		pose(LAUNCH)
-	return to_global(palm(right))
-
-
-func contact(index: int) -> bool:
-	if clip != "WindBlades":
-		return super.contact(index)
-	# Only unlock the next stroke when BeforeDamage actually fires.
-	if index != next_hit or not super.contact(0):
-		return false
-	next_hit += 1
-	if next_hit < BLADES.size():
-		limit = BLADES[next_hit] - 1
-	return true
-
-
 func pose(frame: float):
-	var previous := cursor
 	super.pose(frame)
-	if clip == "Gust" or clip == "WindBlades":
-		# A single tick can skip the entire blend in instant mode. Settle the
-		# skeleton before reading the launch point, not on the following tick.
-		if previous < LAUNCH and frame >= LAUNCH:
-			player.advance(0.0)
-		# Reuse GaleGather's authored offsets, keeping its core on the moving hand.
-		gather.position = palm(right) - ball.position
-		charge.seek(frame / FPS, true)
 	var glow := 0.0
 	var blink := 0.0
 	match clip:
@@ -105,74 +76,126 @@ func pose(frame: float):
 			ink.set_shader_parameter("release", fade)
 			breeze.set_shader_parameter("release", fade)
 		_:
-			var last: int = BLADES[-1] if clip == "WindBlades" else int(contacts[clip])
+			var last: int = contacts[clip][-1]
 			glow = smoothstep(0, 8, frame) * (1.0 - smoothstep(last, last + 9, frame))
 			if clip == "Summon":
 				blink = smoothstep(2, 5, frame) * (1.0 - smoothstep(13, 18, frame))
 	breeze.set_shader_parameter("light_up", glow)
 	breeze.set_shader_parameter("blink", blink)
-	queue_redraw()
 
 
-func light(tex: Texture2D, p: Vector2, radius: float, tint: Color, alpha: float):
-	if alpha > 0.0:
-		var size := Vector2.ONE * radius
-		draw_texture_rect(tex, Rect2(p - size, 2.0 * size), false, Color(tint, alpha))
-
-
-func flare(hand: int, frame: int):
-	var age := cursor - frame
-	var pulse := smoothstep(-4, 0, age) * (1.0 - smoothstep(0, 5, age))
-	if pulse <= 0.0:
-		return
-	var p := palm(hand)
-	light(GLOW, p, 64, JADE, 0.73 * pulse)
-	light(STAR, p, 34, PEARL, pulse)
-
-
-func _draw():
-	match clip:
-		"Gust":
-			flare(right, LAUNCH)
-		"WindBlades":
-			for strike in BLADES:
-				flare(right, strike)
-		"Summon", "HeavyGale":
-			var frame := 11 if clip == "Summon" else 12
-			flare(right, frame)
-			flare(left, frame)
-		"Death":
-			if cursor >= 14.0:
-				disperse()
-
-
-func disperse():
-	# Let the unravelled silk rise as two counter-rotating flights of feathers.
-	for i in 72:
-		var start := 16.0 + (i % 22)
-		var age := (cursor - start) / (11.0 + i % 6)
-		if age <= 0.0 or age >= 1.0:
-			continue
-		var a := 2.4 * i + (1.0 if i % 2 else -1.0) * age * 2.8
-		var y := lerpf(238, -223, smoothstep(17, 37, start))
-		var radius := (42.0 + i % 9 * 10) * (0.7 + age)
-		var p := Vector2(radius * cos(a), y + 39 * sin(a) - 123 * age)
-		var alpha := sin(age * PI)
-		var tint := PEARL if i % 3 else JADE
-		light(GLOW, p, 35, tint, 0.48 * alpha)
-		if i % 3 == 1:
-			light(STAR, p, 12 + i % 14, tint, alpha)
-		else:
-			var axis := Vector2.from_angle(a + age * 3.0) * (10 + i % 13) * alpha
-			var bend := axis.orthogonal()
-			draw_colored_polygon(
-				[p - axis, p - bend * 0.32, p + axis, p + bend * 0.06], Color(tint, alpha)
-			)
-
-
+# Seconds the cast waits: up to the held frame, less the native pre-hit wait.
 func cast_contact() -> float:
-	return float(gather.get_meta("contact_time", 0.0)) if clip in ["WindBlades", "Gust"] else -1.0
+	return maxf(0.0, limit / FPS - 0.05) if clip in ["WindBlades", "Gust", "HeavyGale"] else -1.0
 
 
-func launch_origin() -> Variant:
-	return bolt_origin() if clip == "Gust" else null
+func _process(delta: float):
+	super(delta)
+	clock += delta
+	gale.wipe(clock)
+	match clip:
+		"WindBlades":
+			lash()
+		"Gust":
+			bore()
+		"HeavyGale":
+			raise_whirlwind()
+		"Summon":
+			weave_attendant()
+		"Death":
+			unravel()
+	gale.done()
+
+
+# Air drawn into a point in scrolls, tightest just before it goes.
+func draw_in(at: Vector2, t: float, reach: float, half_width: float):
+	if t <= 0.0 or t >= 1.0:
+		return
+	for i in 4:
+		var path := PackedVector2Array()
+		for k in 33:
+			var s := k / 32.0
+			var angle := i * TAU / 4.0 + s * 4.6 + t * 1.6
+			path.append(at + Vector2.from_angle(angle) * reach * pow(1.0 - s, 1.3) * (1.0 - 0.3 * t))
+		gale.front.stroke(path, t * 1.5 - 0.5, t * 1.5, half_width, 1.0, 0.45, 0.6, 0.0, -1.0)
+
+
+# Every beat of WindBlades sends a ribbon from the open hand that arrives with its hit.
+func lash():
+	var hits: Array = contacts["WindBlades"]
+	draw_in(palm(right), cursor / 6.0, 150.0, 10.0)
+	for n in hits.size():
+		var t: float = (cursor - (hits[n] - LASH)) / LASH
+		if t <= 0.0 or t >= 2.2:
+			continue
+		var from := palm(right)
+		var side := 1.0 if n % 2 else -1.0
+		var last: bool = n == hits.size() - 1
+		var way := Brush.curve(from, from.lerp(target, 0.55) + Vector2(0, side * (170.0 if last else 130.0)), target + Vector2(20, side * 50))
+		var head := smoothstep(0.0, 1.0, t)
+		var tail := pow(clampf(t * 0.62 - 0.36, 0.0, 1.0), 1.1)
+		gale.front.stroke(way, tail, head, 24.0 if last else 19.0, 1.0, 0.72, 0.6, 0.0, -side)
+		var beside := PackedVector2Array()
+		for k in way.size():
+			beside.append(way[k] + Vector2(0, side * 34.0 * sin(k / 24.0 * PI)))
+		gale.front.stroke(beside, tail + 0.05, head - 0.12, 6.0, 1.0, 0.7, 0.7, 0.0, -side)
+
+
+# Gust: wound up on the palm, then bored straight through to the target.
+func bore():
+	draw_in(palm(right), cursor / (LAUNCH + 1.0), 190.0, 15.0)
+	var t: float = (cursor - LAUNCH) / (contacts["Gust"][0] - LAUNCH)
+	if t > 0.0 and t < 1.0:
+		var head := pow(t, 1.25) * 1.04
+		gale.drill(palm(right), target, maxf(head - 0.5, 0.0), head, clock * 26.0)
+
+
+# HeavyGale: ribbons off both hands wind up a whirlwind before her, which walks to the target.
+func raise_whirlwind():
+	var hit: int = contacts["HeavyGale"][0]
+	if cursor >= hit:
+		return
+	var grown := smoothstep(1.0, CAST, cursor)
+	var from := FEET + Vector2(-175, 12)
+	var walk := pow(clampf((cursor - CAST) / (hit - 1.0 - CAST), 0.0, 1.0), 1.5)
+	var foot := from.lerp(Vector2(target.x, FEET.y + 20.0), walk)
+	gale.whirl(foot, clock * 1.9, lerpf(0.12, 1.0, grown), 0.0, 70.0 * sin(walk * PI))
+	var feed := cursor / (CAST + 3.0)
+	for hand in [right, left]:
+		var side := 1.0 if hand == left else -1.0
+		var rim := foot + Vector2(side * 60.0, -470.0 * grown)
+		var way := Brush.curve(palm(hand), palm(hand).lerp(rim, 0.5) + Vector2(side * 40.0, -110), rim)
+		gale.front.stroke(way, feed * 1.7 - 0.72, feed * 1.6, 13.0, 1.0, 0.6, 0.5, 0.0, side)
+
+
+# Summon: both hands spin a cocoon where the attendant will stand; it opens on them.
+func weave_attendant():
+	var hit: int = contacts["Summon"][0]
+	var t := cursor / hit
+	var open := clampf((cursor - hit) / 15.0, 0.0, 1.0)
+	if open >= 1.0:
+		return
+	var wide := 1.0 + 1.1 * (1.0 - pow(1.0 - open, 2.0))
+	for i in 6:
+		gale.coil(ATTENDANT + Vector2(0, 190), i * 62.0, 95.0 + i * 62.0, i * 1.9 + clock * 9.0, 1.1,
+			func(s): return (34.0 + 92.0 * sin(clampf((i + s) / 7.0, 0.0, 1.0) * PI)) * wide,
+			pow(open, 1.3), clampf(t * 2.0 - 0.45 - i * 0.09, 0.0, 1.0), 17.0, 1.0, 0.4)
+	for hand in [right, left]:
+		var side := 1.0 if hand == left else -1.0
+		var end := ATTENDANT + Vector2(0, 60.0 * side)
+		var way := Brush.curve(palm(hand), palm(hand).lerp(end, 0.5) + Vector2(0, -150.0 if hand == left else 90.0), end)
+		gale.front.stroke(way, t * 1.1 - 0.42, t * 1.7, 14.0, 1.0, 0.6, 0.6, 0.0, side)
+	gale.scatter(ATTENDANT, (cursor - hit) / 17.0, PackedFloat32Array([PI + 0.45, -0.6]), 290.0, 15.0, 52.0)
+
+
+# Death: her silk lets go from the feet up, climbs round where she was and rolls away.
+func unravel():
+	for i in 9:
+		var t := (cursor - 10.0 - i * 2.4) / 21.0
+		if t <= 0.0 or t >= 1.0:
+			continue
+		var low := -220.0 + i * 38.0
+		gale.coil(Vector2.ZERO, low, low + 300.0 + 40.0 * t, i * 2.4 + t * 2.4, 1.2,
+			func(s): return lerpf(62.0, 165.0, s) * (0.8 + 0.7 * t),
+			t * 1.35 - 0.35, t * 1.5, 15.0 - i % 3 * 3.0, 1.0, 0.6)
+	gale.scatter(Vector2(0, -190), (cursor - 30.0) / 22.0, PackedFloat32Array([-2.4, -1.75, -0.8]), 240.0, 13.0, 50.0)

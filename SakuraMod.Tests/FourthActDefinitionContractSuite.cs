@@ -11,13 +11,16 @@ using SakuraMod.SakuraModCode.Events;
 using SakuraMod.SakuraModCode.FourthAct;
 using SakuraMod.SakuraModCode.FourthAct.Dark.Encounters;
 using SakuraMod.SakuraModCode.FourthAct.Earth.Encounters;
+using SakuraMod.SakuraModCode.FourthAct.Fire;
 using SakuraMod.SakuraModCode.FourthAct.Fire.Encounters;
+using SakuraMod.SakuraModCode.FourthAct.Fire.Models;
 using SakuraMod.SakuraModCode.FourthAct.Routing;
 using SakuraMod.SakuraModCode.FourthAct.Visuals;
 using SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation;
 using MegaCrit.Sts2.Core.Settings;
 using SakuraMod.SakuraModCode.FourthAct.Water.Encounters;
 using SakuraMod.SakuraModCode.FourthAct.Wind.Encounters;
+using SakuraMod.SakuraModCode.FourthAct.Water.Models;
 using STS2RitsuLib.Scaffolding.Content;
 
 // One contract over every fourth-act definition: route membership, encounter invariants,
@@ -32,15 +35,7 @@ public sealed class FourthActDefinitionContractSuite
         return data;
     }
 
-    public static TheoryData<Type> RouteMonsterTypes()
-    {
-        var data = new TheoryData<Type>();
-        foreach (var type in FourthActRouteCatalog.MonsterTypes)
-            data.Add(type);
-        return data;
-    }
-
-    // Route monsters plus The Nothing, which shares the monster template but registers elsewhere.
+    // The sealed-card event creates The Nothing directly, outside the route registry.
     public static TheoryData<Type> MonsterTypes()
     {
         var data = new TheoryData<Type>();
@@ -131,10 +126,12 @@ public sealed class FourthActDefinitionContractSuite
     }
 
     [Theory]
-    [MemberData(nameof(RouteMonsterTypes))]
+    [MemberData(nameof(MonsterTypes))]
     public void MonstersHaveLocalizedNamesInEveryLocale(Type monsterType)
     {
-        var entry = RegressionTestHarness.RegisteredModelEntry(monsterType);
+        var entry = monsterType == typeof(ClassicTheNothingMonster)
+            ? ModelDb.GetEntry(monsterType)
+            : RegressionTestHarness.RegisteredModelEntry(monsterType);
         foreach (var locale in new[] { "eng", "zhs", "jpn" })
         {
             var monsters = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, System.Text.Json.JsonElement>>(
@@ -166,6 +163,34 @@ public sealed class FourthActDefinitionContractSuite
         return data;
     }
 
+    // Only the Libra pans are still drawn from a picture; a rig draws the whole enemy itself.
+    [Fact]
+    public void EveryMonsterButTheLibraPansIsDrawnByItsRig()
+    {
+        foreach (var type in FourthActRouteCatalog.MonsterTypes.Append(typeof(ClassicTheNothingMonster)))
+        {
+            var monster = (FourthActMonsterTemplate)Activator.CreateInstance(type)!;
+            Assert.Equal(type == typeof(LibraPanMonster), monster.CustomVisualsPath is not null);
+        }
+    }
+
+    // A picture left here ships in the package, so it must be a rig's paint or a Libra part.
+    [Fact]
+    public void EveryShippedMonsterPictureIsDrawn()
+    {
+        var actor = RegressionTestHarness.FindRepoFile("SakuraMod/scenes/vfx/fourth_act/common/rig.gd");
+        var scenes = Path.GetDirectoryName(Path.GetDirectoryName(actor))!;
+        var mod = Path.GetFullPath(Path.Combine(scenes, "../../.."));
+        var painted = string.Concat(Directory.EnumerateFiles(scenes, "actor.gd", SearchOption.AllDirectories)
+            .Select(File.ReadAllText));
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(mod, "images/monsters/fourth_act"), "*.png",
+                     SearchOption.AllDirectories))
+        {
+            var path = "res://SakuraMod/" + Path.GetRelativePath(mod, file).Replace('\\', '/');
+            Assert.True(LibraEnemyAssets.All.Contains(path) || painted.Contains(path, StringComparison.Ordinal), path);
+        }
+    }
+
     [Theory]
     [MemberData(nameof(RiggedMonsters))]
     public void RigSupportsDeclaredMovesAndPresentationProtocol(Type type)
@@ -194,6 +219,9 @@ public sealed class FourthActDefinitionContractSuite
         foreach (var clip in monster.Moves.Select(m => m.Presentation.RigClip).OfType<string>()
                      .Concat(["Idle", "Hit", "Death"]))
             Assert.Contains(clip, clips.Keys);
+        // Freeze enters its death on frame 6.
+        var skipped = monster is FreezeMonster ? 6 / 24f : 0f;
+        Assert.Equal(clips["Death"] - skipped, monster.DeathAnimLengthOverride, 0.001f);
     }
 
     // Vanilla stops time only on a boss's signature single heavy blow; keep hit stop that rare.

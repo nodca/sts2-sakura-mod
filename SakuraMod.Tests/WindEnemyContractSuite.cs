@@ -18,8 +18,8 @@ public sealed class WindEnemyContractSuite
     {
         var actor = new WindyMonster();
         Assert.Equal("res://SakuraMod/scenes/vfx/fourth_act/wind/windy/actor.tscn", actor.RigScene);
-        Assert.Equal(FourthActFxId.GustBolt, actor.Presentation("FIRST_GUST").TravelFx);
-        Assert.Equal(FourthActFxId.TornadoTravel, actor.Presentation("HEAVY_GALE").TravelFx);
+        // One cut per hit: the last lash is the one that goes right round.
+        Assert.Equal(WindyMonster.MultiHits, actor.Presentation("FIRST_GUSTS").ImpactCycle!.Count);
         Assert.Equal("WindBlades", actor.Presentation("FIRST_GUSTS").RigClip);
         Assert.Equal("WindBlades", actor.Presentation("SECOND_GUSTS").RigClip);
         Assert.Equal("Gust", actor.Presentation("FIRST_GUST").RigClip);
@@ -29,25 +29,18 @@ public sealed class WindEnemyContractSuite
 
         var folder = Path.GetDirectoryName(RegressionTestHarness.FindRepoFile(actor.RigScene["res://".Length..]))!;
         var clips = GlbContractHelper.SkinnedClipDurations(Path.Combine(folder, "Windy.glb"));
-        Assert.All(actor.Moves, move =>
-        {
-            Assert.False(move.Presentation.Pose);
-            Assert.Contains(move.Presentation.RigClip, clips.Keys);
-        });
+        Assert.All(actor.Moves, move => Assert.Contains(move.Presentation.RigClip, clips.Keys));
         Assert.Contains("Idle", clips.Keys);
         Assert.Contains("Hit", clips.Keys);
         Assert.Equal(actor.DeathAnimLengthOverride, clips["Death"]);
     }
 
     [Fact]
-    public void DashUsesThePounceRigInsteadOfSwappingToTheStaticAttack()
+    public void DashAttacksWithThePounceRig()
     {
         var actor = new DashMonster();
         var move = actor.Presentation("DASH");
-        Assert.DoesNotContain(WindEnemyAssets.DashAttack, actor.AssetPaths);
-        Assert.False(move.Pose);
         Assert.Equal("Pounce", move.RigClip);
-        Assert.Equal(FourthActFxId.DashAfterimage, move.CastFx);
         Assert.Equal(FourthActFxId.DashSlash, move.ImpactFx);
 
         AssertAttendantRig(actor, "Dash.glb", move.RigClip);
@@ -70,10 +63,9 @@ public sealed class WindEnemyContractSuite
     {
         var actor = new SleepMonster();
         var move = actor.Presentation("SLEEP");
-        Assert.DoesNotContain(WindEnemyAssets.SleepCast, actor.AssetPaths);
-        Assert.False(move.Pose);
         Assert.Equal("Lullaby", move.RigClip);
-        Assert.Equal(FourthActFxId.SleepDust, move.CastFx);
+        Assert.Null(move.CastFx);
+        Assert.Equal(FourthActFxId.SleepDust, move.ImpactFx);
         Assert.Null(move.TravelFx);
         Assert.Contains(FourthActFxId.SleepPowder, actor.PowerFx);
 
@@ -115,12 +107,7 @@ public sealed class WindEnemyContractSuite
         {
             Assert.Contains(IllusionActor.Scene, image.AssetPaths);
             Assert.Contains(IllusionActor.Veil, image.AssetPaths);
-            Assert.DoesNotContain(WindEnemyAssets.IllusionCast, image.AssetPaths);
-            Assert.All(image.Moves, move =>
-            {
-                Assert.False(move.Presentation.Charge);
-                Assert.False(move.Presentation.Pose);
-            });
+            Assert.All(image.Moves, move => Assert.False(move.Presentation.Charge));
         }
 
         var clips = GlbContractHelper.SkinnedClipDurations(RegressionTestHarness.FindRepoFile(
@@ -129,6 +116,22 @@ public sealed class WindEnemyContractSuite
             Assert.Contains(name, clips.Keys);
         Assert.Equal(new IllusionMonster().DeathAnimLengthOverride, clips["Death"]);
         Assert.Equal(IllusionActor.ProjectionFadeDuration, clips["ProjectionFade"]);
+    }
+
+    [Fact]
+    public void IllusionMirrorsStandWholeWhenTheStrikeLands()
+    {
+        // The attack command itself waits 0.05 s after the wind-up.
+        var lands = (IllusionActor.StrikeWindup + 0.05f).ToString("0.0#", System.Globalization.CultureInfo.InvariantCulture);
+        var stage = File.ReadAllText(RegressionTestHarness.FindRepoFile(
+            "SakuraMod/scenes/vfx/fourth_act/wind/illusion/stage.gd"));
+        Assert.Contains($"\"BeguilingStrike\": {lands}, \"LuredFall\": {lands}", stage);
+        foreach (var scene in new[] { "mirage_mirror", "lure_floor" })
+        {
+            var path = $"SakuraMod/scenes/vfx/fourth_act/wind/{scene}.tscn";
+            Assert.Contains($"metadata/contact_time = {lands}", File.ReadAllText(RegressionTestHarness.FindRepoFile(path)));
+            Assert.Contains($"res://{path}", new IllusionMonster().AssetPaths);
+        }
     }
 
     [Fact]

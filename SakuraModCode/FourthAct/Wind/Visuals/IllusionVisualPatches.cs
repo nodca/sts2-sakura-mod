@@ -174,7 +174,7 @@ internal static class IllusionVisualController
 
     internal static async Task RevealRealBodyAsync(Creature realBody)
     {
-        await PlayGroupRippleAsync(realBody);
+        await PlayGroupEchoAsync(realBody);
         SetRealBodyRevealed(realBody, revealed: true);
     }
 
@@ -207,44 +207,19 @@ internal static class IllusionVisualController
         _ => new Color(0.62f, 0.54f, 0.86f, 0.92f)
     };
 
-    private static async Task PlayGroupRippleAsync(Creature realBody)
+    // Every image doubles alike; only the tint that follows tells them apart.
+    private static async Task PlayGroupEchoAsync(Creature realBody)
     {
         if (MegaCrit.Sts2.Core.TestSupport.TestMode.IsOn || NCombatRoom.Instance is not { } room)
             return;
-        var roots = new List<Node2D>();
         foreach (var image in realBody.CombatState?.Enemies.Where(
                      static creature => creature.IsAlive && creature.Monster is IllusionImage) ?? [])
         {
-            if (room.GetCreatureNode(image) is not { } node)
-                continue;
-            var ripple = new Line2D
-            {
-                Name = "SakuraIllusionRevealRipple",
-                Width = 4f,
-                DefaultColor = new Color(0.58f, 0.88f, 0.98f, 0.76f),
-                Antialiased = true,
-                Closed = true,
-                Points = CirclePoints(42f, 24),
-                Scale = Vector2.One * 0.45f
-            };
-            node.Visuals.VfxSpawnPosition.AddChildSafely(ripple);
-            roots.Add(ripple);
-            var tween = ripple.CreateTween().SetParallel();
-            tween.TweenProperty(ripple, "scale", Vector2.One * 1.45f, 0.16f);
-            tween.TweenProperty(ripple, "modulate:a", 0f, 0.12f).SetDelay(0.04f);
+            if (room.GetCreatureNode(image) is { } node)
+                IllusionActor.Reveal(node);
         }
-        if (roots.Count == 0)
-            return;
-        await roots[0].ToSignal(roots[0].GetTree().CreateTween().TweenInterval(0.16f), Tween.SignalName.Finished);
-        foreach (var root in roots)
-            root.QueueFreeSafely();
+        await room.ToSignal(room.GetTree().CreateTimer(0.16), SceneTreeTimer.SignalName.Timeout);
     }
-
-    private static Vector2[] CirclePoints(float radius, int count) =>
-        Enumerable.Range(0, count)
-            .Select(index => Mathf.Tau * index / (float)(count - 1))
-            .Select(angle => new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius)
-            .ToArray();
 
     private static void CaptureDeclaredPositions(Creature realBody)
     {

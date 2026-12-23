@@ -32,21 +32,14 @@ public class TrueOrFalsePower : SakuraPowerModel
         InvokeDisplayAmountChanged();
     }
 
-    // Generated Forgotten cards entering hand and hand cards gaining Forgotten report here.
-    internal static async Task AfterForgottenCardInHand(CardModel card)
+    // A card already in hand that gains Forgotten changes no pile, so the grant reports it.
+    internal static async Task AfterForgottenGrantedInHand(CardModel card)
     {
         if (card.Owner?.Creature.GetPower<TrueOrFalsePower>() is { } power)
-            await power.HitRandomEnemy(new ThrowingPlayerChoiceContext());
+            await power.HitRandomEnemy();
     }
 
-    // Drawn Forgotten cards (such as Spiral's copies on top of the Draw Pile) appear in hand too.
-    public override async Task AfterCardDrawn(PlayerChoiceContext choiceContext, CardModel card, bool fromHandDraw)
-    {
-        if (card.Owner?.Creature == Owner && card.IsTemporary())
-            await HitRandomEnemy(choiceContext);
-    }
-
-    private async Task HitRandomEnemy(PlayerChoiceContext choiceContext)
+    private async Task HitRandomEnemy()
     {
         if (Amount <= 0 || CombatState is not { } combatState)
             return;
@@ -60,19 +53,26 @@ public class TrueOrFalsePower : SakuraPowerModel
             return;
 
         Flash();
-        await CreatureCmd.Damage(choiceContext, target, Amount, SakuraPowerValueProps.Damage, Owner);
+        await CreatureCmd.Damage(new ThrowingPlayerChoiceContext(), target, Amount, SakuraPowerValueProps.Damage, Owner);
     }
 
-    // Every card that leaves Memory pays out once: recall to hand, Exchange
-    // swapping the pile away, and Blaze burning it into the Exhaust pile.
+    // Native code reports every pile change here, whichever card or power caused it.
     public override async Task AfterCardChangedPiles(CardModel card, PileType oldPileType, AbstractModel? clonedBy)
     {
-        if (oldPileType != SakuraMemoryPile.PileType
-            || card.Owner?.Creature != Owner
-            || card.Pile?.Type == SakuraMemoryPile.PileType
-            || CombatManager.Instance.IsOverOrEnding)
+        var pileType = card.Pile?.Type;
+        if (card.Owner?.Creature != Owner || pileType == oldPileType || CombatManager.Instance.IsOverOrEnding)
             return;
 
+        if (pileType == PileType.Hand && card.IsTemporary())
+            await HitRandomEnemy();
+
+        // Recall to hand, Exchange swapping the pile away, and Blaze burning it into the Exhaust pile.
+        if (oldPileType == SakuraMemoryPile.PileType)
+            await GainMemoryBlock();
+    }
+
+    private async Task GainMemoryBlock()
+    {
         var block = DynamicVars[BlockVar].IntValue;
         if (block <= 0)
             return;

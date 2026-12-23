@@ -22,18 +22,18 @@ public sealed class WindyMonster : WindMonsterTemplate
 {
     // The first and second light attacks look the same.
     private static readonly FourthActMovePresentation Gusts = new FourthActMovePresentation(FourthActElement.Wind,
-        Cue.WindAttack, Cue.SlashHit, Fx.GaleGather, ImpactCycle: [Fx.WindBladeA, Fx.WindBladeB], RigClip: "WindBlades");
+        Cue.WindAttack, Cue.SlashHit, ImpactCycle: [Fx.GaleCutDown, Fx.GaleCutUp, Fx.GaleCutDown, Fx.GaleCutUp, Fx.GaleCutSpin],
+        RigClip: "WindBlades");
     private static readonly FourthActMovePresentation Gust = new FourthActMovePresentation(FourthActElement.Wind,
-        Cue.WindAttack, Cue.BluntHit, Fx.GaleGather, Fx.GustBurst, TravelFx: Fx.GustBolt, RigClip: "Gust");
+        Cue.WindAttack, Cue.BluntHit, ImpactFx: Fx.GustBurst, RigClip: "Gust");
     private static readonly FourthActMove FirstGustsMove = new("FIRST_GUSTS", Gusts);
     private static readonly FourthActMove FirstGustMove = new("FIRST_GUST", Gust);
     private static readonly FourthActMove SecondGustsMove = new("SECOND_GUSTS", Gusts);
     private static readonly FourthActMove SecondGustMove = new("SECOND_GUST", Gust);
     private static readonly FourthActMove SummonAttendantMove = new("SUMMON_ATTENDANT", new(FourthActElement.Wind,
-        Cue.WindySummon, CastFx: Fx.SummonSwirl, RigClip: "Summon"));
+        Cue.WindySummon, RigClip: "Summon"));
     private static readonly FourthActMove HeavyGaleMove = new("HEAVY_GALE", new(FourthActElement.Wind,
-        Cue.HeavyWindAttack, Cue.HeavyHit, Fx.TornadoForm, Fx.TornadoHit, TravelFx: Fx.TornadoTravel,
-        CastAnchor: FourthActFxAnchor.Feet, ImpactAnchor: FourthActFxAnchor.Feet, Shake: ShakeStrength.Strong, HitStop: true,
+        Cue.HeavyWindAttack, Cue.HeavyHit, ImpactFx: Fx.TornadoHit, ImpactAnchor: FourthActFxAnchor.Feet, Shake: ShakeStrength.Strong, HitStop: true,
         RigClip: "HeavyGale"));
 
     internal override FourthActElement Element => FourthActElement.Wind;
@@ -56,7 +56,6 @@ public sealed class WindyMonster : WindMonsterTemplate
     private readonly List<Type> _attendantBag = [];
     private Type? _preparedAttendant;
 
-    protected override string StandeePath => WindEnemyAssets.Windy;
     protected override string StandeeLabel => "Windy";
     internal override string RigScene => "res://SakuraMod/scenes/vfx/fourth_act/wind/windy/actor.tscn";
     internal override float DissolveDuration => 54 / 24f;

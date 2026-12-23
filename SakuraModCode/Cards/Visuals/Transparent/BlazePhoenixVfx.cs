@@ -22,7 +22,7 @@ internal sealed class BlazePhoenixVfx : CelVfxSession
     internal const string StrikeSfx = "event:/sfx/characters/attack_fire";
 
     internal const float Contact = 63f / 60f;
-    internal const float Tail = 63f / 60f;
+    internal const float Tail = 66f / 60f;
     private static bool _loadFailureLogged;
     private readonly Vector2? _pileAnchor;
     private float _time;

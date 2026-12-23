@@ -153,7 +153,7 @@ public sealed class IllusionProjectionPower : SakuraPowerModel
         {
             await Visuals.IllusionVisualController.DissolveProjectionAsync(
                 Owner,
-                new Godot.Color(0.54f, 0.88f, 0.98f, 0.94f));
+                new Godot.Color(0.80f, 0.66f, 1f, 0.94f));
             await CreatureCmd.Kill(Owner);
         }
     }

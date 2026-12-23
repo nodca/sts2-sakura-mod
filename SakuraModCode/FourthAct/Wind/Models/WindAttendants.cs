@@ -28,7 +28,7 @@ public abstract class WindAttendantMonster : WindMonsterTemplate
 public sealed class DashMonster : WindAttendantMonster
 {
     private static readonly FourthActMove DashMove = new("DASH", new(FourthActElement.Wind, Cue.WindAttack,
-        Cue.SlashHit, Fx.DashAfterimage, Fx.DashSlash, RigClip: "Pounce"));
+        Cue.SlashHit, ImpactFx: Fx.DashSlash, RigClip: "Pounce"));
 
     internal override FourthActElement Element => FourthActElement.Wind;
     internal override IReadOnlyList<FourthActMove> Moves => [DashMove];
@@ -41,7 +41,6 @@ public sealed class DashMonster : WindAttendantMonster
     public const int DeadlyGrowth = 4;
     private int _growth;
 
-    protected override string StandeePath => WindEnemyAssets.Dash;
     protected override string StandeeLabel => "Dash";
     internal override string RigScene => "res://SakuraMod/scenes/vfx/fourth_act/wind/dash/actor.tscn";
     internal override float DissolveDuration => 36 / 24f;
@@ -78,7 +77,6 @@ public sealed class FloatMonster : WindAttendantMonster
     public const int ToughHp = 90;
     public const int BlockPerDraw = 2;
 
-    protected override string StandeePath => WindEnemyAssets.Float;
     protected override string StandeeLabel => "Float";
     internal override string RigScene => "res://SakuraMod/scenes/vfx/fourth_act/wind/float/actor.tscn";
     internal override float DissolveDuration => 36 / 24f;
@@ -117,7 +115,7 @@ public sealed class FloatMonster : WindAttendantMonster
 public sealed class SleepMonster : WindAttendantMonster
 {
     private static readonly FourthActMove SleepMove = new("SLEEP", new(FourthActElement.Wind, Cue.SleepCast,
-        CastFx: Fx.SleepDust, RigClip: "Lullaby"));
+        ImpactFx: Fx.SleepDust, ImpactAnchor: FourthActFxAnchor.Head, RigClip: "Lullaby"));
 
     internal override FourthActElement Element => FourthActElement.Wind;
     internal override IReadOnlyList<FourthActFxId> PowerFx => [FourthActFxId.SleepPowder];
@@ -126,7 +124,6 @@ public sealed class SleepMonster : WindAttendantMonster
     public const int BaseHp = 75;
     public const int ToughHp = 80;
 
-    protected override string StandeePath => WindEnemyAssets.Sleep;
     protected override string StandeeLabel => "Sleep";
     internal override string RigScene => "res://SakuraMod/scenes/vfx/fourth_act/wind/sleep/actor.tscn";
     internal override float DissolveDuration => 48 / 24f;
@@ -148,6 +145,6 @@ public sealed class SleepMonster : WindAttendantMonster
             foreach (var target in targets.Where(static target => target.IsAlive))
                 await PowerCmd.Apply<WindSleepSelectionPower>(
                     new ThrowingPlayerChoiceContext(), target, 1, Creature, null, false);
-        });
+        }, targets);
     }
 }

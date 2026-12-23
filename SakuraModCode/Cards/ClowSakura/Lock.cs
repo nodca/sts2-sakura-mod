@@ -45,7 +45,7 @@ public class ClowLock() : ClowExtraEffectCard(0, CardType.Skill, CardRarity.Comm
         foreach (var card in selected)
         {
             card.GiveSingleTurnRetain();
-            await card.Stabilize(choiceContext);
+            card.Stabilize();
         }
 
         await GainCharge(choiceContext, selected);
@@ -57,7 +57,7 @@ public class ClowLock() : ClowExtraEffectCard(0, CardType.Skill, CardRarity.Comm
         foreach (var card in selected)
         {
             card.AddKeyword(CardKeyword.Retain);
-            await card.Stabilize(choiceContext);
+            card.Stabilize();
         }
 
         await GainCharge(choiceContext, selected);
