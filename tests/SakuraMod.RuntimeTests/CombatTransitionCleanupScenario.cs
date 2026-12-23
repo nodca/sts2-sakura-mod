@@ -48,7 +48,7 @@ internal static class CombatTransitionCleanupScenario
             player,
             async choiceContext =>
             {
-                await captureCandidate.Stabilize(choiceContext);
+                captureCandidate.Stabilize();
                 await TemporaryModifier.RemoveTemporaryFromCombat(choiceContext, memorySource);
                 await PowerCmd.Apply<ClassicMagicChargePower>(
                     choiceContext,

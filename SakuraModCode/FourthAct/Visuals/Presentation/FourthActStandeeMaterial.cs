@@ -213,7 +213,7 @@ internal sealed partial class FourthActStandeeMaterial : Node
         }
 
         var target = 0f;
-        if (_dissolve < 0f)
+        if (_dissolve < (_monster?.AmbientHoldsUntil ?? 0f))
         {
             try
             {
@@ -363,10 +363,11 @@ internal static class FourthActStandeeDeathPatch
             var rig = FourthActRigActor.Find(__instance);
             var animatedDeath = rig?.Begin("Death") == true || IllusionActor.Begin(__instance, "Death") != null;
             standee.Dissolve(animatedDeath);
+            // The sphere breaks independently of the animation inside it.
+            if (__instance.Entity.Monster is FourthActMonsterTemplate { DeathFx: { } deathFx })
+                FourthActFxPlayer.Spawn(deathFx, __instance.VfxSpawnPosition);
             if (animatedDeath && rig?.OwnsCues == true)
                 return;
-            if (!animatedDeath && __instance.Entity.Monster is FourthActMonsterTemplate { DeathFx: { } deathFx })
-                FourthActFxPlayer.Spawn(deathFx, __instance.VfxSpawnPosition);
         }
 
         if (__instance.Entity.Monster is { HasDeathSfx: true } monster)

@@ -52,8 +52,7 @@ public class SpiralNextTurnPower : SakuraPowerModel
                     Pile = PileType.Draw,
                     Position = CardPilePosition.Top,
                     AddTemporary = true
-                },
-                choiceContext);
+                });
         }
 
         await PowerCmd.Remove(this);

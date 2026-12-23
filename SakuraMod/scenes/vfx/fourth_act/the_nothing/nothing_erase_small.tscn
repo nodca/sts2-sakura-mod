@@ -1,0 +1,12 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://SakuraMod/scenes/vfx/fourth_act/the_nothing/lacuna/hit.gd" id="1_script"]
+
+[node name="NothingEraseSmall" type="Node2D"]
+script = ExtResource("1_script")
+ball_radius = 25.0
+hole = 74.0
+hold = 0.1
+close = 0.26
+metadata/contact_time = 0.0
+metadata/lifetime = 0.6

@@ -1,6 +1,5 @@
 extends "res://SakuraMod/scenes/vfx/fourth_act/common/rig.gd"
 
-const CUTS := {"Slash": [17], "DoubleCut": [14, 26]}
 const SCALE := 46.0
 const EDGE := preload("res://SakuraMod/scenes/vfx/fourth_act/fire_light/sword/edge.gdshader")
 
@@ -8,15 +7,14 @@ var model: Node3D = preload("res://SakuraMod/scenes/vfx/fourth_act/fire_light/sw
 var steel := ShaderMaterial.new()
 var pearl := ShaderMaterial.new()
 var lacquer := ShaderMaterial.new()
-var next_hit := 0
 var target := Vector2.ZERO
 var fall_start := Vector2.ZERO
 var shadow := Sprite2D.new()
 
 
 func _ready():
-	for action in CUTS:
-		contacts[action] = CUTS[action][0]
+	contacts["Slash"] = [17]
+	contacts["DoubleCut"] = [14, 26]
 	for mat in [steel, pearl, lacquer]:
 		mat.shader = EDGE
 	steel.set_shader_parameter("blade", true)
@@ -48,17 +46,7 @@ func begin(action: String, aim := Vector2.ZERO) -> bool:
 		fall_start = body.position
 	if not super.begin(action, aim):
 		return false
-	next_hit = 0
 	target = to_local(aim) if aim != Vector2.ZERO else Vector2.ZERO
-	return true
-
-
-func contact(index: int) -> bool:
-	if index != next_hit or not super.contact(0):
-		return false
-	next_hit += 1
-	if next_hit < CUTS[clip].size():
-		limit = CUTS[clip][next_hit] - 1
 	return true
 
 
@@ -68,11 +56,7 @@ func _process(delta: float):
 		pose(40.0)
 		set_process(false)
 		return
-	# The native damage delay + pre-hit wait leave 0.25 s for the 12-frame reversal.
-	var step := windup_delta(delta)
-	if limit >= 0 and next_hit > 0:
-		step *= 2.0
-	advance(step)
+	super._process(delta)
 
 
 func lunge(frame: float) -> Vector2:
@@ -105,9 +89,9 @@ func pose(frame: float):
 		shadow.position = body.position + Vector2(-94.0 * tilt, 234.0)
 		shadow.scale = Vector2(lerpf(90, 690, tilt), 25) / shadow.texture.get_size()
 		shadow.modulate = Color(0.03, 0.02, 0.08, 0.76 * smoothstep(6, 11, frame))
-	elif CUTS.has(clip):
+	elif contacts.has(clip):
 		body.position = lunge(frame)
-		for hit in CUTS[clip]:
+		for hit in contacts[clip]:
 			var age: float = frame - hit
 			heat = maxf(heat, smoothstep(-4, -1, age) * (1.0 - smoothstep(1, 4, age)))
 			if absf(age) <= 2.0:
@@ -119,7 +103,7 @@ func pose(frame: float):
 
 
 func cast_contact() -> float:
-	return windup_seconds() - 1.0 / FPS if CUTS.has(clip) else -1.0
+	return windup_seconds() - 1.0 / FPS if contacts.has(clip) else -1.0
 
 
 func persists_after_death() -> bool:

@@ -8,11 +8,9 @@ namespace SakuraMod.SakuraModCode.FourthAct.Wind.Models;
 // Wind adds its own hurt sound.
 public abstract class WindMonsterTemplate : FourthActMonsterTemplate
 {
-    protected abstract string StandeePath { get; }
     protected virtual IEnumerable<string> AdditionalAssetPaths => [];
     protected abstract IEnumerable<AbstractIntent> DeclaredIntents { get; }
 
-    public sealed override string? CustomVisualsPath => StandeePath;
     public override string? HurtSfx =>
         "event:/sfx/enemy/enemy_attacks/soul_fysh/soul_fysh_hurt";
 
@@ -20,6 +18,5 @@ public abstract class WindMonsterTemplate : FourthActMonsterTemplate
         DeclaredIntents
             .SelectMany(static intent => intent.AssetPaths)
             .Concat(AdditionalAssetPaths)
-            .Prepend(StandeePath)
             .Distinct();
 }

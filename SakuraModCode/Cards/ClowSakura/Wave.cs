@@ -53,7 +53,7 @@ public class SakuraWave() : SakuraFormCard(1, CardType.Skill, TargetType.None)
         {
             var card = CombatState!.CreateCard(ModelDb.GetById<CardModel>(ModelDb.GetId(type)), Owner);
             SakuraMagicCharge.SetFreeForRestOfTurn(card);
-            await SakuraGeneratedCardLifecycle.AddGeneratedCardToHand(card, choiceContext);
+            await SakuraGeneratedCardLifecycle.AddGeneratedCardToHand(card);
         }
     }
 }

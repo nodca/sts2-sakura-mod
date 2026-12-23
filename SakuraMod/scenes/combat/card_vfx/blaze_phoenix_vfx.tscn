@@ -1,50 +1,59 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://SakuraMod/scenes/combat/card_vfx/blaze_phoenix_vfx.gd" id="driver"]
 [ext_resource type="Shader" path="res://SakuraMod/shaders/card_vfx/blaze_phoenix.gdshader" id="heat"]
-[ext_resource type="Texture2D" path="res://SakuraMod/images/card_vfx/blaze/flight.webp" id="flight"]
-[ext_resource type="Texture2D" path="res://SakuraMod/images/card_vfx/blaze/kindle.webp" id="kindle"]
-[ext_resource type="Texture2D" path="res://SakuraMod/images/card_vfx/blaze/burst.webp" id="burst"]
-[ext_resource type="Texture2D" path="res://SakuraMod/images/card_vfx/blaze/fuel.webp" id="fuel"]
-[ext_resource type="Texture2D" path="res://SakuraMod/images/card_vfx/blaze/ash.webp" id="ash"]
+[ext_resource type="Texture2D" path="res://SakuraMod/images/card_vfx/blaze/bird.webp" id="bird"]
+[ext_resource type="Texture2D" path="res://SakuraMod/images/card_vfx/blaze/wings.webp" id="wings"]
+[ext_resource type="Texture2D" path="res://SakuraMod/images/card_vfx/blaze/curls.webp" id="curls"]
 
 [sub_resource type="ShaderMaterial" id="fire"]
 resource_local_to_scene = true
 shader = ExtResource("heat")
 
+[sub_resource type="CanvasItemMaterial" id="light"]
+blend_mode = 4
+light_mode = 1
+
+[sub_resource type="Gradient" id="falloff"]
+offsets = PackedFloat32Array(0, 0.15, 0.38, 0.62, 1)
+colors = PackedColorArray(1, 1, 1, 1, 0.79, 0.79, 0.79, 0.79, 0.38, 0.38, 0.38, 0.38, 0.13, 0.13, 0.13, 0.13, 0, 0, 0, 0)
+
+[sub_resource type="GradientTexture2D" id="glow"]
+gradient = SubResource("falloff")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
 [node name="Blaze" type="Node2D"]
 script = ExtResource("driver")
+bird_atlas = ExtResource("bird")
+wings_atlas = ExtResource("wings")
+curls_atlas = ExtResource("curls")
+halo = SubResource("glow")
 
 [node name="Rear" type="Node2D" parent="."]
 
-[node name="Kindle" type="Sprite2D" parent="Rear"]
-visible = false
-texture = ExtResource("kindle")
+[node name="Light" type="Node2D" parent="Rear"]
+material = SubResource("light")
+
+[node name="Fire" type="Node2D" parent="Rear"]
 material = SubResource("fire")
 
-[node name="Bird" type="Sprite2D" parent="Rear"]
-visible = false
-texture = ExtResource("flight")
+[node name="Spark" type="Node2D" parent="Rear"]
+material = SubResource("light")
+
+[node name="Light" type="Node2D" parent="."]
+material = SubResource("light")
+
+[node name="Fire" type="Node2D" parent="."]
 material = SubResource("fire")
 
-[node name="Dive" type="Sprite2D" parent="."]
-visible = false
-texture = ExtResource("flight")
-material = SubResource("fire")
+[node name="Spark" type="Node2D" parent="."]
+material = SubResource("light")
 
-[node name="Burst" type="Sprite2D" parent="."]
-visible = false
-texture = ExtResource("burst")
-material = SubResource("fire")
-
-[node name="Fuel" type="Sprite2D" parent="."]
-visible = false
-texture = ExtResource("fuel")
+[node name="Cards" type="Node2D" parent="."]
 z_as_relative = false
 z_index = 3000
-
-[node name="Ash" type="Sprite2D" parent="."]
-visible = false
-texture = ExtResource("ash")
-z_as_relative = false
-z_index = 3000
+material = SubResource("light")

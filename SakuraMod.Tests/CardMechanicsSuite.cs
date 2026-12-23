@@ -41,6 +41,17 @@ public sealed class CardMechanicsSuite
         Assert.Equal(new[] { pairedCard }, firstPairs);
     }
 
+    [Theory]
+    [InlineData(2, 2, 0)]
+    [InlineData(2, 3, 2)]
+    [InlineData(2, 5, 2)]
+    [InlineData(2, 6, 4)]
+    [InlineData(3, 2, 0)]
+    [InlineData(3, 5, 3)]
+    [InlineData(3, 6, 6)]
+    public void ClowIllusionPaysOnlyForFullSetsOfThreeExhaustedCards(int magic, int exhaustedCards, int bonus) =>
+        Assert.Equal(bonus, ClowIllusion.ExhaustBonus(magic, exhaustedCards));
+
     [Fact]
     public void BubblesPreviewFiltersAndDeduplicatesWithoutReadingNonCombatTargets()
     {

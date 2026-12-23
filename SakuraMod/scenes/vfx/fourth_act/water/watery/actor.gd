@@ -19,10 +19,10 @@ var curves: PackedVector4Array
 
 
 func _ready():
-	contacts["TidalDraw"] = 11
-	contacts["WaterDragon"] = DRAGON_CONTACT
-	contacts["DragonEcho"] = 13
-	contacts["Flood"] = 12
+	contacts["TidalDraw"] = [11]
+	contacts["WaterDragon"] = [DRAGON_CONTACT]
+	contacts["DragonEcho"] = [13]
+	contacts["Flood"] = [12]
 	current.shader = preload("current.gdshader")
 	ink.shader = preload("ink.gdshader")
 	current.set_shader_parameter("portrait", PORTRAIT)

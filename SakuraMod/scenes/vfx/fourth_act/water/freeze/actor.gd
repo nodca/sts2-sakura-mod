@@ -1,4 +1,4 @@
-extends Node2D
+extends "res://SakuraMod/scenes/vfx/fourth_act/common/rig.gd"
 
 const FOOT := Vector2(0, 292)
 const SPAN = 28.625
@@ -12,30 +12,21 @@ const SWEEP = {
 	"Hit": Vector2(2, 11),
 	"Death": Vector2(9, 14)
 }
-var fast_cast := false
 var model: Node3D = (
 	preload("res://SakuraMod/scenes/vfx/fourth_act/water/freeze/Freeze.glb").instantiate()
 )
-var player: AnimationPlayer = model.get_node("AnimationPlayer")
 var ice := ShaderMaterial.new()
-var viewport: SubViewport
 var fracture: SubViewport
 var pieces: Node3D
 var crumble: AnimationPlayer
 var rime := ShaderMaterial.new()
-var clip = "Idle"
-var cursor = 0.
 var target := Vector2.ZERO
-var body := Sprite2D.new()
 var front := Node2D.new()
 var shown := -1
-var limit = -1
-var next_hit = 0
 var shattered = false
 
 
-func make_view(scene: Node3D):
-	var v := SubViewport.new()
+func make_view(v: SubViewport, scene: Node3D):
 	v.size = Vector2i(RES, RES)
 	v.transparent_bg = true
 	v.own_world_3d = true
@@ -49,17 +40,21 @@ func make_view(scene: Node3D):
 	camera.position.z = 30
 	v.add_child(camera)
 	camera.current = true
-	return v
 
 
 func _ready():
+	contacts["HeavyStrike"] = [24, 36, 48, 60]
+	contacts["ColdBlow"] = [24]
+	contacts["IceFormation"] = [35]
+	blend = 0.0
+	player = model.get_node("AnimationPlayer")
 	var standee := get_parent() as Sprite2D
 	scale = Vector2.ONE * (234.0 / FOOT.y) / standee.scale
 	add_child(body)
 	add_child(front)
 	# The live camera spans the same 816 stage units as the authored FX coordinates.
 	body.scale = Vector2.ONE * 816.0 / RES
-	viewport = make_view(model)
+	make_view(view, model)
 	ice.shader = preload("res://SakuraMod/scenes/vfx/fourth_act/water/freeze/glacier.gdshader")
 	model.get_node("Skeleton3D/Ice").material_override = ice
 	player.speed_scale = 0.
@@ -76,13 +71,14 @@ func prepare_fracture():
 	if fracture:
 		return
 	pieces = preload("res://SakuraMod/scenes/vfx/fourth_act/water/freeze/Shatter.glb").instantiate()
-	fracture = make_view(pieces)
+	fracture = SubViewport.new()
+	make_view(fracture, pieces)
 	fracture.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	crumble = pieces.get_node("AnimationPlayer")
 	crumble.speed_scale = 0.
 	crumble.play("Shatter")
 	rime.shader = preload("res://SakuraMod/scenes/vfx/fourth_act/water/freeze/fracture.gdshader")
-	rime.set_shader_parameter("frozen", viewport.get_texture())
+	rime.set_shader_parameter("frozen", view.get_texture())
 	pieces.get_node("Skeleton3D/Shards").material_override = rime
 
 
@@ -102,7 +98,7 @@ func pose(frame: float):
 		player.play(clip)
 	if not shattered:
 		player.seek(t, true)
-		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	if clip == "Death" and frame >= 18.:
 		if not shattered:
 			prepare_fracture()
@@ -140,7 +136,7 @@ func pose(frame: float):
 			)
 		)
 	else:
-		body.texture = viewport.get_texture()
+		body.texture = view.get_texture()
 	var f = minf(cursor, 17.) if clip == "Death" else cursor
 	var progress = smoothstep(0., 96., f)
 	if SWEEP.has(clip):
@@ -153,46 +149,12 @@ func pose(frame: float):
 
 
 func begin(action: String, aim := Vector2.ZERO) -> bool:
-	if clip == "Death" or (action == "Hit" and limit >= 0):
+	if not super.begin(action, aim):
 		return false
-	clip = action
 	target = to_local(aim)
 	shown = -1
-	next_hit = 0
-	limit = {"HeavyStrike": 23, "ColdBlow": 23, "IceFormation": 34}.get(action, -1)
 	pose(START[action])
 	return true
-
-
-func contact(index: int):
-	if index != next_hit or limit < 0:
-		return false
-	next_hit += 1
-	var frame = limit + 1
-	limit = frame + 11 if clip == "HeavyStrike" and next_hit < 4 else -1
-	pose(frame)
-	return true
-
-
-func finish():
-	if limit >= 0:
-		begin("Idle")
-
-
-func _process(dt):
-	# A blocked hit can resolve within 0.25 s. Hold before the following strike.
-	var rate = 2. if clip == "HeavyStrike" and next_hit > 0 and limit >= 0 else 1.
-	var f = cursor + dt * 24. * rate
-	if limit >= 0:
-		f = minf(f, limit)
-	if f >= player.current_animation_length * 24.:
-		if clip == "Death":
-			hide()
-			set_process(false)
-		else:
-			begin("Idle")
-	elif f != cursor:
-		pose(f)
 
 
 func display_fx(frame: int):
@@ -469,26 +431,6 @@ func rampart(layer, origin: Vector2, t: float):
 		dot(layer, "smoke", base, 222., ICE, a * .19, 0, .36)
 
 
-func windup_seconds() -> float:
-	return (limit + 1 - cursor) / 24.0
-
-
-func cast_contact() -> float:
-	return -1.0
-
-
-func launch_origin() -> Variant:
-	return null
-
-
-func owns_travel() -> bool:
-	return false
-
-
-func owns_impact() -> bool:
-	return false
-
-
 func owns_cues() -> bool:
 	return true
 
@@ -498,10 +440,6 @@ func cue_resource(action: String, contact_index: int) -> String:
 		return ""
 	var cue := action if contact_index < 0 else "%s%d" % [action, contact_index + 1]
 	return "res://SakuraMod/sfx/fourth_act/freeze/%s.ogg" % cue
-
-
-func persists_after_death() -> bool:
-	return false
 
 
 func style_impact(effect: Node2D):

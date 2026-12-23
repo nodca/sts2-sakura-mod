@@ -39,7 +39,6 @@ public sealed class SwordMonster : FourthActMonsterTemplate
     internal override IReadOnlyList<FourthActMove> Moves => [SlashMove, DoubleCutMove];
 
     protected override int BaseInitialHp => FireEnemyRules.SwordHp; protected override int ToughInitialHp => FireEnemyRules.SwordToughHp;
-    public override string? CustomVisualsPath => FireEnemyAssets.Sword;
     protected override string StandeeLabel => "The Sword";
     public override async Task AfterAddedToRoom() { await base.AfterAddedToRoom(); await PowerCmd.Apply<SwordBlockFeedingPower>(new ThrowingPlayerChoiceContext(), Creature, 1, Creature, null, true); }
 
@@ -153,7 +152,6 @@ public sealed class FireyMonster : FourthActMonsterTemplate
     // Like Test Subject's Multi Claw, every Flame Breath permanently adds a hit.
     private int _breathHits = FlameBreathBaseHits;
     protected override int BaseInitialHp => FireEnemyRules.FireyHp; protected override int ToughInitialHp => FireEnemyRules.FireyToughHp;
-    public override string? CustomVisualsPath => FireEnemyAssets.Firey;
     protected override string StandeeLabel => "Firey";
     public override async Task AfterAddedToRoom() { await base.AfterAddedToRoom(); await PowerCmd.Apply<FireSovereigntyPower>(new ThrowingPlayerChoiceContext(), Creature, 1, Creature, null, true); }
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
@@ -222,7 +220,6 @@ public sealed class LightMonster : FourthActMonsterTemplate
     protected override int BaseInitialHp => FireEnemyRules.LightHp; protected override int ToughInitialHp => FireEnemyRules.LightToughHp;
     internal override string RigScene => "res://SakuraMod/scenes/vfx/fourth_act/fire_light/aurora/actor.tscn";
     internal override float DissolveDuration => 72 / 24f;
-    public override string? CustomVisualsPath => FireEnemyAssets.Light;
     protected override string StandeeLabel => "Light";
     private bool IsEmpowered => FireEnemyRules.IsLightEmpowered(Creature.CurrentHp, Creature.MaxHp);
     internal override float StandeeStateGlow => IsEmpowered ? 0.7f : 0f;

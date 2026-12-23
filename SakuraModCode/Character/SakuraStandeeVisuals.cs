@@ -74,7 +74,7 @@ public static class SakuraStandeeVisuals
     internal enum IdleMode { WholeSprite, ClearDressRig, ChibiRig }
 
     internal readonly record struct StandeeSpec(
-        string VisualPath,
+        string? VisualPath,
         string Label,
         float Scale,
         Vector2 VisualPosition,
@@ -91,9 +91,11 @@ public static class SakuraStandeeVisuals
     public static NCreatureVisuals Create(string visualPath, string label, float combatVisualScale) =>
         Create(StandardLayout(visualPath, label, combatVisualScale));
 
-    internal static NCreatureVisuals CreateFourthActEnemy(string visualPath, string label)
+    // The rig mounts under this sprite and draws the whole enemy, so the sprite has no picture:
+    // it only gives the rig its scale, its material and the standard hitbox layout.
+    internal static NCreatureVisuals CreateFourthActEnemy(string label)
     {
-        var visuals = Create(StandardLayout(visualPath, label, CombatVisualScale), animate: false);
+        var visuals = Create(StandardLayout(null, label, CombatVisualScale), animate: false);
         // RitsuLib must bind to the standee rather than a temporary effect.
         visuals.AddChild(new AnimationPlayer { Name = "AnimationPlayer" });
         return visuals;
@@ -118,7 +120,8 @@ public static class SakuraStandeeVisuals
     {
         try
         {
-            var visuals = RitsuGodotNodeFactories.CreateFromResource<NCreatureVisuals>(layout.VisualPath);
+            var visuals = RitsuGodotNodeFactories.CreateFromResource<NCreatureVisuals>(
+                (object?)layout.VisualPath ?? new PlaceholderTexture2D());
             ApplyCombatVisualLayout(visuals, layout);
             if (!animate)
                 return visuals;
@@ -137,12 +140,12 @@ public static class SakuraStandeeVisuals
         }
         catch (Exception ex)
         {
-            MainFile.Logger.Error($"Failed to create {layout.Label} combat visuals from {layout.VisualPath}: {ex}");
+            MainFile.Logger.Error($"Failed to create {layout.Label} combat visuals from {layout.VisualPath ?? "its rig"}: {ex}");
             throw;
         }
     }
 
-    private static StandeeSpec StandardLayout(string path, string label, float scale) =>
+    private static StandeeSpec StandardLayout(string? path, string label, float scale) =>
         new(path, label,
             scale,
             CombatVisualCenter,

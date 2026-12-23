@@ -22,9 +22,7 @@ using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.ValueProps;
 using SakuraMod.SakuraModCode.Cards;
-using SakuraMod.SakuraModCode.Character;
 using SakuraMod.SakuraModCode.Powers;
-using SakuraMod.SakuraModCode.Extensions;
 using SakuraMod.SakuraModCode.Events;
 using SakuraMod.SakuraModCode.Events.Visuals;
 using SakuraMod.SakuraModCode.FourthAct;
@@ -38,30 +36,34 @@ namespace SakuraMod.SakuraModCode.Events;
 
 // Presented through the fourth-act template: she floats inside a sphere (the catalog's front
 // ambient), every move leaves the sphere, hits ripple it instead of flashing her, and her
-// death lets the sphere go before she fades.
+// death breaks the sphere before she fades.
 public class ClassicTheNothingMonster : FourthActMonsterTemplate
 {
     private static readonly FourthActMove StartVoidMove = new("START_VOID", new(FourthActElement.Nothing,
-        Cue.NothingCast, Cue.NothingSeal, Fx.NothingBoundaryExpand, Fx.NothingArcSeal, TravelFx: Fx.NothingSweep));
+        Cue.NothingCast, Cue.NothingSeal, ImpactFx: Fx.NothingArcSeal, RigClip: "StartVoid"));
     private static readonly FourthActMove ThumpMove = new("THUMP", new(FourthActElement.Nothing, Cue.NothingHeavyCast,
-        Cue.NothingErase, Fx.NothingSwell, Fx.NothingErase, Shake: ShakeStrength.Medium));
+        Cue.NothingErase, ImpactFx: Fx.NothingErase, Shake: ShakeStrength.Medium, RigClip: "Thump"));
     private static readonly FourthActMove BatterMove = new("BATTER", new(FourthActElement.Nothing, Cue.NothingCast,
-        Cue.BluntHit, Fx.NothingPulse, Shake: ShakeStrength.VeryWeak, ImpactCycle: [Fx.NothingEraseSmallA,
-        Fx.NothingEraseSmallB]));
+        Cue.BluntHit, ImpactFx: Fx.NothingEraseSmall, Shake: ShakeStrength.VeryWeak, RigClip: "Batter"));
+    private static readonly FourthActMove BatterFourMove = new("BATTER_FOUR",
+        BatterMove.Presentation with { RigClip = "BatterFour" });
     private static readonly FourthActMove DestructionMove = new("DESTRUCTION", new(FourthActElement.Nothing,
-        Cue.NothingHeavyCast, Cue.NothingErase, Fx.NothingSwell, Fx.NothingErase, Shake: ShakeStrength.Medium));
+        Cue.NothingHeavyCast, Cue.NothingErase, ImpactFx: Fx.NothingErase, Shake: ShakeStrength.Medium,
+        RigClip: "Destruction"));
     private static readonly FourthActMove StrengthenMove = new("STRENGTHEN", new(FourthActElement.Nothing,
-        Cue.NothingIntangible, CastFx: Fx.NothingGather));
+        Cue.NothingIntangible, RigClip: "Strengthen"));
     private static readonly FourthActMove WeakenMove = new("WEAKEN", new(FourthActElement.Nothing, Cue.NothingDebuff,
-        CastFx: Fx.NothingPeel, ImpactFx: Fx.NothingBind));
+        ImpactFx: Fx.NothingBind, RigClip: "Weaken"));
 
-    // Everything leaves her sphere: its boundary sweeps out, bulges, pulses, closes in or
-    // peels off, and what it touches on Sakura is erased flat.
+    // Everything leaves her sphere. Her hands throw pieces of it (Thump, Batter and
+    // Destruction, painted by the rig), its whole wall goes out over the room (StartVoid), a
+    // strip of it is torn off (Weaken) or it is wrapped anew (Strengthen), and what it reaches
+    // is swallowed for a beat.
     internal override FourthActElement Element => FourthActElement.Nothing;
     internal override FourthActFxId? Ambient => FourthActFxId.NothingSphere;
     internal override IReadOnlyList<FourthActFxId> PowerFx => [FourthActFxId.NothingRelease];
-    internal override IReadOnlyList<FourthActMove> Moves => [StartVoidMove, ThumpMove, BatterMove, DestructionMove,
-        StrengthenMove, WeakenMove];
+    internal override IReadOnlyList<FourthActMove> Moves => [StartVoidMove, ThumpMove, BatterMove, BatterFourMove,
+        DestructionMove, StrengthenMove, WeakenMove];
 
     // Radius of her sphere in creature-visual pixels; the sphere scene draws the same.
     internal const float SphereRadius = 196f;
@@ -72,7 +74,6 @@ public class ClassicTheNothingMonster : FourthActMonsterTemplate
 
     private const int BaseStartVoid = 3;
     private const int DeadlyStartVoid = 5;
-    private const float CombatVisualScale = 1f;
     private const int BaseThumpDamage = 32;
     private const int DeadlyThumpDamage = 44;
     private const int BaseBatterDamage = 7;
@@ -92,14 +93,17 @@ public class ClassicTheNothingMonster : FourthActMonsterTemplate
 
     protected override int BaseInitialHp => BaseHp;
     protected override int ToughInitialHp => ToughHp;
-    public override string? CustomVisualsPath => "monsters/the_nothing.png".ImagePath();
+    protected override string StandeeLabel => "The Nothing";
+    internal override string RigScene => "res://SakuraMod/scenes/vfx/fourth_act/the_nothing/lacuna/actor.tscn";
     public override string? HurtSfx => null;
     internal override float StandeeStateGlow => Creature.GetPower<IntangiblePower>() is null ? 0f : 1f;
-    internal override float DissolveDuration => 1.8f;
+    internal override float DissolveDuration => 44 / 24f;
     internal override FourthActFxId? DeathFx => FourthActFxId.NothingRelease;
+    // Her sphere stands until it breaks (nothing_sphere.gdshader takes it away then).
+    internal override float AmbientHoldsUntil => 0.45f;
 
     protected override IEnumerable<string> MonsterAssetPaths =>
-        GetIntentAssets().Prepend(CustomVisualsPath!).Concat(TheNothingCardTheftVfx.AssetPaths);
+        GetIntentAssets().Concat(TheNothingCardTheftVfx.AssetPaths);
 
     private int StartVoidCount => DeadlyValue(DeadlyStartVoid, BaseStartVoid);
     private int ThumpDamage => DeadlyValue(DeadlyThumpDamage, BaseThumpDamage);
@@ -111,23 +115,33 @@ public class ClassicTheNothingMonster : FourthActMonsterTemplate
     private int Strengthen => DeadlyValue(DeadlyStrengthen, BaseStrengthen);
     private int Weaken => DeadlyValue(DeadlyWeaken, BaseWeaken);
 
-    // She keeps the standee's gentle idle float; the sphere stays still around her.
-    protected override string StandeeLabel => "The Nothing";
-    protected override NCreatureVisuals? CreateStandee() =>
-        SakuraStandeeVisuals.Create(CustomVisualsPath!, StandeeLabel, CombatVisualScale);
-
     // A hit is stopped by the sphere: its surface ripples like water from the point struck, on
     // the side facing the players (harder while Intangible), and she does not flash.
     internal override bool TryPlayStandeeHit(NCreature node)
     {
+        base.TryPlayStandeeHit(node);
         var at = new Vector2((float)GD.RandRange(-0.7, -0.3), (float)GD.RandRange(-0.45, 0.4));
         var strength = Creature.GetPower<IntangiblePower>() is null ? 1f : 1.6f;
         return FourthActStandeeMaterial.TryGet(node)?.Impact(at, strength) == true;
     }
 
-    // A taken card going into the sphere: a smaller ripple where it went in (unit-disc point).
-    internal void RippleWhereCardEntered(Vector2 at) =>
+    // A taken card going into the sphere: a smaller ripple where it went in (unit-disc point),
+    // and what is left of it runs into the hole her hands hold open.
+    internal void ReceiveCard(Vector2 at)
+    {
         FourthActStandeeMaterial.TryGet(Creature)?.Impact(at, CardImpactStrength);
+        if (Creature.GetCreatureNode() is { } node)
+            FourthActRigActor.Find(node)?.Send("take_card",
+                node.VfxSpawnPosition + at * SphereRadius * node.Visuals.GlobalScale.X);
+    }
+
+    // Her hands stay open while cards are on their way and close on the last one.
+    internal void HoldForCards(bool coming) =>
+        FourthActRigActor.Find(Creature.GetCreatureNode())?.Send("take_cards", coming);
+
+    // Where she draws them to (canvas position), or null without her rig.
+    internal Vector2? CardFocus => FourthActRigActor.Find(Creature.GetCreatureNode())?.Send("card_focus")
+        is { VariantType: Variant.Type.Vector2 } point ? point.AsVector2() : null;
 
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()
     {
@@ -184,8 +198,12 @@ public class ClassicTheNothingMonster : FourthActMonsterTemplate
     private Task ThumpAttack(IReadOnlyList<Creature> targets) =>
         AttackAsync(DamageCmd.Attack(ThumpDamage).FromMonster(this));
 
-    private Task BatterAttack(IReadOnlyList<Creature> targets) =>
-        AttackAsync(DamageCmd.Attack(BatterDamage).FromMonster(this).WithHitCount(BatterHits));
+    private Task BatterAttack(IReadOnlyList<Creature> targets)
+    {
+        var hits = BatterHits;
+        var move = hits == DeadlyBatterHits ? BatterFourMove : BatterMove;
+        return AttackAsync(move.Id, DamageCmd.Attack(BatterDamage).FromMonster(this).WithHitCount(hits));
+    }
 
     private async Task Destruction(IReadOnlyList<Creature> targets)
     {

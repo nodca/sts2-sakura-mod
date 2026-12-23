@@ -68,7 +68,6 @@ closed.
 ## Combat and persistence
 
 ```bash
-scripts/test-mod combat
 scripts/test-mod combat --scenario save-load-restoration
 ```
 

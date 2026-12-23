@@ -14,11 +14,10 @@ using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Saves;
 using SakuraMod.SakuraModCode.Cards;
 using SakuraMod.SakuraModCode.Character;
+using SakuraMod.SakuraModCode.Events;
 using SakuraMod.SakuraModCode.FourthAct.Dark.Encounters;
 using SakuraMod.SakuraModCode.FourthAct.Earth.Encounters;
 using SakuraMod.SakuraModCode.FourthAct.Fire.Encounters;
-using SakuraMod.SakuraModCode.FourthAct.Water.Encounters;
-using SakuraMod.SakuraModCode.FourthAct.Wind.Encounters;
 using SakuraMod.TestProtocol;
 using System.Diagnostics;
 
@@ -34,7 +33,8 @@ internal sealed record CombatScenarioContext(
     public static async Task<CombatScenarioContext> StartAsync(
         SakuraTestRequest request,
         bool shouldSave = false,
-        IReadOnlyList<ActModel>? acts = null)
+        IReadOnlyList<ActModel>? acts = null,
+        int ascensionLevel = 0)
     {
         NonInteractiveMode.AutoSlayerCheck = static () => true;
         SaveManager.Instance.MarkFtueAsComplete("combat_rules_ftue");
@@ -49,7 +49,8 @@ internal sealed record CombatScenarioContext(
             acts ?? ActModel.GetDefaultList(),
             Array.Empty<ModifierModel>(),
             request.Seed.ToString("X16"),
-            GameMode.Standard);
+            GameMode.Standard,
+            ascensionLevel);
         RunManager.Instance.CombatReplayWriter.IsEnabled = false;
         if (run.Players.Count != 1)
         {
@@ -109,53 +110,17 @@ internal sealed record CombatScenarioContext(
             "The Light endpoint encounter reached player Play phase.",
             RoomType.Boss);
 
-    public Task<CombatState> EnterFireyCombatAsync() =>
-        EnterCombatAsync(
-            ModelDb.Encounter<FireyEncounter>().ToMutable(),
-            "The Firey encounter reached player Play phase.",
-            RoomType.Boss);
-
     public Task<CombatState> EnterSwordCombatAsync() =>
         EnterCombatAsync(
             ModelDb.Encounter<SwordEncounter>().ToMutable(),
             "The Sword encounter reached player Play phase.",
             RoomType.Elite);
 
-    public Task<CombatState> EnterFlyCombatAsync() =>
+    public Task<CombatState> EnterNothingCombatAsync() =>
         EnterCombatAsync(
-            ModelDb.Encounter<FlyEncounter>().ToMutable(),
-            "The Fly encounter reached player Play phase.",
+            ModelDb.Encounter<ClassicTheNothingEncounter>().ToMutable(),
+            "The sealed card encounter reached player Play phase.",
             RoomType.Elite);
-
-    public Task<CombatState> EnterWindyCombatAsync() =>
-        EnterCombatAsync(
-            ModelDb.Encounter<WindyEncounter>().ToMutable(),
-            "The Windy encounter reached player Play phase.",
-            RoomType.Boss);
-
-    public Task<CombatState> EnterWoodCombatAsync() =>
-        EnterCombatAsync(
-            ModelDb.Encounter<WoodEncounter>().ToMutable(),
-            "The Wood encounter reached player Play phase.",
-            RoomType.Elite);
-
-    public Task<CombatState> EnterEarthyCombatAsync() =>
-        EnterCombatAsync(
-            ModelDb.Encounter<EarthyEncounter>().ToMutable(),
-            "The Earthy encounter reached player Play phase.",
-            RoomType.Boss);
-
-    public Task<CombatState> EnterRainCombatAsync() =>
-        EnterCombatAsync(
-            ModelDb.Encounter<RainEncounter>().ToMutable(),
-            "The Rain encounter reached player Play phase.",
-            RoomType.Elite);
-
-    public Task<CombatState> EnterWateryCombatAsync() =>
-        EnterCombatAsync(
-            ModelDb.Encounter<WateryEncounter>().ToMutable(),
-            "The Watery encounter reached player Play phase.",
-            RoomType.Boss);
 
     private async Task<CombatState> EnterCombatAsync(
         EncounterModel encounter,

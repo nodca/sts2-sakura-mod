@@ -46,10 +46,9 @@ public sealed class ShadowMonster : FourthActMonsterTemplate
 
     protected override int BaseInitialHp => EarthEnemyRules.ShadowHp;
     protected override int ToughInitialHp => EarthEnemyRules.ShadowToughHp;
-    public override string? CustomVisualsPath => EarthEnemyAssets.Shadow;
     protected override IEnumerable<string> MonsterAssetPaths =>
         new AbstractIntent[] { new SingleAttackIntent(0), new DefendIntent(), new HealIntent(), new BuffIntent() }
-            .SelectMany(static intent => intent.AssetPaths).Prepend(CustomVisualsPath!).Distinct();
+            .SelectMany(static intent => intent.AssetPaths).Distinct();
 
     protected override string StandeeLabel => "Shadow";
     internal override float DissolveDuration => 86 / 24f;
@@ -182,7 +181,6 @@ public sealed class WoodMonster : FourthActMonsterTemplate
     protected override int ToughInitialHp => EarthEnemyRules.WoodToughHp;
     internal override string RigScene => "res://SakuraMod/scenes/vfx/fourth_act/earth/wood/actor.tscn";
     internal override float DissolveDuration => 64 / 24f;
-    public override string? CustomVisualsPath => EarthEnemyAssets.Wood;
 
     private int RootedCount
     {
@@ -273,7 +271,6 @@ public sealed class EarthyMonster : FourthActMonsterTemplate
 
     protected override int BaseInitialHp => EarthEnemyRules.EarthyHp;
     protected override int ToughInitialHp => EarthEnemyRules.EarthyToughHp;
-    public override string? CustomVisualsPath => EarthEnemyAssets.Earthy;
 
     private int SedimentCount
     {

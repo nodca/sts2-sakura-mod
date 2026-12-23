@@ -21,7 +21,6 @@ namespace SakuraMod.SakuraModCode.FourthAct.Wind.Models;
 
 public abstract class IllusionImage : WindMonsterTemplate
 {
-    protected sealed override string StandeePath => WindEnemyAssets.Illusion;
     protected sealed override IEnumerable<string> AdditionalAssetPaths => [IllusionActor.Scene, IllusionActor.Veil];
 
     protected sealed override NCreatureVisuals? CreateStandee()
@@ -36,14 +35,14 @@ public abstract class IllusionImage : WindMonsterTemplate
 public sealed class IllusionMonster : IllusionImage
 {
     private static readonly FourthActMove BeguilingStrikeMove = new("BEGUILING_STRIKE", new(FourthActElement.Wind,
-        Cue.IllusionAttack, Cue.BluntHit, Fx.MirageRipple, Fx.MirageShatter, Charge: false));
+        Cue.IllusionAttack, Cue.BluntHit, ImpactFx: Fx.MirageShatter, Charge: false));
     private static readonly FourthActMove LuredFallMove = new("LURED_FALL", new(FourthActElement.Wind,
-        Cue.IllusionAttack, Cue.HeavyHit, Fx.MirageRipple, Fx.LureVortex, Charge: false,
-        ImpactAnchor: FourthActFxAnchor.Feet, Shake: ShakeStrength.Weak));
+        Cue.IllusionAttack, Cue.HeavyHit, ImpactFx: Fx.LureCollapse, Charge: false,
+        ImpactAnchor: FourthActFxAnchor.Feet, Shake: ShakeStrength.Medium));
     private static readonly FourthActMove ReweaveBeforeLuredMove = new("REWEAVE_BEFORE_LURED",
-        new(FourthActElement.Wind, Cue.IllusionReweave, CastFx: Fx.ReweaveMist, Charge: false));
+        new(FourthActElement.Wind, Cue.IllusionReweave, Charge: false));
     private static readonly FourthActMove ReweaveBeforeBeguilingMove = new("REWEAVE_BEFORE_BEGUILING",
-        new(FourthActElement.Wind, Cue.IllusionReweave, CastFx: Fx.ReweaveMist, Charge: false));
+        new(FourthActElement.Wind, Cue.IllusionReweave, Charge: false));
 
     internal override FourthActElement Element => FourthActElement.Wind;
     internal override IReadOnlyList<FourthActMove> Moves => [BeguilingStrikeMove, LuredFallMove,
@@ -56,6 +55,11 @@ public sealed class IllusionMonster : IllusionImage
     public const int VulnerableAmount = 2;
     public const int BaseLuredFallDamage = 30;
     public const int DeadlyLuredFallDamage = 36;
+
+    // What stands in front of (or under) a target through the wind-up; the impact breaks it.
+    internal override IReadOnlyList<FourthActFxId> PowerFx => [Fx.MirageMirror, Fx.LureFloor];
+    internal override float? CastContact => _windup;
+    private float? _windup;
 
     internal override float DissolveDuration => 36 / 24f;
     internal override bool TryPlayStandeeHit(NCreature node) => IllusionActor.Begin(node, "Hit") != null;
@@ -116,21 +120,20 @@ public sealed class IllusionMonster : IllusionImage
 
     private async Task BeguilingStrike(IReadOnlyList<Creature> targets)
     {
-        await Strike("BeguilingStrike", BeguilingDamage);
+        await Strike("BeguilingStrike", BeguilingDamage, targets, Fx.MirageMirror, FourthActFxAnchor.Center);
         foreach (var target in targets.Where(static target => target.IsAlive))
             await PowerCmd.Apply<VulnerablePower>(new ThrowingPlayerChoiceContext(), target, VulnerableAmount, Creature, null);
     }
 
     private Task LuredFall(IReadOnlyList<Creature> targets) =>
-        Strike("LuredFall", LuredFallDamage);
+        Strike("LuredFall", LuredFallDamage, targets, Fx.LureFloor, FourthActFxAnchor.Feet);
 
-    private IllusionActor? Begin(string clip) =>
-        TestMode.IsOn ? null : IllusionActor.Begin(Creature.GetCreatureNode(), clip);
-
-    private async Task Strike(string clip, int damage)
+    private async Task Strike(string clip, int damage, IReadOnlyList<Creature> targets, Fx mirror, FourthActFxAnchor anchor)
     {
         var command = DamageCmd.Attack(damage).FromMonster(this);
-        var actor = Begin(clip);
+        var actor = TestMode.IsOn ? null
+            : IllusionActor.Strike(Creature, clip, targets.Where(static target => target.IsAlive), mirror, anchor);
+        _windup = actor is null ? null : IllusionActor.StrikeWindup;
         if (actor is not null)
             command.BeforeDamage(actor.Contact);
         try
@@ -147,7 +150,8 @@ public sealed class IllusionMonster : IllusionImage
 
     private async Task Reweave(IReadOnlyList<Creature> targets)
     {
-        var actor = Begin("Reweave");
+        var actor = TestMode.IsOn ? null : IllusionActor.Begin(Creature.GetCreatureNode(), "Reweave");
+        _windup = actor is null ? null : IllusionActor.ReweaveWindup;
         await PerformAsync(async () =>
         {
             await IllusionVisualController.WithGroupOcclusionAsync(Creature, async () =>

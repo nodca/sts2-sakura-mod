@@ -196,7 +196,6 @@ public sealed class SynchronizedCardPairModifier : SakuraCardStateCapability
 
 public sealed class TemporaryModifier : SakuraCardStateCapability
 {
-    private const string DelayedRemovalTurnsKey = "DelayedRemovalTurns";
     private const string ReturnsToMemoryKey = "ReturnsToMemory";
     // Player -> the PlayerCombatState.TurnNumber whose cleanup already ran. Every
     // Temporary card hears AfterSideTurnEnd; only the first one per turn cleans.
@@ -209,32 +208,16 @@ public sealed class TemporaryModifier : SakuraCardStateCapability
         PileType.Draw
     ];
 
-    public int DelayedRemovalTurns { get; private set; }
     public bool ReturnsToMemory { get; private set; } = true;
     internal static IReadOnlyList<PileType> CleanupPileTypes => CleanupPileOrder;
-
-    public void DelayRemoval(int turns)
-    {
-        if (turns <= 0)
-            return;
-
-        DelayedRemovalTurns += turns;
-    }
 
     public void PreventMemoryReturn() => ReturnsToMemory = false;
 
     protected override JsonNode? SaveAdditionalState() =>
-        new JsonObject
-        {
-            [DelayedRemovalTurnsKey] = DelayedRemovalTurns,
-            [ReturnsToMemoryKey] = ReturnsToMemory
-        };
+        new JsonObject { [ReturnsToMemoryKey] = ReturnsToMemory };
 
-    protected override void LoadAdditionalState(JsonNode? state, int schemaVersion)
-    {
-        DelayedRemovalTurns = state?[DelayedRemovalTurnsKey]?.GetValue<int>() ?? 0;
+    protected override void LoadAdditionalState(JsonNode? state, int schemaVersion) =>
         ReturnsToMemory = state?[ReturnsToMemoryKey]?.GetValue<bool>() ?? true;
-    }
 
     // Cards drawn by SakuraDescriptionRegion show Forgotten as a header projected from state;
     // every other card (e.g. a vanilla Status made Forgotten) carries it as a description line.
@@ -274,8 +257,6 @@ public sealed class TemporaryModifier : SakuraCardStateCapability
         {
             if (card.Pile?.IsCombatPile != true || !card.IsTemporary())
                 continue;
-            if (ConsumeTemporaryRemovalDelay(card))
-                continue;
 
             await RemoveTemporaryFromCombat(choiceContext, card);
         }
@@ -309,90 +290,7 @@ public sealed class TemporaryModifier : SakuraCardStateCapability
         }
 
         TemporaryDissolveVfx.Play(card);
-        SakuraForgotten.NotifyCleared(card);
         await CardPileCmd.RemoveFromCombat(card, true);
-    }
-
-    private static bool ConsumeTemporaryRemovalDelay(CardModel card)
-    {
-        var delayed = false;
-        foreach (var modifier in SakuraCardStateCapability.Modifiers(card).OfType<TemporaryModifier>())
-            delayed |= modifier.ConsumeRemovalDelay();
-
-        return delayed;
-    }
-
-    private bool ConsumeRemovalDelay()
-    {
-        if (DelayedRemovalTurns <= 0)
-            return false;
-
-        DelayedRemovalTurns--;
-        return true;
-    }
-}
-
-public sealed class ReplayThisTurnModifier : SakuraCardStateCapability
-{
-    private const string AmountKey = "Amount";
-    private bool _applied;
-
-    public int Amount { get; private set; }
-
-    public void SetAmount(int amount)
-    {
-        if (amount <= 0)
-            return;
-
-        Amount = amount;
-    }
-
-    protected override void OnAttach(CardModel owner)
-    {
-        base.OnAttach(owner);
-        ApplyToOwner();
-    }
-
-    protected override JsonNode? SaveAdditionalState() =>
-        new JsonObject { [AmountKey] = Amount };
-
-    protected override void LoadAdditionalState(JsonNode? state, int schemaVersion)
-    {
-        Amount = state?[AmountKey]?.GetValue<int>() ?? 0;
-        ApplyToOwner();
-    }
-
-    public override Task AfterSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side, IEnumerable<Creature> participants)
-    {
-        if (Owner?.Owner?.Creature is { } ownerCreature
-            && ownerCreature.Side == side
-            && participants.Contains(ownerCreature))
-            RemoveReplayStateFromOwner();
-
-        return Task.CompletedTask;
-    }
-
-    private void RemoveReplayStateFromOwner()
-    {
-        if (Owner is not { } card)
-            return;
-
-        if (_applied)
-        {
-            card.BaseReplayCount = Math.Max(0, card.BaseReplayCount - Amount);
-            _applied = false;
-        }
-
-        base.RemoveFromOwner();
-    }
-
-    private void ApplyToOwner()
-    {
-        if (_applied || Owner is null || Amount <= 0)
-            return;
-
-        Owner.BaseReplayCount += Amount;
-        _applied = true;
     }
 }
 
@@ -477,7 +375,6 @@ public static class SakuraCardStates
         var registry = ModContentRegistry.For(MainFile.ModId);
         registry.RegisterModelCapability<SynchronizedCardPairModifier>();
         registry.RegisterModelCapability<TemporaryModifier>();
-        registry.RegisterModelCapability<ReplayThisTurnModifier>();
     }
 
     public static bool IsTemporary(this CardModel card) =>
@@ -487,16 +384,6 @@ public static class SakuraCardStates
         SakuraCardStateCapability.Modifiers(card)
             .OfType<TemporaryModifier>()
             .Any(static modifier => modifier.ReturnsToMemory);
-
-    public static bool DelayTemporaryRemoval(this CardModel card, int turns)
-    {
-        var temporary = SakuraCardStateCapability.Modifiers(card).OfType<TemporaryModifier>().FirstOrDefault();
-        if (temporary is null)
-            return false;
-
-        temporary.DelayRemoval(turns);
-        return true;
-    }
 
     public static void MakeTemporary(this CardModel card, bool returnsToMemory = true)
     {
@@ -535,19 +422,7 @@ public static class SakuraCardStates
         return pairedCards;
     }
 
-    public static async Task Stabilize(this CardModel card, PlayerChoiceContext choiceContext)
-    {
-        if (!card.RemoveTemporaryForStabilize())
-            return;
-
-        await SakuraForgotten.NotifyStabilized(choiceContext, card);
-    }
-
-    public static void StabilizeWithoutTrigger(this CardModel card)
-    {
-        card.RemoveTemporaryForStabilize();
-        SakuraForgotten.NotifyCleared(card);
-    }
+    public static void Stabilize(this CardModel card) => card.RemoveTemporaryForExchange();
 
     public static void SynchronizeWith(this CardModel first, CardModel second)
     {
@@ -562,19 +437,6 @@ public static class SakuraCardStates
     {
         foreach (var modifier in SakuraCardStateCapability.Modifiers(card).OfType<TemporaryModifier>().ToArray())
             SakuraCardStateCapability.RemoveModifier(card, modifier);
-        SakuraForgotten.NotifyCleared(card);
-    }
-
-    private static bool RemoveTemporaryForStabilize(this CardModel card)
-    {
-        var removed = false;
-        foreach (var modifier in SakuraCardStateCapability.Modifiers(card).OfType<TemporaryModifier>().ToArray())
-        {
-            SakuraCardStateCapability.RemoveModifier(card, modifier);
-            removed = true;
-        }
-
-        return removed;
     }
 
     public static void RemovePlaybackState(this CardModel card)
@@ -585,22 +447,6 @@ public static class SakuraCardStates
                      .Where(modifier => modifier is SynchronizedCardPairModifier)
                      .ToArray())
             SakuraCardStateCapability.RemoveModifier(card, modifier);
-
-        foreach (var modifier in SakuraCardStateCapability.Modifiers(card).OfType<ReplayThisTurnModifier>().ToArray())
-        {
-            card.BaseReplayCount = Math.Max(0, card.BaseReplayCount - modifier.Amount);
-            SakuraCardStateCapability.RemoveModifier(card, modifier);
-        }
-    }
-
-    public static void AddReplayThisTurn(this CardModel card, int amount)
-    {
-        if (amount <= 0)
-            return;
-
-        var modifier = NewModifier<ReplayThisTurnModifier>();
-        modifier.SetAmount(amount);
-        SakuraCardStateCapability.AddModifier(card, modifier);
     }
 
     private static T NewModifier<T>() where T : SakuraCardStateCapability =>

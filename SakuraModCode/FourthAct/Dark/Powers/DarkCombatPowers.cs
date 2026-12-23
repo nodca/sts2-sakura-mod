@@ -71,7 +71,7 @@ public sealed class DarkBattlePower : SakuraPowerModel, IMaxHandSizeModifier
         if (combatState != CombatState || !Owner.IsAlive || !player.Creature.IsAlive)
             return;
         for (var index = 0; index < DarkEnemyRules.MicroLightsPerDraw; index++)
-            await SakuraGeneratedCardLifecycle.AddGeneratedCardToHand(combatState.CreateCard<MicroLight>(player), choiceContext);
+            await SakuraGeneratedCardLifecycle.AddGeneratedCardToHand(combatState.CreateCard<MicroLight>(player));
     }
 
     public int ModifyMaxHandSize(Player player, int currentMaxHandSize) =>

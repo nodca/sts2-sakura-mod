@@ -36,7 +36,6 @@ public class SakuraFightPower : SakuraPowerModel
         fight.UpgradeInternal();
         await SakuraGeneratedCardLifecycle.AddTemporaryGeneratedCardToHand(
             fight,
-            freeThisTurn: false,
-            choiceContext);
+            freeThisTurn: false);
     }
 }

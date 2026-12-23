@@ -50,7 +50,6 @@ public sealed class WateryMonster : FourthActMonsterTemplate
     public const int DragonDamage = 27, DeadlyDragonDamage = 30, FloodDamage = 14, DeadlyFloodDamage = 17;
     protected override int BaseInitialHp => BaseHp;
     protected override int ToughInitialHp => ToughHp;
-    public override string? CustomVisualsPath => WaterEnemyAssets.Watery;
     protected override string StandeeLabel => "The Watery";
     public override async Task AfterAddedToRoom()
     {

@@ -27,16 +27,21 @@ namespace SakuraMod.SakuraModCode.Cards;
 
 public class ClowIllusion() : ClowExtraEffectCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.None)
 {
+    private const int CardsPerBonus = 3;
+
     public override bool GainsBlock => true;
     public override SakuraElementSet Elements => SakuraElementSet.Wind;
     protected override IEnumerable<DynamicVar> CanonicalVars => [new SakuraSourceBlockVar(7, ValueProp.Move), new DynamicVar("Magic", 2)];
 
     // One Block gain, so Dexterity and other per-gain modifiers apply once.
     protected override Task PlayCard(PlayerChoiceContext choiceContext, CardPlay play) =>
-        GainBlock(play, DynamicVars["Block"].IntValue + DynamicVars["Magic"].IntValue * ExhaustCount() / 3);
+        GainBlock(play, DynamicVars["Block"].IntValue + ExhaustBonus(DynamicVars["Magic"].IntValue, ExhaustCount()));
 
     protected override Task PlayActivatedCard(PlayerChoiceContext choiceContext, CardPlay play) =>
         GainBlock(play, DynamicVars["Block"].IntValue + DynamicVars["Magic"].IntValue * ExhaustCount());
+
+    // Only full sets pay out, so divide before multiplying.
+    internal static int ExhaustBonus(int magic, int exhaustedCards) => magic * (exhaustedCards / CardsPerBonus);
 
     private int ExhaustCount() => CardPile.Get(PileType.Exhaust, Owner)?.Cards.Count ?? 0;
 

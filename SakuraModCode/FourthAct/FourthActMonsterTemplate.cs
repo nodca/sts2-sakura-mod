@@ -71,14 +71,16 @@ public abstract class FourthActMonsterTemplate : ModMonsterTemplate
             .Append(FourthActElements.StandeeShaderPath(Element))
             .Distinct();
 
-    protected virtual IEnumerable<string> MonsterAssetPaths => [CustomVisualsPath!];
+    protected virtual IEnumerable<string> MonsterAssetPaths => [];
 
-    internal virtual string? ActionPoseTexture => null;
-    internal virtual IReadOnlyList<string> SwapTextures => [];
     internal virtual string? RigScene => null;
 
+    // Seconds the running move winds up before it resolves, when the monster drives its own
+    // actor instead of a RigScene or a CastFx.
+    internal virtual float? CastContact => null;
+
     protected virtual NCreatureVisuals? CreateStandee() =>
-        SakuraStandeeVisuals.CreateFourthActEnemy(CustomVisualsPath!, StandeeLabel);
+        SakuraStandeeVisuals.CreateFourthActEnemy(StandeeLabel);
 
     private IEnumerable<FourthActFxId> EffectIds()
     {
@@ -106,12 +108,6 @@ public abstract class FourthActMonsterTemplate : ModMonsterTemplate
         var visuals = CreateStandee();
         if (visuals is not null && RigScene is { } scene)
             FourthActRigActor.Attach(visuals, scene);
-        if (visuals is not null && (ActionPoseTexture is not null || SwapTextures.Count > 0))
-        {
-            var body = visuals.GetNode<Node2D>("%Visuals");
-            if (!body.HasNode(FourthActRigActor.ActorNodeName))
-                FourthActTextureSwapController.Attach(body, CustomVisualsPath!, ActionPoseTexture, SwapTextures);
-        }
         if (visuals is not null)
             FourthActStandeeMaterial.Attach(visuals, this);
         return visuals;
@@ -128,6 +124,8 @@ public abstract class FourthActMonsterTemplate : ModMonsterTemplate
     // starts (The Nothing's sphere coming apart).
     internal virtual float DissolveDuration => FourthActStandeeMaterial.DissolveDuration;
     internal virtual FourthActFxId? DeathFx => null;
+    // The share of that time for which the ambient layer stays before it fades.
+    internal virtual float AmbientHoldsUntil => 0f;
 
     // A hit normally flashes the body; a monster that shows hits another way (The Nothing's
     // sphere ripples where it was struck) plays that here and returns true.

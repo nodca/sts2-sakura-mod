@@ -4,7 +4,12 @@ render_mode unshaded, fog_disabled;
 // UV2 follows the original portrait in the rest pose. glTF flips the mask in UV.y.
 uniform sampler2D portrait : source_color, filter_linear, repeat_disable;
 uniform float sparkle = 0.0;
-uniform float fade = 0.0;
+uniform float scatter = 0.0;
+varying vec3 point;
+
+void vertex() {
+	point = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
 
 // The Surface UV selects the cel ramp independently of the animation.
 vec3 paint(int id, vec3 n) {
@@ -43,12 +48,16 @@ vec3 paint(int id, vec3 n) {
 }
 
 void fragment() {
+	// She turns to powder from the feet up, along a ragged edge.
+	float edge = point.y + 0.20 * sin(point.x * 11.0) + 0.12 * sin(point.x * 27.0 + point.y * 9.0) + 5.4 - 11.0 * scatter;
+	if (scatter > 0.0 && edge < 0.0) discard;
 	vec3 col = paint(int(UV.x * 16.0), normalize(NORMAL));
-	col = mix(col, vec3(0.91, 0.87, 1.0), fade);
+	float powder = scatter > 0.0 ? 1.0 - smoothstep(0.25, 0.9, edge) : 0.0;
+	col = mix(col, vec3(0.88, 0.82, 1.0), powder);
 	ALBEDO = OUTPUT_IS_SRGB ? col : pow((col + 0.055) / 1.055, vec3(2.4));
 	float wash = 1.0 - UV.y;
 	if (wash > 0.0) {
 		vec4 detail = texture(portrait, UV2);
-		ALBEDO = mix(ALBEDO, detail.rgb, wash * detail.a * (1.0 - fade));
+		ALBEDO = mix(ALBEDO, detail.rgb, wash * detail.a * (1.0 - powder));
 	}
 }

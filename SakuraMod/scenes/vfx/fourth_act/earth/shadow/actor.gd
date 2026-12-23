@@ -1,12 +1,5 @@
-extends Node2D
+extends "res://SakuraMod/scenes/vfx/fourth_act/common/rig.gd"
 
-const FPS := 24.0
-const CONTACTS := {
-	"ShadowClaws": [14, 24, 35],
-	"ShadowBite": [23],
-	"ShadowVeil": [25],
-	"ShadowSurge": [26],
-}
 # The ten relative shape keys share the mesh's original skin weights.
 const DRAPE := [18, 23, 26, 29, 32, 34, 36, 39, 42, 45, 49]
 const SPAN := Vector2(16.5, 12.75)
@@ -15,23 +8,21 @@ const RESOLUTION := 64
 const SCALE := 49.0
 const ORIGIN := Vector2(-86, 234)
 
-var fast_cast := false
 var model: Node3D = preload("res://SakuraMod/scenes/vfx/fourth_act/earth/shadow/Shadow.glb").instantiate()
-var player: AnimationPlayer = model.get_node("AnimationPlayer")
 var cloak: MeshInstance3D = model.get_node("Skeleton3D/Cloak")
 var skeleton: Skeleton3D = model.get_node("Skeleton3D")
 var cowl := skeleton.find_bone("Cowl")
 var eyes: Node2D = preload("res://SakuraMod/scenes/vfx/fourth_act/earth/shadow_eyes.tscn").instantiate()
 var silk := ShaderMaterial.new()
-var view := SubViewport.new()
-var body := Sprite2D.new()
-var clip := ""
-var cursor := 0.0
-var next_hit := 0
-var limit := -1
 
 
 func _ready():
+	contacts["ShadowClaws"] = [14, 24, 35]
+	contacts["ShadowBite"] = [23]
+	contacts["ShadowVeil"] = [25]
+	contacts["ShadowSurge"] = [26]
+	blend = 0.0
+	player = model.get_node("AnimationPlayer")
 	var standee := get_parent() as Sprite2D
 	scale = Vector2.ONE / standee.scale
 	view.size = Vector2i(SPAN * RESOLUTION)
@@ -87,91 +78,27 @@ func pose(frame: float):
 	view.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
-func begin(action: String, _aim := Vector2.ZERO) -> bool:
-	if clip == "Death" or (action == "Hit" and limit >= 0) or not player.has_animation(action):
+func begin(action: String, aim := Vector2.ZERO) -> bool:
+	if not super.begin(action, aim):
 		return false
-	clip = action
 	eyes.visible = clip == "ShadowBite"
 	if eyes.visible:
 		var glow: AnimationPlayer = eyes.get_node("Player")
 		glow.stop()
 		glow.play("play")
-	next_hit = 0
-	limit = CONTACTS[action][0] - 1 if CONTACTS.has(action) else -1
-	player.play(action)
-	pose(0.0)
 	return true
 
 
-func contact(index: int) -> bool:
-	if index != next_hit or limit < 0:
-		return false
-	var hits: Array = CONTACTS[clip]
-	pose(hits[index])
-	next_hit += 1
-	limit = hits[next_hit] - 1 if next_hit < hits.size() else -1
-	return true
-
-
-func finish():
-	# A kill or a cancelled strike can leave contacts outstanding.
-	if limit >= 0:
-		begin("Idle")
-
-
-func _process(delta: float):
-	var rate := 1.0
-	if limit >= 0:
-		# The first attack follows the existing gather/eyes wind-up. Later
-		# rakes can resolve only 0.25 s apart against a blocking player.
+func windup_delta(delta: float) -> float:
+	var step := super.windup_delta(delta)
+	# The first strike follows the existing gather/eyes wind-up.
+	if limit >= 0 and next_hit == 0:
 		if clip == "ShadowClaws":
-			rate = 1.6 if next_hit == 0 else 2.0
+			step *= 1.6
 		elif clip == "ShadowBite":
-			rate = 2.75
-	var frame := cursor + delta * FPS * rate
-	if limit >= 0:
-		frame = minf(frame, limit)
-	if frame >= player.current_animation_length * FPS:
-		if clip == "Death":
-			hide()
-			set_process(false)
-		else:
-			begin("Idle")
-	elif frame != cursor:
-		pose(frame)
-
-
-func windup_seconds() -> float:
-	return (limit + 1 - cursor) / FPS
+			step *= 2.75
+	return step
 
 
 func cast_contact() -> float:
 	return float(eyes.get_meta("contact_time", 0.0)) if clip == "ShadowBite" else -1.0
-
-
-func launch_origin() -> Variant:
-	return null
-
-
-func owns_travel() -> bool:
-	return false
-
-
-func owns_impact() -> bool:
-	return false
-
-
-func owns_cues() -> bool:
-	return false
-
-
-func cue_resource(_action: String, _contact_index: int) -> String:
-	return ""
-
-
-func persists_after_death() -> bool:
-	return false
-
-
-func style_impact(_effect: Node2D):
-	pass

@@ -18,7 +18,6 @@ var solar := ShaderMaterial.new()
 var ink := ShaderMaterial.new()
 var launch := 0
 var gather: Node2D
-var next_hit := 0
 var target := Vector2.ZERO
 var jet_start := Vector2.ZERO
 var stream := ColorRect.new()
@@ -26,10 +25,10 @@ var fire := ShaderMaterial.new()
 
 
 func _ready():
-	contacts["Arson"] = 23
-	contacts["FlameBreath"] = BREATH_START
-	contacts["BreathKindle"] = 7
-	contacts["Fireball"] = 25
+	contacts["Arson"] = [23]
+	contacts["FlameBreath"] = [BREATH_START]
+	contacts["BreathKindle"] = [7]
+	contacts["Fireball"] = [25]
 	ink.shader = preload("ink.gdshader")
 	solar.shader = preload("solar.gdshader")
 	solar.set_shader_parameter("portrait", preload("res://SakuraMod/images/monsters/fourth_act/firey/firey.png"))
@@ -55,7 +54,6 @@ func begin(action: String, aim := Vector2.ZERO) -> bool:
 	if gather:
 		gather.queue_free()
 		gather = null
-	next_hit = 0
 	if clip == "FlameBreath":
 		target = to_local(aim)
 	elif clip != "BreathKindle" or previous != "FlameBreath":
@@ -102,14 +100,12 @@ func bolt_origin() -> Vector2:
 
 
 func contact(index: int) -> bool:
-	if clip != "FlameBreath":
-		return super.contact(index)
-	if index != next_hit or not super.contact(0):
+	if not super.contact(index):
 		return false
 	# The first strike lands on 16. Every additional strike releases the same
 	# eight-frame loop, regardless of how many Burns the battle has accumulated.
-	next_hit += 1
-	limit = BREATH_END - 1
+	if clip == "FlameBreath":
+		await_hit(BREATH_END, BREATH_END - BREATH_START)
 	return true
 
 
@@ -121,11 +117,11 @@ func finish():
 
 
 func _process(delta: float):
-	var step := windup_delta(delta)
-	if clip == "FlameBreath" and limit >= 0 and next_hit > 0 and cursor + step * FPS >= BREATH_END:
+	# A landed strike leaves the breath on its last frame, the same pose as the first.
+	if clip == "FlameBreath" and limit >= 0 and cursor >= BREATH_END:
 		cursor = BREATH_START
 		player.seek(cursor / FPS, true)
-	advance(step)
+	super._process(delta)
 
 
 func pose(frame: float):

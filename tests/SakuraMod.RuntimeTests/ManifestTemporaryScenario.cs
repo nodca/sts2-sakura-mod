@@ -25,7 +25,8 @@ internal static class ManifestTemporaryScenario
 
         var choice = await CombatScenarioContext.AddGeneratedCardToHandAsync<Choice>(combat, player);
         var manifestSelector = new TestCardSelector();
-        manifestSelector.PrepareToSelect([0]);
+        // Choice offers Remind first and Manifest second.
+        manifestSelector.PrepareToSelect([1]);
         manifestSelector.PrepareToSelect([0]);
         using (CardSelectCmd.UseSelector(manifestSelector))
         {
@@ -59,7 +60,11 @@ internal static class ManifestTemporaryScenario
         // Stabilize keeps its own contract even though no card offers it now.
         await CombatScenarioContext.EnqueueAndWaitAsync(new RuntimeFixtureAction(
             player,
-            choiceContext => manifested.Stabilize(choiceContext)));
+            _ =>
+            {
+                manifested.Stabilize();
+                return Task.CompletedTask;
+            }));
         assertions.True("stabilized_same_combat_identity", combat.ContainsCard(manifested));
         assertions.Equal("stabilized_temporary_removed", false, manifested.IsTemporary());
         assertions.True("stabilized_card_stays_in_hand", playerCombat.Hand.Cards.Contains(manifested));
@@ -83,13 +88,16 @@ internal static class ManifestTemporaryScenario
         var durabilityBeforeManifest = EnemyDurability();
         var secondChoice = await CombatScenarioContext.AddGeneratedCardToHandAsync<Choice>(combat, player);
         var secondManifestSelector = new TestCardSelector();
-        secondManifestSelector.PrepareToSelect([0]);
+        // Choice offers Remind first and Manifest second.
+        secondManifestSelector.PrepareToSelect([1]);
         secondManifestSelector.PrepareToSelect([0]);
         using (CardSelectCmd.UseSelector(secondManifestSelector))
         {
             await CombatScenarioContext.PlayCardAsync(secondChoice);
         }
-        assertions.Equal("manifest_into_hand_hits_random_enemy", 8, durabilityBeforeManifest - EnemyDurability());
+        // Choice's Manifest option also attacks.
+        assertions.Equal("manifest_into_hand_hits_random_enemy", 8 + secondChoice.DynamicVars.Damage.IntValue,
+            durabilityBeforeManifest - EnemyDurability());
 
         var forgottenTarget = await CombatScenarioContext.AddGeneratedCardToHandAsync<ClowSword>(combat, player);
         var durabilityBeforeGrant = EnemyDurability();
@@ -111,13 +119,33 @@ internal static class ManifestTemporaryScenario
                     Pile = PileType.Draw,
                     Position = CardPilePosition.Top,
                     AddTemporary = true
-                },
-                choiceContext);
+                });
             assertions.Equal("forgotten_in_draw_pile_does_not_hit", durabilityBeforeDraw, EnemyDurability());
             await CardPileCmd.Draw(choiceContext, 1, player, false);
         }));
         assertions.True("forgotten_spiral_drawn", drawnSpiral?.Pile?.Type == PileType.Hand && drawnSpiral.IsTemporary());
         assertions.Equal("drawn_forgotten_card_hits_random_enemy", 8, durabilityBeforeDraw - EnemyDurability());
+
+        // Any other route into hand counts once too: moved back by an effect, or copied by Mirror.
+        var durabilityBeforeReturn = EnemyDurability();
+        await CombatScenarioContext.EnqueueAndWaitAsync(new RuntimeFixtureAction(player, async _ =>
+        {
+            await CardPileCmd.Add(drawnSpiral!, PileType.Discard);
+            assertions.Equal("forgotten_leaving_hand_does_not_hit", durabilityBeforeReturn, EnemyDurability());
+            await SakuraActions.MoveExistingCardToHand(null, drawnSpiral!);
+        }));
+        assertions.Equal("returned_forgotten_card_hits_random_enemy", 8, durabilityBeforeReturn - EnemyDurability());
+
+        var durabilityBeforeCopy = EnemyDurability();
+        CardModel? copiedSpiral = null;
+        await CombatScenarioContext.EnqueueAndWaitAsync(new RuntimeFixtureAction(player, async _ =>
+        {
+            await CardPileCmd.Add(drawnSpiral!, PileType.Discard);
+            copiedSpiral = drawnSpiral!.CreateClone();
+            await CardPileCmd.AddGeneratedCardToCombat(copiedSpiral, PileType.Hand, player, CardPilePosition.Random);
+        }));
+        assertions.True("copied_card_keeps_forgotten", copiedSpiral?.Pile?.Type == PileType.Hand && copiedSpiral.IsTemporary());
+        assertions.Equal("copied_forgotten_card_hits_random_enemy", 8, durabilityBeforeCopy - EnemyDurability());
 
         var blockBeforeRecall = player.Creature.Block;
         IReadOnlyList<CardModel> recalled = [];

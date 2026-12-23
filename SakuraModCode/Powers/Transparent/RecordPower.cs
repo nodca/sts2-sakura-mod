@@ -41,8 +41,7 @@ public sealed class RecordPower : SakuraPowerModel
         {
             await SakuraGeneratedCardLifecycle.AddTemporaryGeneratedCardToHand(
                 card,
-                freeThisTurn: true,
-                choiceContext);
+                freeThisTurn: true);
         }
 
         await PowerCmd.Remove(this);

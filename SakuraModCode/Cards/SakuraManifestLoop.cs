@@ -82,7 +82,6 @@ public static class SakuraManifestLoop
 
                 await SakuraGeneratedCardLifecycle.AddManifestChoiceToCombat(
                     copy,
-                    context,
                     addTemporary: !stabilize);
                 manifested.Add(copy);
                 await AppearPower.AfterManifested(owner, copy);
@@ -118,7 +117,7 @@ public static class SakuraManifestLoop
             var card = SakuraGeneratedCardLifecycle.CreateCombatCardFromTemplate(owner, picked);
             if (i < upgradedCount)
                 SakuraGeneratedCardLifecycle.UpgradeToLevel(card, 1);
-            await SakuraGeneratedCardLifecycle.AddTemporaryGeneratedCardToHand(card, freeThisTurn: false, context);
+            await SakuraGeneratedCardLifecycle.AddTemporaryGeneratedCardToHand(card, freeThisTurn: false);
             added.Add(card);
         }
 
