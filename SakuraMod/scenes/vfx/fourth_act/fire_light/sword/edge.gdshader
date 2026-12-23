@@ -5,6 +5,9 @@ uniform bool blade;
 uniform bool polished;
 uniform float fire;
 uniform float gleam;
+// How much of the blade is free of its chains, from the point up, and a clock for its heat.
+uniform float bared;
+uniform float pulse;
 uniform float spent;
 
 void fragment() {
@@ -19,7 +22,13 @@ void fragment() {
         float band = .09*smoothstep(.37,.46,t) + .91*smoothstep(.46,.464,t) - smoothstep(.527,.531,t)
             + .65*(smoothstep(.55,.553,t) - smoothstep(.563,.565,t));
         col = mix(col,vec3(1.,.99,1.), (1. - UV.y)*band);
-        col = mix(col, vec3(1.,.39,.09), fire * (1. - UV.y) * .49);
+        // Red-hot at the edge of what is still bound, near white at the point.
+        float front = bared * 1.08 - (1. - UV.x);
+        float free = smoothstep(0., .02, front);
+        float wave = .5 + .5*sin(UV.x*26. + pulse*7.);
+        vec3 hot = mix(vec3(1.,.05,.01), vec3(1.,.30,.03), smoothstep(.05,.6,front + .05*wave));
+        col = mix(col, hot, fire * free * (1. - UV.y) * .92);
+        col = mix(col, vec3(1.,.80,.35), fire * free * smoothstep(.46,.47,t) * (1. - smoothstep(.53,.54,t)) * .85);
         col += vec3(1.,.65,.23)*fire*(1.-smoothstep(.03,.13,abs(UV.x - gleam)));
     }
     col *= mix(vec3(1.), vec3(.52,.57,.7), spent);

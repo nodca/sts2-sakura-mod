@@ -10,6 +10,7 @@ using MegaCrit.Sts2.Core.MonsterMoves;
 using MegaCrit.Sts2.Core.MonsterMoves.Intents;
 using MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine;
 using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.TestSupport;
 using SakuraMod.SakuraModCode.FourthAct.Water;
 using SakuraMod.SakuraModCode.FourthAct.Visuals;
 using SakuraMod.SakuraModCode.FourthAct.Water.Powers;
@@ -28,16 +29,15 @@ namespace SakuraMod.SakuraModCode.FourthAct.Water.Models;
 public sealed class WateryMonster : FourthActMonsterTemplate
 {
     private static readonly FourthActMove TidalDrawMove = new("TIDAL_DRAW", new(FourthActElement.Water, Cue.TidalPull,
-        Cue.BluntHit, Fx.TidalVortex, Fx.TidalDrain, RigClip: "TidalDraw"));
+        Cue.BluntHit, null, Fx.TidalDrain, RigClip: "TidalDraw"));
     private static readonly FourthActMove WaterDragonMove = new("WATER_DRAGON", new(FourthActElement.Water,
-        Cue.WaterEruption, Cue.HeavyHit, Fx.DragonRise, Fx.DragonSplash, TravelFx: Fx.WaterDragon,
+        Cue.WaterEruption, Cue.HeavyHit, null, Fx.DragonSplash,
         Shake: ShakeStrength.Medium, RigClip: "WaterDragon"));
-    // The echo starts at the first hit: no second charge wait before its flight.
+    // The echo starts at the first hit: no second cast cue, no second charge.
     private static readonly FourthActMove DragonEchoMove = new("DRAGON_ECHO",
-        WaterDragonMove.Presentation with { CastCue = null, CastFx = null, Charge = false, RigClip = "DragonEcho" });
+        WaterDragonMove.Presentation with { CastCue = null, Charge = false, RigClip = "DragonEcho" });
     private static readonly FourthActMove FloodMove = new("FLOOD", new(FourthActElement.Water, Cue.WaterStomp,
-        Cue.HeavyHit, Fx.FloodRise, Fx.FloodSurge, CastAnchor: FourthActFxAnchor.Feet,
-        ImpactAnchor: FourthActFxAnchor.Feet, Shake: ShakeStrength.Weak, RigClip: "Flood"));
+        Cue.HeavyHit, null, Fx.FloodSurge, ImpactAnchor: FourthActFxAnchor.Feet, Shake: ShakeStrength.Weak, RigClip: "Flood"));
 
     internal override string RigScene => "res://SakuraMod/scenes/vfx/fourth_act/water/watery/actor.tscn";
     internal override float DissolveDuration => 64 / 24f;
@@ -79,10 +79,11 @@ public sealed class WateryMonster : FourthActMonsterTemplate
         TidalRange.Maximum);
     private int CurrentDragon => AscensionHelper.GetValueIfAscension(AscensionLevel.DeadlyEnemies, DeadlyDragonDamage, DragonDamage);
     private int CurrentFlood => AscensionHelper.GetValueIfAscension(AscensionLevel.DeadlyEnemies, DeadlyFloodDamage, FloodDamage);
-    // The reservoir is the dragon's follow-up damage: the water layer rises and the rim
-    // brightens as it fills (full at 30 and 20 water).
-    internal override float AmbientLevel => 0.3f + 0.7f * Mathf.Min(1f, ReservoirTotal / 30f);
+    // The reservoir is the dragon's follow-up damage: the water on the floor rises and the rim
+    // brightens as it fills (full at 30 and 20 water). With none stored the floor is dry.
+    internal override float AmbientLevel => Mathf.Min(1f, ReservoirTotal / 30f);
     internal override float StandeeStateGlow => Mathf.Min(1f, ReservoirTotal / 20f);
+    private FourthActRigActor? Rig => FourthActRigActor.Find(Creature.GetCreatureNode());
     private int ReservoirTotal => Creature.GetPower<WaterReservoirPower>()?.Total ?? 0;
     private WaterReservoirPower Reservoir => Creature.GetPower<WaterReservoirPower>()
         ?? throw new InvalidOperationException("Watery requires its Reservoir power.");
@@ -92,6 +93,9 @@ public sealed class WateryMonster : FourthActMonsterTemplate
         foreach (var target in CombatState.Players.Select(static p => p.Creature).Where(static c => c.IsAlive))
         {
             var removed = target.Block;
+            // The whirlpool goes home as a stream, thicker for the block it carries (full at 20).
+            if (!TestMode.IsOn && target.GetCreatureNode() is { } struck)
+                Rig?.Send("draw_back", struck.VfxSpawnPosition, Mathf.Min(1f, removed / 20f));
             await CreatureCmd.LoseBlock(new ThrowingPlayerChoiceContext(), target, removed, Creature);
             Reservoir.Add(target, removed);
         }
@@ -105,6 +109,9 @@ public sealed class WateryMonster : FourthActMonsterTemplate
             var water = Reservoir.For(target);
             if (water <= 0) continue;
             var command = DamageCmd.Attack(water).FromMonster(this).TargetingFiltered([target]);
+            // The rig's next dragon is as big as the water it is made of (full at 20).
+            if (!TestMode.IsOn)
+                Rig?.Send("store", Mathf.Min(1f, water / 20f));
             await AttackAsync(DragonEchoMove.Id, command, aim: target);
             var unblocked = command.Results.SelectMany(static hit => hit).Sum(static result => result.UnblockedDamage);
             Reservoir.Consume(target, unblocked);
@@ -114,6 +121,10 @@ public sealed class WateryMonster : FourthActMonsterTemplate
     private async Task Flood(IReadOnlyList<Creature> targets)
     {
         await AttackAsync(DamageCmd.Attack(CurrentFlood).FromMonster(this));
+        // What she had stored rolls home and stands up around her (full at 30).
+        var stored = CombatState.Players.Select(static p => p.Creature).Where(static c => c.IsAlive).Sum(Reservoir.For);
+        if (!TestMode.IsOn && stored > 0)
+            Rig?.Send("gather", Mathf.Min(1f, stored / 30f));
         foreach (var target in CombatState.Players.Select(static p => p.Creature).Where(static c => c.IsAlive).ToList())
         {
             var water = Reservoir.For(target);

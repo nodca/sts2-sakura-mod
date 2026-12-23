@@ -163,18 +163,18 @@ public sealed class FourthActDefinitionContractSuite
         return data;
     }
 
-    // Only the Libra pans are still drawn from a picture; a rig draws the whole enemy itself.
+    // A rig draws the whole enemy itself.
     [Fact]
-    public void EveryMonsterButTheLibraPansIsDrawnByItsRig()
+    public void EveryMonsterIsDrawnByItsRig()
     {
         foreach (var type in FourthActRouteCatalog.MonsterTypes.Append(typeof(ClassicTheNothingMonster)))
         {
             var monster = (FourthActMonsterTemplate)Activator.CreateInstance(type)!;
-            Assert.Equal(type == typeof(LibraPanMonster), monster.CustomVisualsPath is not null);
+            Assert.Null(monster.CustomVisualsPath);
         }
     }
 
-    // A picture left here ships in the package, so it must be a rig's paint or a Libra part.
+    // A picture left here ships in the package, so it must be a rig's paint.
     [Fact]
     public void EveryShippedMonsterPictureIsDrawn()
     {
@@ -187,7 +187,7 @@ public sealed class FourthActDefinitionContractSuite
                      SearchOption.AllDirectories))
         {
             var path = "res://SakuraMod/" + Path.GetRelativePath(mod, file).Replace('\\', '/');
-            Assert.True(LibraEnemyAssets.All.Contains(path) || painted.Contains(path, StringComparison.Ordinal), path);
+            Assert.True(painted.Contains(path, StringComparison.Ordinal), path);
         }
     }
 

@@ -1,5 +1,6 @@
 using Godot;
 using MegaCrit.Sts2.Core.Assets;
+using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
@@ -38,7 +39,7 @@ internal sealed class FourthActRigActor(Node2D actor)
         return actor is not null && actor.HasMethod("begin") && actor.IsProcessing() ? new(actor) : null;
     }
 
-    internal static FourthActRigActor? Cast(FourthActMonsterTemplate monster, string? clip)
+    internal static FourthActRigActor? Cast(FourthActMonsterTemplate monster, string? clip, Creature? target = null)
     {
         if (clip is null || TestMode.IsOn)
             return null;
@@ -46,8 +47,12 @@ internal sealed class FourthActRigActor(Node2D actor)
         {
             if (Find(monster.Creature.GetCreatureNode()) is not { } rig)
                 return null;
-            var aim = monster.CombatState?.Players.FirstOrDefault(p => p.Creature.IsAlive)?.Creature.GetCreatureNode();
-            return rig.Begin(clip, aim?.VfxSpawnPosition ?? Vector2.Zero) ? rig : null;
+            var struck = target is not null ? [target]
+                : monster.CombatState?.Players.Select(static p => p.Creature).Where(static c => c.IsAlive) ?? [];
+            var nodes = struck.Select(static c => c.GetCreatureNode()).OfType<NCreature>().ToArray();
+            var points = nodes.Select(static node => node.VfxSpawnPosition).ToArray();
+            rig.Send("face", points, nodes.Select(static node => node.GetBottomOfHitbox()).ToArray());
+            return rig.Begin(clip, points.FirstOrDefault()) ? rig : null;
         }
         catch (Exception exception)
         {

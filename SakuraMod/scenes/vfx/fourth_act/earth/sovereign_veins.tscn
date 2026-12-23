@@ -1,0 +1,22 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://SakuraMod/scenes/vfx/fourth_act/earth/earthy/sovereign_veins.gd" id="1_script"]
+
+[sub_resource type="Shader" id="Shader_level"]
+code = "shader_type canvas_item;
+// Only carries the monster's level to the script, which decides how far the veins reach.
+uniform float level = 0.0;
+"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_level"]
+shader = SubResource("Shader_level")
+shader_parameter/level = 0.0
+
+[node name="SovereignVeins" type="Node2D"]
+material = SubResource("ShaderMaterial_level")
+script = ExtResource("1_script")
+metadata/contact_time = 0.0
+metadata/lifetime = 0.0
+metadata/ambient_layer = "behind"
+metadata/ambient_anchor = "feet"
+metadata/ambient_fills = true

@@ -1,10 +1,22 @@
-[gd_scene load_steps=12 format=3 uid="uid://be1f8iyeahcvo"]
+[gd_scene load_steps=17 format=3 uid="uid://be1f8iyeahcvo"]
 
 [ext_resource type="Texture2D" uid="uid://cmp88y4op0ioq" path="res://SakuraMod/images/charui/chibi_combat/layers/body_core_completed.png" id="1_body"]
 [ext_resource type="Texture2D" uid="uid://bwlyxd3airs2b" path="res://SakuraMod/images/charui/chibi_combat/layers/wand_completed_regenerated.png" id="2_wand"]
 [ext_resource type="Texture2D" uid="uid://bqaa5euc5848t" path="res://SakuraMod/images/charui/chibi_combat/layers/screen_right_arm.png" id="3_right_arm"]
 [ext_resource type="Texture2D" uid="uid://b4debi2txp0td" path="res://SakuraMod/images/charui/chibi_combat/layers/head.png" id="4_head"]
 [ext_resource type="Texture2D" uid="uid://ce37qe3d45862" path="res://SakuraMod/images/charui/chibi_combat/layers/screen_left_arm.png" id="5_left_arm"]
+[ext_resource type="Texture2D" path="res://SakuraMod/images/charui/chibi_combat/layers/hat.png" id="6_hat"]
+[ext_resource type="Texture2D" path="res://SakuraMod/images/charui/chibi_combat/layers/hat_wing.png" id="7_hat_wing"]
+[ext_resource type="Shader" path="res://SakuraMod/scenes/charui/chibi_hat.gdshader" id="8_hat_sway"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_hat"]
+shader = ExtResource("8_hat_sway")
+
+[sub_resource type="QuadMesh" id="QuadMesh_hat"]
+size = Vector2(420, 270)
+center_offset = Vector3(610, 135, 0)
+subdivide_width = 104
+subdivide_depth = 67
 
 [sub_resource type="Animation" id="Animation_primary_reset"]
 resource_name = "RESET"
@@ -363,6 +375,16 @@ position = Vector2(5, -145)
 [node name="Head" type="Sprite2D" parent="CharacterRoot/ChestAttachmentRoot/HeadRoot"]
 position = Vector2(-632, -352)
 texture = ExtResource("4_head")
+centered = false
+
+[node name="Hat" type="MeshInstance2D" parent="CharacterRoot/ChestAttachmentRoot/HeadRoot/Head"]
+material = SubResource("ShaderMaterial_hat")
+mesh = SubResource("QuadMesh_hat")
+texture = ExtResource("6_hat")
+
+[node name="HatWing" type="Sprite2D" parent="CharacterRoot/ChestAttachmentRoot/HeadRoot/Head"]
+position = Vector2(512, 78)
+texture = ExtResource("7_hat_wing")
 centered = false
 
 [node name="ScreenLeftArmDrawRoot" type="Node2D" parent="CharacterRoot/ChestAttachmentRoot"]

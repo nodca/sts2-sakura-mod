@@ -93,16 +93,10 @@ public static class SakuraStandeeVisuals
 
     // The rig mounts under this sprite and draws the whole enemy, so the sprite has no picture:
     // it only gives the rig its scale, its material and the standard hitbox layout.
-    internal static NCreatureVisuals CreateFourthActEnemy(string label)
-    {
-        var visuals = Create(StandardLayout(null, label, CombatVisualScale), animate: false);
-        // RitsuLib must bind to the standee rather than a temporary effect.
-        visuals.AddChild(new AnimationPlayer { Name = "AnimationPlayer" });
-        return visuals;
-    }
+    internal static NCreatureVisuals CreateFourthActEnemy(string label) =>
+        CreateFourthActEnemy(StandardLayout(null, label, CombatVisualScale));
 
-    internal static NCreatureVisuals CreateStatic(
-        string visualPath,
+    internal static NCreatureVisuals CreateFourthActEnemy(
         string label,
         float scale,
         Vector2 visualPosition,
@@ -111,8 +105,16 @@ public static class SakuraStandeeVisuals
         Vector2 intentPosition,
         Vector2 orbPosition,
         Vector2 talkPosition) =>
-        Create(new StandeeSpec(visualPath, label, scale, visualPosition, bounds, centerPosition,
-            intentPosition, orbPosition, talkPosition), animate: false);
+        CreateFourthActEnemy(new StandeeSpec(null, label, scale, visualPosition, bounds, centerPosition,
+            intentPosition, orbPosition, talkPosition));
+
+    private static NCreatureVisuals CreateFourthActEnemy(StandeeSpec layout)
+    {
+        var visuals = Create(layout, animate: false);
+        // RitsuLib must bind to the standee rather than a temporary effect.
+        visuals.AddChild(new AnimationPlayer { Name = "AnimationPlayer" });
+        return visuals;
+    }
 
     internal static NCreatureVisuals Create(StandeeSpec spec) => Create(spec, animate: true);
 

@@ -1137,8 +1137,7 @@ internal static class RuntimeSmokeScenario
             assertions.True($"external_audio_{name}_not_packed",
                 !ResourceLoader.Exists($"{MainFile.ResPath}/{relativePath}"), relativePath);
         }
-        for (var index = 0; index < LibraEnemyAssets.All.Count; index++)
-            resources[$"libra_enemy_{index}"] = LibraEnemyAssets.All[index];
+        resources["libra_scale"] = LibraEnemyAssets.ScaleScene;
 
         var windyAssets = ModelDb.Encounter<WindyEncounter>().AssetProfile;
         for (var index = 0; index < windyAssets.MapNodeAssetPaths!.Length; index++)

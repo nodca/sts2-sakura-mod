@@ -25,13 +25,11 @@ namespace SakuraMod.SakuraModCode.FourthAct.Water.Models;
 public sealed class RainMonster : FourthActMonsterTemplate
 {
     private static readonly FourthActMove DownpourMove = new("DOWNPOUR", new(FourthActElement.Water, Cue.WaterWave,
-        Cue.BluntHit, Fx.RainCloud, Fx.DownpourSplash, CastAnchor: FourthActFxAnchor.Head,
-        ImpactAnchor: FourthActFxAnchor.Feet, RigClip: "Downpour"));
+        Cue.BluntHit, ImpactFx: Fx.DownpourSplash, ImpactAnchor: FourthActFxAnchor.Feet, RigClip: "Downpour"));
     private static readonly FourthActMove CloudCoverMove = new("CLOUD_COVER", new(FourthActElement.Water,
-        Cue.WaterWave, ImpactFx: Fx.CloudVeil, RigClip: "CloudCover"));
+        Cue.WaterWave, ImpactFx: Fx.Drench, ImpactAnchor: FourthActFxAnchor.Feet, RigClip: "CloudCover"));
     private static readonly FourthActMove FloodMove = new("FLOOD", new(FourthActElement.Water, Cue.WaterEruption,
-        Cue.HeavyHit, Fx.FloodRise, Fx.FloodCrash, TravelFx: Fx.FloodWave, CastAnchor: FourthActFxAnchor.Feet,
-        ImpactAnchor: FourthActFxAnchor.Feet, Shake: ShakeStrength.Medium, RigClip: "Flood"));
+        Cue.HeavyHit, ImpactFx: Fx.FloodCrash, ImpactAnchor: FourthActFxAnchor.Feet, Shake: ShakeStrength.Medium, RigClip: "Flood"));
 
     internal override string RigScene => "res://SakuraMod/scenes/vfx/fourth_act/water/rain/actor.tscn";
     internal override float DissolveDuration => 60 / 24f;
@@ -68,6 +66,7 @@ public sealed class RainMonster : FourthActMonsterTemplate
     {
         await CreatureCmd.GainBlock(Creature, AscensionHelper.GetValueIfAscension(AscensionLevel.DeadlyEnemies, DeadlyCoverBlock, CoverBlock), ValueProp.Move, null, false);
         await PowerCmd.Apply<DrenchedPower>(new ThrowingPlayerChoiceContext(), CombatState.Players.Where(static p => p.Creature.IsAlive).Select(static p => p.Creature), 1, Creature, null, false);
-    }, [Creature]);
+        // Her own cloud is the rig's; the scene soaks everyone she drenched.
+    }, CombatState.Players.Where(static p => p.Creature.IsAlive).Select(static p => p.Creature));
     private Task Hit(IReadOnlyList<Creature> targets, int damage) => AttackAsync(DamageCmd.Attack(damage).FromMonster(this));
 }

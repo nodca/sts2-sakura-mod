@@ -27,6 +27,8 @@ shader = ExtResource("shader")
 shader_parameter/night_progress = 0.0
 shader_parameter/moon_center = Vector2(0.5816100443131462, 0.21385542168674698)
 shader_parameter/moon_radius = 16.0
+shader_parameter/loom_center = Vector2(0.532, 0.262)
+shader_parameter/totality = 0.0
 shader_parameter/cloud_noise = SubResource("clouds")
 shader_parameter/night_2 = ExtResource("night_2")
 shader_parameter/night_3 = ExtResource("night_3")
@@ -38,7 +40,7 @@ shader_parameter/moon = ExtResource("moon")
 [node name="TsukimineEclipse" type="Control"]
 mouse_filter = 2
 
-[node name="EternalNightOverlay" type="TextureRect" parent="."]
+[node name="EternalNightOverlay" type="TextureRect" parent="." groups=["eternal_night"]]
 unique_name_in_owner = true
 material = SubResource("eclipse")
 offset_left = -1354.0

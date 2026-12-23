@@ -59,7 +59,7 @@ internal static class FourthActCombatFeedbackVisuals
             session.PlayWindWallImpact();
     }
 
-    // A scene that flies from one creature to another (sleep powder); returns once it lands.
+    // A scene that flies from one creature to another (sleep powder, Micro Light); returns once it lands.
     public static async Task PlayTransferAsync(Creature source, Creature target, FourthActFxId fx)
     {
         if (FourthActFxPlayer.SpawnToward(fx, source, FourthActFxAnchor.Center, target) is { } arrival)
@@ -84,7 +84,6 @@ internal static class FourthActCombatFeedbackVisuals
         private TextureRect? _eternalNightOverlay;
         private ShaderMaterial? _eternalNightMaterial;
         private TsukimineEclipseVisuals? _eclipse;
-        private Node2D? _darkContour;
         private Tween? _impactTween;
         private Tween? _nightTween;
         private bool _disposed;
@@ -112,16 +111,13 @@ internal static class FourthActCombatFeedbackVisuals
 
         private void OnPowerApplied(PowerModel power) => RefreshFor(power);
         private void OnPowerIncreased(PowerModel power, int _, bool __) => RefreshFor(power);
-        private void OnPowerDecreased(PowerModel power, bool _) => RefreshFor(power, animateLoss: true);
+        private void OnPowerDecreased(PowerModel power, bool _) => RefreshFor(power);
         private void OnPowerRemoved(PowerModel power) => RefreshFor(power);
 
-        private void RefreshFor(PowerModel power, bool animateLoss = false)
+        private void RefreshFor(PowerModel power)
         {
             if (power is not WindWallPower and not DarknessPower)
                 return;
-            // Darkness lost (Micro Light): the light pierces the veil.
-            if (animateLoss && power is DarknessPower)
-                FourthActFxPlayer.SpawnAt(FourthActFxId.VeilPierce, _creature);
             RefreshPersistent();
         }
 
@@ -136,7 +132,7 @@ internal static class FourthActCombatFeedbackVisuals
             else
                 FreeNode(ref _windWall);
 
-            // The Dark's veil is its catalog ambient layer; the session owns the night and corona.
+            // The night in the painting shows The Dark's layers.
             if (_creature.Monster is not DarkMonster)
                 return;
             RefreshEternalNight(animateNight);
@@ -153,8 +149,6 @@ internal static class FourthActCombatFeedbackVisuals
             var current = _eternalNightMaterial!
                 .GetShaderParameter(FourthActCombatBackgrounds.EternalNightProgressParameterName)
                 .AsSingle();
-            if (target == DarkEnemyRules.DarknessMaximum || current > DarkEnemyRules.DarknessMaximum - 1f)
-                EnsureDarkContour();
 
             _eternalNightOverlay!.Visible = target > 0 || current > 0.001f;
             if (!animate
@@ -209,14 +203,6 @@ internal static class FourthActCombatFeedbackVisuals
                     FourthActCombatBackgrounds.EternalNightProgressParameterName,
                     progress);
             }
-            if (_darkContour is not null && GodotObject.IsInstanceValid(_darkContour))
-            {
-                _darkContour.Modulate = new Color(
-                    1f,
-                    1f,
-                    1f,
-                    Mathf.Clamp(progress - (DarkEnemyRules.DarknessMaximum - 1f), 0f, 1f));
-            }
         }
 
         private void CompleteEternalNightTransition(float target)
@@ -226,23 +212,6 @@ internal static class FourthActCombatFeedbackVisuals
             {
                 _eternalNightOverlay.Visible = false;
             }
-            if (target < DarkEnemyRules.DarknessMaximum)
-                FreeNode(ref _darkContour);
-        }
-
-        // At full Darkness: a slow violet corona around The Dark (alpha follows the night).
-        private void EnsureDarkContour()
-        {
-            if (_darkContour is not null)
-                return;
-
-            _darkContour = FourthActFxPlayer.Instantiate(FourthActFxId.DarkCorona);
-            if (_darkContour is null)
-                return;
-            _darkContour.Name = "EternalNightDarkCorona";
-            _darkContour.Modulate = new Color(1f, 1f, 1f, 0f);
-            _darkContour.ZIndex = -1;
-            _root.AddChild(_darkContour);
         }
 
         public void PlayWindWallImpact()
@@ -316,7 +285,6 @@ internal static class FourthActCombatFeedbackVisuals
                 _eternalNightOverlay.Visible = _eclipse is not null;
             if (_eclipse is not null && GodotObject.IsInstanceValid(_eclipse))
                 _eclipse.StopAmbient();
-            FreeNode(ref _darkContour);
             FreeNode(ref _wallImpact);
             _eternalNightMaterial = null;
             _eternalNightOverlay = null;

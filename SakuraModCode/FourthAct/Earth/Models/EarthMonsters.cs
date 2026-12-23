@@ -13,6 +13,7 @@ using MegaCrit.Sts2.Core.MonsterMoves.Intents;
 using MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.TestSupport;
 using MegaCrit.Sts2.Core.ValueProps;
 using SakuraMod.SakuraModCode.Character;
 using SakuraMod.SakuraModCode.Extensions;
@@ -31,13 +32,13 @@ public sealed class ShadowMonster : FourthActMonsterTemplate
     private static readonly FourthActMove ShadowEchoMove = new("SHADOW_ECHO", new(FourthActElement.Dark,
         Charge: false));
     private static readonly FourthActMove ShadowClawsMove = new("SHADOW_CLAWS", new(FourthActElement.Dark,
-        Cue.ShadowClaws, Cue.SlashHit, Fx.ShadowClawGather, ImpactCycle: [Fx.ShadowRakeDown, Fx.ShadowRakeUp], RigClip: "ShadowClaws"));
+        Cue.ShadowClaws, Cue.SlashHit, ImpactFx: Fx.ShadowClaw, ImpactAnchor: FourthActFxAnchor.Feet, RigClip: "ShadowClaws"));
     private static readonly FourthActMove ShadowBiteMove = new("SHADOW_BITE", new(FourthActElement.Dark,
-        Cue.ShadowBite, Cue.BluntHit, Fx.ShadowEyes, Fx.ShadowFangs, CastAnchor: FourthActFxAnchor.Head, RigClip: "ShadowBite"));
+        Cue.ShadowBite, Cue.BluntHit, ImpactFx: Fx.ShadowMaw, ImpactAnchor: FourthActFxAnchor.Feet, RigClip: "ShadowBite"));
     private static readonly FourthActMove ShadowVeilMove = new("SHADOW_VEIL", new(FourthActElement.Dark,
-        Cue.ShadowVeil, ImpactFx: Fx.ShadowVeilMist, ImpactAnchor: FourthActFxAnchor.Feet, RigClip: "ShadowVeil"));
+        Cue.ShadowVeil, RigClip: "ShadowVeil"));
     private static readonly FourthActMove ShadowSurgeMove = new("SHADOW_SURGE", new(FourthActElement.Dark,
-        Cue.ShadowSurge, ImpactFx: Fx.ShadowSurgeFlame, ImpactAnchor: FourthActFxAnchor.Feet, RigClip: "ShadowSurge"));
+        Cue.ShadowSurge, RigClip: "ShadowSurge"));
 
     internal override FourthActElement Element => FourthActElement.Dark;
     internal override FourthActFxId? Ambient => FourthActFxId.ShadowPool;
@@ -127,7 +128,8 @@ public sealed class ShadowMonster : FourthActMonsterTemplate
             var (damage, hits) = EchoAttack(lastCard, IsDeadly);
             await AttackAsync(
                 lastCard == CardType.Attack ? ShadowClawsMove.Id : ShadowBiteMove.Id,
-                DamageCmd.Attack(damage).FromMonster(this).WithHitCount(hits).TargetingFiltered([player.Creature]));
+                DamageCmd.Attack(damage).FromMonster(this).WithHitCount(hits).TargetingFiltered([player.Creature]),
+                aim: player.Creature);
             if (!Creature.IsAlive)
                 return;
 
@@ -164,14 +166,12 @@ public sealed class ShadowMonster : FourthActMonsterTemplate
 
 public sealed class WoodMonster : FourthActMonsterTemplate
 {
-    // Variant: 0/1/2 by the target's Rooted (exhausted) count.
+    // The rig grows both moves; only the roots that tighten on a player are a scene of their own.
     private static readonly FourthActMove TwiningStrikeMove = new("TWINING_STRIKE", new(FourthActElement.Wood,
-        Cue.WoodLash, Cue.BluntHit, Fx.VineSprout, CastAnchor: FourthActFxAnchor.Feet,
-        ImpactAnchor: FourthActFxAnchor.Feet, ImpactCycle: [Fx.VineSnareSmall, Fx.VineSnareMedium, Fx.VineSnareLarge],
+        Cue.WoodLash, Cue.BluntHit, ImpactFx: Fx.RootSnare, ImpactAnchor: FourthActFxAnchor.Feet,
         RigClip: "TwiningStrike"));
     private static readonly FourthActMove VitalSproutMove = new("VITAL_SPROUT", new(FourthActElement.Wood,
-        Cue.WoodGrow, CastFx: Fx.LeafSwirl, ImpactFx: Fx.SproutBloom, ImpactAnchor: FourthActFxAnchor.Feet,
-        RigClip: "VitalSprout"));
+        Cue.WoodGrow, RigClip: "VitalSprout"));
 
     internal override FourthActElement Element => FourthActElement.Wood;
     internal override FourthActFxId? Ambient => FourthActFxId.FallingLeaves;
@@ -229,11 +229,14 @@ public sealed class WoodMonster : FourthActMonsterTemplate
         {
             var count = WoodRootedPower.GetRootedCount(player);
             var damage = EarthEnemyRules.WoodStrikeDamage(count, IsDeadly);
+            // How many roots come, and how high, follows this player's exhaust pile.
+            if (!TestMode.IsOn)
+                FourthActRigActor.Find(Creature.GetCreatureNode())?.Send("thicken", SnareTier(count));
             await AttackAsync(
                 DamageCmd.Attack(damage)
                     .FromMonster(this)
                     .TargetingFiltered([player.Creature]),
-                SnareTier(count));
+                aim: player.Creature);
         }
     }
 
@@ -243,29 +246,28 @@ public sealed class WoodMonster : FourthActMonsterTemplate
         var str = IsDeadly ? EarthEnemyRules.WoodSproutA9Strength : EarthEnemyRules.WoodSproutStrength;
         await CreatureCmd.GainBlock(Creature, block, ValueProp.Move, null, false);
         await PowerCmd.Apply<StrengthPower>(new ThrowingPlayerChoiceContext(), Creature, str, Creature, null, false);
-    }, [Creature]);
+    });
 }
 
 public sealed class EarthyMonster : FourthActMonsterTemplate
 {
-    // Variant: 0/1/2 by the target's Sediment.
     private static readonly FourthActMove TremorMove = new("TREMOR", new(FourthActElement.Earth, Cue.EarthStomp,
-        Cue.HeavyHit, Fx.GroundShock, CastAnchor: FourthActFxAnchor.Feet, ImpactAnchor: FourthActFxAnchor.Feet,
-        Shake: ShakeStrength.Weak, ImpactCycle: [Fx.FissureSmall, Fx.FissureMedium, Fx.FissureLarge], RigClip: "Tremor"));
+        Cue.HeavyHit, ImpactFx: Fx.Fissure, ImpactAnchor: FourthActFxAnchor.Feet, Shake: ShakeStrength.Weak,
+        RigClip: "Tremor"));
     private static readonly FourthActMove RockfallMove = new("ROCKFALL", new(FourthActElement.Earth, Cue.RockAttack,
-        Cue.BluntHit, Fx.DebrisLift, Shake: ShakeStrength.VeryWeak, ImpactCycle: [Fx.RockDropA, Fx.RockDropB],
-        RigClip: "Rockfall"));
+        Cue.BluntHit, ImpactFx: Fx.RockShatter, Shake: ShakeStrength.VeryWeak, RigClip: "Rockfall"));
     private static readonly FourthActMove RockfallChargeMove = new("ROCKFALL_CHARGE", new(FourthActElement.Earth,
-        Cue.EarthCharge, ImpactFx: Fx.EarthArmor, Charge: false, RigClip: "RockfallCharge"));
+        Cue.EarthCharge, Charge: false, RigClip: "RockfallCharge"));
     private static readonly FourthActMove LandslideMove = new("LANDSLIDE", new(FourthActElement.Earth, Cue.EarthPlow,
-        Cue.LandslideSlam, Fx.DustChurn, Fx.LandslideBurst, TravelFx: Fx.LandslideWave,
-        CastAnchor: FourthActFxAnchor.Feet, ImpactAnchor: FourthActFxAnchor.Feet, Shake: ShakeStrength.Strong,
-        HitStop: true, RigClip: "Landslide"));
+        Cue.LandslideSlam, ImpactFx: Fx.LandslideCrush, ImpactAnchor: FourthActFxAnchor.Feet,
+        Shake: ShakeStrength.Strong, HitStop: true, RigClip: "Landslide"));
 
     internal override string RigScene => "res://SakuraMod/scenes/vfx/fourth_act/earth/earthy/actor.tscn";
     internal override float DissolveDuration => 64 / 24f;
     internal override FourthActElement Element => FourthActElement.Earth;
-    internal override FourthActFxId? Ambient => FourthActFxId.SovereignDust;
+    internal override FourthActFxId? Ambient => FourthActFxId.SovereignVeins;
+    // The gold in the floor creeps towards the players as the coming Tremor grows.
+    internal override float AmbientLevel => 0.25f + 0.75f * StandeeStateGlow;
     internal override IReadOnlyList<FourthActMove> Moves => [TremorMove, RockfallMove, RockfallChargeMove,
         LandslideMove];
 
@@ -327,11 +329,14 @@ public sealed class EarthyMonster : FourthActMonsterTemplate
         {
             var sediment = sedimentPower?.GetSediment(player.Creature) ?? 0;
             var damage = EarthEnemyRules.EarthyTremorDamage(sediment, IsDeadly);
+            // How wide the floor splits, and how high the stone stands, follows this player's Sediment.
+            if (!TestMode.IsOn)
+                FourthActRigActor.Find(Creature.GetCreatureNode())?.Send("deepen", FissureTier(sediment));
             await AttackAsync(
                 DamageCmd.Attack(damage)
                     .FromMonster(this)
                     .TargetingFiltered([player.Creature]),
-                FissureTier(sediment));
+                aim: player.Creature);
         }
     }
 
@@ -361,6 +366,7 @@ public sealed class EarthyMonster : FourthActMonsterTemplate
             if (discard?.Cards.LastOrDefault() is { } topCard)
             {
                 await EarthCombatRules.MarkBuried(topCard);
+                FourthActFxPlayer.SpawnAt(Fx.CardBurial, player.Creature, FourthActFxAnchor.Feet);
             }
         }
     }

@@ -6,6 +6,7 @@
 [ext_resource type="Shader" path="res://SakuraMod/scenes/charui/clear_dress/dress.gdshader" id="dress"]
 [ext_resource type="Shader" path="res://SakuraMod/scenes/charui/clear_dress/arm_join.gdshader" id="arm_join"]
 [ext_resource type="Texture2D" path="res://SakuraMod/scenes/charui/clear_dress/art/base.png" id="base"]
+[ext_resource type="Texture2D" path="res://SakuraMod/scenes/charui/clear_dress/art/hat.png" id="hat"]
 [ext_resource type="Texture2D" path="res://SakuraMod/scenes/charui/clear_dress/art/collar.png" id="collar"]
 [ext_resource type="Texture2D" path="res://SakuraMod/scenes/charui/clear_dress/art/legs.png" id="legs"]
 [ext_resource type="Texture2D" path="res://SakuraMod/scenes/charui/clear_dress/art/palm.png" id="palm"]
@@ -28,6 +29,17 @@ size = Vector2(800, 1280)
 center_offset = Vector3(400, 736, 0)
 subdivide_width = 99
 subdivide_depth = 159
+
+[sub_resource type="ShaderMaterial" id="matHat"]
+resource_local_to_scene = true
+shader = ExtResource("dress")
+shader_parameter/piece = 3
+
+[sub_resource type="QuadMesh" id="meshHat"]
+size = Vector2(256, 160)
+center_offset = Vector3(464, 188, 0)
+subdivide_width = 63
+subdivide_depth = 39
 
 [sub_resource type="ShaderMaterial" id="matCollar"]
 resource_local_to_scene = true
@@ -178,6 +190,11 @@ scale = Vector2(0.93, 0.93)
 material = SubResource("matBody")
 mesh = SubResource("meshBody")
 texture = ExtResource("base")
+
+[node name="Hat" type="MeshInstance2D" parent="Canvas"]
+material = SubResource("matHat")
+mesh = SubResource("meshHat")
+texture = ExtResource("hat")
 
 [node name="Staff" type="Node2D" parent="Canvas"]
 

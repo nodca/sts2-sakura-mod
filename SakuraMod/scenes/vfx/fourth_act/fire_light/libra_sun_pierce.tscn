@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://SakuraMod/scenes/vfx/fourth_act/fire_light/libra/pierce.gd" id="1_script"]
+
+[node name="LibraSunPierce" type="Node2D"]
+script = ExtResource("1_script")
+metadata/contact_time = 0.0
+metadata/lifetime = 0.9

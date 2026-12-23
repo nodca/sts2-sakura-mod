@@ -25,14 +25,14 @@ namespace SakuraMod.SakuraModCode.FourthAct.Water.Models;
 public sealed class FreezeMonster : FourthActMonsterTemplate
 {
     private static readonly FourthActMove HeavyStrikeMove = new("HEAVY_STRIKE", new(FourthActElement.Ice,
-        Cue.FrostCast, Cue.HeavyHit, Fx.IceGather, ImpactCycle: [Fx.IceSpikeA, Fx.IceSpikeB], RigClip: "HeavyStrike"));
+        Cue.FrostCast, Cue.HeavyHit, ImpactFx: Fx.IceLance, ImpactAnchor: FourthActFxAnchor.Feet, RigClip: "HeavyStrike"));
     private static readonly FourthActMove ColdBlowMove = new("COLD_BLOW", new(FourthActElement.Ice, Cue.FrostCast,
-        Cue.BluntHit, Fx.FrostGather, Fx.FrostBlast, RigClip: "ColdBlow"));
+        Cue.BluntHit, ImpactFx: Fx.FrostBloom, ImpactAnchor: FourthActFxAnchor.Feet, RigClip: "ColdBlow"));
     private static readonly FourthActMove IceFormationMove = new("ICE_FORMATION", new(FourthActElement.Ice,
-        Cue.IceForm, ImpactFx: Fx.IceWall, ImpactAnchor: FourthActFxAnchor.Feet, RigClip: "IceFormation"));
+        Cue.IceForm, RigClip: "IceFormation"));
 
     internal override FourthActElement Element => FourthActElement.Ice;
-    internal override FourthActFxId? Ambient => FourthActFxId.FrostMist;
+    internal override FourthActFxId? Ambient => FourthActFxId.FrostGround;
     internal override IReadOnlyList<FourthActMove> Moves => [HeavyStrikeMove, ColdBlowMove, IceFormationMove];
 
     private bool _isHeavyStriking;

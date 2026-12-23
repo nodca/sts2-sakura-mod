@@ -3,6 +3,7 @@ using SakuraMod.SakuraModCode.FourthAct.Water.Models;
 using SakuraMod.SakuraModCode.FourthAct.Water.Encounters;
 using SakuraMod.SakuraModCode.FourthAct.Water.Powers;
 using SakuraMod.SakuraModCode.FourthAct.Visuals;
+using SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation;
 using SakuraMod.SakuraModCode.Character;
 using SakuraMod.SakuraModCode.Cards;
 using MegaCrit.Sts2.Core.Rooms;
@@ -80,6 +81,85 @@ public sealed class WaterEnemyContractSuite
             }
         }
         Assert.True(bytes < 2_000_000);
+    }
+
+    [Fact]
+    public void FreezePlantsOneLancePerHitAndRaisesHerRampartFromTheRig()
+    {
+        var actor = new FreezeMonster();
+        var heavy = actor.Presentation("HEAVY_STRIKE");
+        Assert.Equal(FourthActFxId.IceLance, heavy.ImpactFx);
+        Assert.Equal(FourthActFxId.FrostBloom, actor.Presentation("COLD_BLOW").ImpactFx);
+        // Both are drawn from the floor up.
+        Assert.Equal(FourthActFxAnchor.Feet, heavy.ImpactAnchor);
+        Assert.Equal(FourthActFxAnchor.Feet, actor.Presentation("COLD_BLOW").ImpactAnchor);
+        // The rig owns its cues, so an impact scene here would never play.
+        Assert.Null(actor.Presentation("ICE_FORMATION").ImpactFx);
+
+        var script = File.ReadAllText(RegressionTestHarness.FindRepoFile(
+            "SakuraMod/scenes/vfx/fourth_act/water/freeze/lance_hit.gd"));
+        var plants = script[script.IndexOf("const PLANTS", StringComparison.Ordinal)..];
+        plants = plants[..plants.IndexOf("\n]", StringComparison.Ordinal)];
+        Assert.Equal(FreezeMonster.HeavyHits, plants.Split("Vector4(").Length - 1);
+    }
+
+    [Fact]
+    public void WateryCallsHerDragonsFromTheRigAndBurstsThemOnThePlayers()
+    {
+        var actor = new WateryMonster();
+        foreach (var (move, clip) in new[] { ("WATER_DRAGON", "WaterDragon"), ("DRAGON_ECHO", "DragonEcho") })
+        {
+            var presentation = actor.Presentation(move);
+            Assert.Equal(clip, presentation.RigClip);
+            Assert.Equal(FourthActFxId.DragonSplash, presentation.ImpactFx);
+            Assert.Equal(FourthActFxAnchor.Center, presentation.ImpactAnchor);
+            // The rig flies the dragon itself; a scene here would show a second one.
+            Assert.Null(presentation.CastFx);
+            Assert.Null(presentation.TravelFx);
+        }
+    }
+
+    [Fact]
+    public void WateryRaisesHerWhirlpoolFromTheRig()
+    {
+        var presentation = new WateryMonster().Presentation("TIDAL_DRAW");
+        Assert.Equal("TidalDraw", presentation.RigClip);
+        Assert.Equal(FourthActFxId.TidalDrain, presentation.ImpactFx);
+        Assert.Null(presentation.CastFx);
+        Assert.Null(presentation.TravelFx);
+    }
+
+    [Fact]
+    public void WateryFloodsTheRoomFromTheRigAndKeepsItsLevelOnTheFloor()
+    {
+        var actor = new WateryMonster();
+        var presentation = actor.Presentation("FLOOD");
+        Assert.Equal("Flood", presentation.RigClip);
+        Assert.Equal(FourthActFxId.FloodSurge, presentation.ImpactFx);
+        Assert.Equal(FourthActFxAnchor.Feet, presentation.ImpactAnchor);
+        Assert.Null(presentation.CastFx);
+        Assert.Null(presentation.TravelFx);
+        // The surface rises from the real floor line; hung from the screen's edge it hides behind the hand.
+        var surface = File.ReadAllText(RegressionTestHarness.FindRepoFile(
+            "SakuraMod/scenes/vfx/fourth_act/water/water_surface.tscn"));
+        Assert.Contains("metadata/ambient_anchor = \"feet\"", surface);
+        Assert.Contains("metadata/ambient_fills = true", surface);
+    }
+
+    [Fact]
+    public void RainLeavesHerWindupsToTheRigAndSoaksThePlayers()
+    {
+        var actor = new RainMonster();
+        foreach (var (move, impact) in new[] { ("DOWNPOUR", FourthActFxId.DownpourSplash),
+            ("CLOUD_COVER", FourthActFxId.Drench), ("FLOOD", FourthActFxId.FloodCrash) })
+        {
+            var presentation = actor.Presentation(move);
+            Assert.Equal(impact, presentation.ImpactFx);
+            Assert.Equal(FourthActFxAnchor.Feet, presentation.ImpactAnchor);
+            // The rig paints these itself; a scene here would show the wave or the cloud twice.
+            Assert.Null(presentation.CastFx);
+            Assert.Null(presentation.TravelFx);
+        }
     }
 
     [Fact]

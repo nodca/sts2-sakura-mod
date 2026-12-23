@@ -42,7 +42,10 @@ internal sealed partial class FourthActStandeeMaterial : Node
     private static readonly StringName SeedParam = "seed";
     private static readonly StringName StateParam = "state_glow";
     private static readonly StringName StateColorParam = "state_color";
+    private static readonly StringName LevelParam = "level";
     private const string AmbientLayerMeta = "ambient_layer";
+    // The layer shows its level itself (a rising surface) instead of fading with it.
+    private const string AmbientFillsMeta = "ambient_fills";
     private const string AmbientAnchorMeta = "ambient_anchor";
     private const float StateRate = 3f;
     private const float AmbientRate = 1.5f;
@@ -59,6 +62,7 @@ internal sealed partial class FourthActStandeeMaterial : Node
     private float _dissolve = -1f;
     private bool _animatedDeath;
     private float _state;
+    private float _level;
     private FourthActMonsterTemplate? _monster;
     private NCreatureVisuals? _visuals;
     private FourthActFxId? _ambientId;
@@ -225,9 +229,9 @@ internal sealed partial class FourthActStandeeMaterial : Node
             }
         }
 
-        var alpha = Mathf.MoveToward(_ambient.Modulate.A, target, AmbientRate * step);
-        _ambient.Modulate = new Color(1f, 1f, 1f, alpha);
-        _ambient.Visible = alpha > 0.001f;
+        _level = Mathf.MoveToward(_level, target, AmbientRate * step);
+        _ambient.Modulate = new Color(1f, 1f, 1f, _ambient.HasMeta(AmbientFillsMeta) ? 1f : _level);
+        _ambient.Visible = _level > 0.001f;
         for (var i = 0; i < MaxImpacts; i++)
         {
             if (_impacts[i].W <= 0f)
@@ -242,9 +246,10 @@ internal sealed partial class FourthActStandeeMaterial : Node
             material.SetShaderParameter(ImpactsParam, _impacts);
             material.SetShaderParameter(TimeParam, _time);
             material.SetShaderParameter(StateParam, _state);
+            material.SetShaderParameter(LevelParam, _level);
             material.SetShaderParameter(DissolveParam, Mathf.Max(_dissolve, 0f));
         }
-        if (_dissolve >= 1f && alpha <= 0f)
+        if (_dissolve >= 1f && _level <= 0f)
         {
             _ambient.QueueFreeSafely();
             _ambient = null;
@@ -267,12 +272,13 @@ internal sealed partial class FourthActStandeeMaterial : Node
             }
 
             root.Modulate = new Color(1f, 1f, 1f, 0f);
+            _level = 0f;
             var layer = root.HasMeta(AmbientLayerMeta) ? root.GetMeta(AmbientLayerMeta).AsString() : "behind";
             if (layer == "room")
             {
                 room.CombatVfxContainer.AddChildSafely(root);
                 var size = room.GetViewportRect().Size;
-                root.GlobalPosition = new Vector2(size.X * 0.5f, size.Y);
+                root.GlobalPosition = new Vector2(size.X * 0.5f, FeetOf(root, room)?.Y ?? size.Y);
             }
             else if (layer == "front")
             {
@@ -282,10 +288,7 @@ internal sealed partial class FourthActStandeeMaterial : Node
             else
             {
                 // `ambient_anchor = "feet"` sits the layer on the hitbox bottom (a pool, roots).
-                var position = root.HasMeta(AmbientAnchorMeta) && root.GetMeta(AmbientAnchorMeta).AsString() == "feet"
-                               && _monster is not null && room.GetCreatureNode(_monster.Creature) is { } creatureNode
-                    ? creatureNode.GetBottomOfHitbox()
-                    : _visuals.VfxSpawnPosition.GlobalPosition;
+                var position = FeetOf(root, room) ?? _visuals.VfxSpawnPosition.GlobalPosition;
                 _visuals.AddChild(root);
                 _visuals.MoveChild(root, 0);
                 root.GlobalPosition = position;
@@ -300,6 +303,12 @@ internal sealed partial class FourthActStandeeMaterial : Node
             _ambientId = null;
         }
     }
+
+    private Vector2? FeetOf(Node root, NCombatRoom room) =>
+        root.HasMeta(AmbientAnchorMeta) && root.GetMeta(AmbientAnchorMeta).AsString() == "feet"
+        && _monster is not null && room.GetCreatureNode(_monster.Creature) is { } node
+            ? node.GetBottomOfHitbox()
+            : null;
 
     private void CollectMaterials(Node node)
     {
