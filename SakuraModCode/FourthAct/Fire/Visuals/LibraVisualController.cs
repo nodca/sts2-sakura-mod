@@ -1,14 +1,21 @@
 using System.Runtime.CompilerServices;
 using Godot;
+using MegaCrit.Sts2.Core.Assets;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Rooms;
+using MegaCrit.Sts2.Core.Nodes.Vfx.Utilities;
+using MegaCrit.Sts2.Core.Saves;
+using MegaCrit.Sts2.Core.Settings;
 using MegaCrit.Sts2.Core.TestSupport;
 using SakuraMod.SakuraModCode.Character;
 using SakuraMod.SakuraModCode.FourthAct.Fire.Models;
 using SakuraMod.SakuraModCode.FourthAct.Fire.Powers;
+using SakuraMod.SakuraModCode.FourthAct.Visuals;
+using SakuraMod.SakuraModCode.FourthAct.Visuals.Presentation;
 
 namespace SakuraMod.SakuraModCode.FourthAct.Fire.Visuals;
 
@@ -19,6 +26,7 @@ internal sealed partial class LibraVisualController : Node2D
     private const int BindFrameLimit = 180;
     private const float CentralX = 960f;
     private const float CentralY = LibraVisualLayout.CentralY;
+    private const float DeckY = 905f;
     private const float VoteDuration = 0.24f;
     private const float ImbalanceDuration = 0.14f;
     private const float RecenterDuration = 0.30f;
@@ -27,7 +35,10 @@ internal sealed partial class LibraVisualController : Node2D
     private static readonly Color LineOutline = new("533724");
     private static readonly ConditionalWeakTable<Creature, LibraVisualController> Sessions = new();
 
-    private Sprite2D? _central;
+    private Node2D? _central;
+    private Node2D? _scale;
+    private FourthActRigActor? _leftRig;
+    private FourthActRigActor? _rightRig;
     private LibraDialVisual? _dial;
     private LibraBeamVisual? _beam;
     private LibraHaloVisual? _leftHalo;
@@ -52,13 +63,14 @@ internal sealed partial class LibraVisualController : Node2D
     private string? _criticalSide;
     private int _presentationGeneration;
     private bool _assemblyFading;
+    private bool _judged;
+    private bool _heavyLeft;
     private ColorRect? _vignette;
+    private ColorRect? _veil;
+    private bool _leftLost;
+    private bool _rightLost;
     private ShaderMaterial? _vignetteMaterial;
     private GradientTexture2D? _shadow;
-    private float _leftSwing;
-    private float _rightSwing;
-    private float _leftVelocity;
-    private float _rightVelocity;
     private float _vignetteLevel;
     private float _vignetteTarget;
 
@@ -67,6 +79,8 @@ internal sealed partial class LibraVisualController : Node2D
         Name = NodeName;
         ZIndex = 0;
         ZAsRelative = true;
+        // The lines are drawn to where the Pans hang in this very frame.
+        ProcessPriority = 1;
     }
 
     internal static LibraVisualController? TryGet(Creature creature) =>
@@ -97,7 +111,7 @@ internal sealed partial class LibraVisualController : Node2D
 
         try
         {
-            await controller.PlayExtremeAsync().WaitAsync(TimeSpan.FromSeconds(0.4));
+            await controller.PlayVerdictAsync().WaitAsync(TimeSpan.FromSeconds(3));
         }
         catch (Exception ex)
         {
@@ -123,27 +137,25 @@ internal sealed partial class LibraVisualController : Node2D
 
         try
         {
-            _central = new Sprite2D
-            {
-                Name = "CentralAssembly",
-                Texture = ResourceLoader.Load<Texture2D>(LibraEnemyAssets.Central)
-                    ?? throw new InvalidOperationException("Libra central texture could not be loaded."),
-                Position = new Vector2(CentralX, CentralY),
-                Scale = Vector2.One * LibraEnemyAssets.CentralScale
-            };
-            var unscale = Vector2.One / LibraEnemyAssets.CentralScale;
-            _beam = new LibraBeamVisual
-            {
-                Scale = unscale,
-                ShowBehindParent = true
-            };
+            _central = new Node2D { Name = "CentralAssembly", Position = new Vector2(CentralX, CentralY) };
+            _scale = PreloadManager.Cache.GetScene(LibraEnemyAssets.ScaleScene).Instantiate<Node2D>();
+            _beam = new LibraBeamVisual();
             _dial = new LibraDialVisual(LibraEnemyAssets.CentralScale)
             {
-                Position = LibraDialVisual.RingCenterTexels,
-                Scale = unscale
+                Position = LibraDialVisual.RingCenterTexels * LibraEnemyAssets.CentralScale
             };
+            _central.AddChild(_scale);
             _central.AddChild(_beam);
             _central.AddChild(_dial);
+            _veil = new ColorRect
+            {
+                Name = "VerdictVeil",
+                Position = new Vector2(-400f, -200f),
+                Size = new Vector2(2720f, 1480f),
+                Color = Colors.Transparent,
+                MouseFilter = Control.MouseFilterEnum.Ignore
+            };
+            AddChild(_veil);
             (_leftOutline, _leftCore) = CreateSuspensionLine("LeftSuspension");
             (_rightOutline, _rightCore) = CreateSuspensionLine("RightSuspension");
             AddChild(_leftOutline);
@@ -182,12 +194,15 @@ internal sealed partial class LibraVisualController : Node2D
 
         var time = Time.GetTicksMsec() * 0.001f;
         if (!_cueActive && _central is not null)
-            _central.Position = new Vector2(CentralX, CentralY + Mathf.Sin(time * 1.7f) * LibraVisualLayout.CentralBob);
-        var idle = Mathf.Sin(time * 1.45f) * Mathf.DegToRad(1.5f);
-        var step = (float)Math.Min(delta, 0.1);
-        Swing(_left, ref _leftSwing, ref _leftVelocity, 4.85f, idle, step);
-        Swing(_right, ref _rightSwing, ref _rightVelocity, 4.45f, -idle, step);
+            _central.Position = new Vector2(CentralX, CentralY + Mathf.Sin(time * 1.7f) * LibraVisualLayout.CentralBob
+                + (_scale?.Call("sunk").AsSingle() ?? 0f));
         QueueRedraw();
+        if (_beam is not null && _scale is not null)
+        {
+            _beam.Rotation = _scale.Call("lean").AsSingle();
+            if (_judged)
+                FollowVerdict(_scale);
+        }
         _beam?.Sway(time);
         RefreshLines(time);
         var tension = _extreme ? 1f : _critical ? 0.55f + Mathf.Sin(time * 8f) * 0.25f : 0f;
@@ -196,19 +211,30 @@ internal sealed partial class LibraVisualController : Node2D
         UpdateVignette((float)delta, time);
     }
 
+    private void FollowVerdict(Node2D scale)
+    {
+        var weights = scale.Call("weights").AsVector3();
+        var (heavy, light) = _heavyLeft ? (_leftRig, _rightRig) : (_rightRig, _leftRig);
+        heavy?.Send("carry", weights.X, weights.Y);
+        light?.Send("carry", weights.Z, 0f);
+        if (_veil is not null)
+            _veil.Color = new Color(0.07f, 0.02f, 0.11f, 0.66f * scale.Call("dusk").AsSingle());
+        _judged = scale.Call("judging").AsBool();
+    }
+
     public override void _Draw()
     {
         if (_disposed || !_bound || _shadow is null)
             return;
-        DrawShadow(_left, _shadow);
-        DrawShadow(_right, _shadow);
+        DrawShadow(_left, _leftRig, _shadow);
+        DrawShadow(_right, _rightRig, _shadow);
     }
 
-    private void DrawShadow(NCreature? pan, Texture2D texture)
+    private void DrawShadow(NCreature? pan, FourthActRigActor? rig, Texture2D texture)
     {
         if (pan?.Entity.IsAlive != true)
             return;
-        var center = ToLocal(pan.Body.GlobalPosition);
+        var center = ToLocal(CentreOf(pan, rig));
         var drop = Mathf.Clamp((center.Y - LibraVisualLayout.NeutralPanCenterY) / 95f, -1f, 1f);
         var size = new Vector2(540f, 100f) * (1f - 0.2f * drop);
         var ground = new Vector2(center.X, 888f + 30f * drop);
@@ -224,7 +250,7 @@ internal sealed partial class LibraVisualController : Node2D
         {
             _vignetteMaterial = new ShaderMaterial
             {
-                Shader = MegaCrit.Sts2.Core.Assets.PreloadManager.Cache.GetAsset<Shader>(VignetteShaderPath)
+                Shader = PreloadManager.Cache.GetAsset<Shader>(VignetteShaderPath)
             };
             _vignette = new ColorRect
             {
@@ -284,6 +310,10 @@ internal sealed partial class LibraVisualController : Node2D
             enemies.GetParent().MoveChild(enemies, allies.GetIndex());
 
         _bound = true;
+        _leftRig = FourthActRigActor.Find(_left);
+        _rightRig = FourthActRigActor.Find(_right);
+        _leftRig?.Send("stand_over", GlobalY(DeckY));
+        _rightRig?.Send("stand_over", GlobalY(DeckY));
         _leftHalo = AttachHalo(_left, moon: true);
         _rightHalo = AttachHalo(_right, moon: false);
         Register(_left.Entity);
@@ -354,9 +384,9 @@ internal sealed partial class LibraVisualController : Node2D
         try
         {
             if (presentation.Left > presentation.OldLeft)
-                _leftVelocity = -0.68f;
+                _leftRig?.Send("nudge", -0.68f);
             if (presentation.Right > presentation.OldRight)
-                _rightVelocity = 0.68f;
+                _rightRig?.Send("nudge", 0.68f);
             switch (presentation.Cause)
             {
                 case LibraPresentationCause.FacingRecorded:
@@ -427,10 +457,10 @@ internal sealed partial class LibraVisualController : Node2D
             Present(() =>
             {
                 _cueActive = true;
-                if (node == _left)
-                    _leftVelocity = -0.98f;
-                else
-                    _rightVelocity = 0.98f;
+                // The line goes taut and pulls that end of the beam down, hardest under the 4/6 blow.
+                var power = _rightPower ?? _leftPower;
+                Jolt(node == _left, power is { Left: 4, Right: 6 }
+                    ? LibraVisualLayout.HeavyStrikeJolt : LibraVisualLayout.StrikeJolt);
                 SetLineModulate(actor.SlotName, new Color(1.35f, 1.2f, 0.75f, 1f));
             });
 
@@ -448,6 +478,17 @@ internal sealed partial class LibraVisualController : Node2D
                     SnapToCurrentState();
                 });
         }
+    }
+
+    internal void Struck(Creature pan) => Present(() =>
+        Jolt(pan.SlotName == "LEFT", LibraVisualLayout.HitJolt));
+
+    // The left end is pulled down by turning counterclockwise. The other Pan feels it through its line.
+    private void Jolt(bool left, float push)
+    {
+        var turn = left ? -push : push;
+        _scale?.Call("jolt", turn);
+        (left ? _rightRig : _leftRig)?.Send("nudge", turn * 0.8f);
     }
 
     private static void Present(Action show)
@@ -532,7 +573,7 @@ internal sealed partial class LibraVisualController : Node2D
     {
         if (_central is null)
             return;
-        var restScale = Vector2.One * LibraEnemyAssets.CentralScale;
+        var restScale = Vector2.One;
         KillTween(ref _pulseTween);
         _pulseTween = CreateTween();
         _pulseTween.TweenProperty(_central, "scale", restScale * scale, duration * 0.45f)
@@ -545,12 +586,39 @@ internal sealed partial class LibraVisualController : Node2D
         _central.Scale = restScale;
     }
 
-    private async Task PlayExtremeAsync()
+    // The scale wavers, then the heavy Pan comes down on the deck and the stone looks at the players.
+    // Returns when they fall; the picture stands on behind them and lets go by itself.
+    private async Task PlayVerdictAsync()
     {
+        if (_scale is null || (_rightPower ?? _leftPower) is not { } power)
+            return;
         _extreme = true;
-        await PulseCentralAsync(0.20f, LibraVisualLayout.CentralPulse);
+        _heavyLeft = power.Left > power.Right;
         SetLineModulate(_criticalSide, new Color(1.45f, 1.35f, 1.2f, 1f));
+        var feet = NCombatRoom.Instance?.CreatureNodes
+            .Where(static node => node.Entity is { IsPlayer: true, IsAlive: true })
+            .Select(static node => node.GetBottomOfHitbox()).ToArray() ?? [];
+        var mode = SaveManager.Instance?.PrefsSave.FastMode ?? FastModeType.Normal;
+        var haste = mode switch { FastModeType.Instant => 6f, FastModeType.Fast => 1.8f, _ => 1f };
+        var times = _scale.Call("judge", _heavyLeft, feet, haste).AsVector2();
+        _judged = true;
+        FourthActEnemyAudio.Play(FourthActAudioCue.LibraWeigh);
+        await Wait(times.X);
+        if (_disposed)
+            return;
+        (_heavyLeft ? _leftRig : _rightRig)?.Send("land", 1.35f);
+        Crash(ShakeStrength.Strong);
+        await Wait(times.Y - times.X);
     }
+
+    private static void Crash(ShakeStrength strength)
+    {
+        FourthActEnemyAudio.Play(FourthActAudioCue.LandslideSlam);
+        NGame.Instance?.ScreenShakeTrauma(strength);
+    }
+
+    private async Task Wait(float seconds) =>
+        await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
 
     private async Task AwaitTweenAsync(Tween tween)
     {
@@ -621,8 +689,10 @@ internal sealed partial class LibraVisualController : Node2D
     {
         SetLineVisible("LEFT", _left?.Entity.IsAlive == true);
         SetLineVisible("RIGHT", _right?.Entity.IsAlive == true);
-        _beam?.SetPendantVisible(left: true, _left?.Entity.IsAlive == true);
-        _beam?.SetPendantVisible(left: false, _right?.Entity.IsAlive == true);
+        if (_left?.Entity.IsAlive != true)
+            _beam?.DropPendant(left: true);
+        if (_right?.Entity.IsAlive != true)
+            _beam?.DropPendant(left: false);
         if (_left?.Entity.IsAlive != true)
             _leftHalo?.FadeOut();
         if (_right?.Entity.IsAlive != true)
@@ -633,8 +703,8 @@ internal sealed partial class LibraVisualController : Node2D
     {
         if (_central is null)
             return;
-        RefreshLine(_left, _leftOutline, _leftCore, left: true);
-        RefreshLine(_right, _rightOutline, _rightCore, left: false);
+        RefreshLine(_left, _leftRig, _leftOutline, _leftCore, left: true);
+        RefreshLine(_right, _rightRig, _rightOutline, _rightCore, left: false);
 
         var tension = _extreme ? 1f : _critical ? 0.55f + Mathf.Sin(time * 8f) * 0.25f : 0f;
         var color = Gold.Lerp(Warning, tension);
@@ -658,22 +728,27 @@ internal sealed partial class LibraVisualController : Node2D
             _rightCore.DefaultColor = Gold;
     }
 
-    private void RefreshLine(NCreature? pan, Line2D? outline, Line2D? core, bool left)
+    private void RefreshLine(NCreature? pan, FourthActRigActor? rig, Line2D? outline, Line2D? core, bool left)
     {
         if (pan is null || outline is null || core is null || !pan.Entity.IsAlive)
             return;
         if (_beam is null)
             return;
         var beamTipGlobal = _beam.LineAnchorGlobal(left);
-        var halfHeight = (left ? LibraEnemyAssets.MoonHeight : LibraEnemyAssets.SunHeight) * 0.5f;
         var halo = left ? _leftHalo : _rightHalo;
         if (halo is not null)
-            halo.Position = pan.Body.Position;
-        var panAnchorGlobal = pan.Body.ToGlobal(new Vector2(left ? 0f : 168f, -halfHeight));
+            halo.GlobalPosition = CentreOf(pan, rig);
+        var panAnchorGlobal = PointOf(rig, "hook") ?? pan.Body.GlobalPosition;
         var points = new[] { ToLocal(beamTipGlobal), ToLocal(panAnchorGlobal) };
         outline.Points = points;
         core.Points = points;
     }
+
+    private static Vector2 CentreOf(NCreature pan, FourthActRigActor? rig) =>
+        PointOf(rig, "centre") ?? pan.Body.GlobalPosition;
+
+    private static Vector2? PointOf(FourthActRigActor? rig, string name) =>
+        rig?.Send(name) is { VariantType: Variant.Type.Vector2 } point ? point.AsVector2() : null;
 
     private static (Line2D Outline, Line2D Core) CreateSuspensionLine(string name)
     {
@@ -700,25 +775,6 @@ internal sealed partial class LibraVisualController : Node2D
         return (outline, core);
     }
 
-    private static void Swing(NCreature? pan, ref float angle, ref float velocity,
-        float frequency, float idle, float delta)
-    {
-        if (pan?.Entity.IsAlive != true)
-            return;
-        // Integrate the same damped pendulum as the Blender study, driven by combat cues.
-        while (delta > 0f)
-        {
-            var dt = Math.Min(delta, 1f / 120f);
-            velocity -= (frequency * frequency * Mathf.Sin(angle) + 0.73f * frequency * velocity) * dt;
-            angle = Mathf.Clamp(angle + velocity * dt, -0.19f, 0.19f);
-            delta -= dt;
-        }
-        var rotation = idle + angle;
-        pan.Body.Rotation = rotation;
-        pan.Body.Position = new Vector2(-Mathf.Sin(rotation) * 320f,
-            LibraVisualLayout.PanVisualCenterOffsetY + (Mathf.Cos(rotation) - 1f) * 320f);
-    }
-
     private void SetLineVisible(string side, bool visible)
     {
         var (outline, core) = side == "LEFT"
@@ -743,34 +799,46 @@ internal sealed partial class LibraVisualController : Node2D
             core.Modulate = color;
     }
 
-    private void OnPanDied(Creature _)
+    private void OnPanDied(Creature pan)
     {
+        var left = pan.SlotName == "LEFT";
+        ref var lost = ref left ? ref _leftLost : ref _rightLost;
+        if (!lost)
+        {
+            lost = true;
+            Present(() => LosePan(left));
+        }
         RefreshDeathVisibility();
         if (_left?.Entity.IsAlive != true && _right?.Entity.IsAlive != true && !_assemblyFading)
+        {
+            _assemblyFading = true;
             TaskHelper.RunSafely(FadeAssemblyAsync());
+        }
     }
 
+    // The line snaps and whips back; rid of its weight, that end of the beam flies up.
+    private void LosePan(bool left)
+    {
+        var line = left ? _leftCore : _rightCore;
+        var length = line is { Points: [var from, var to] } ? from.DistanceTo(to) : 0f;
+        _scale?.Call("snap", left, length);
+        Jolt(!left, LibraVisualLayout.PanLostJolt);
+        TaskHelper.RunSafely(LandAsync());
+
+        async Task LandAsync()
+        {
+            await Wait(LibraVisualLayout.PanFallSeconds);
+            Crash(ShakeStrength.Medium);
+        }
+    }
+
+    // With nothing left to weigh, the scale falls to flakes of gold once the last Pan has broken.
     private async Task FadeAssemblyAsync()
     {
-        _assemblyFading = true;
-        if (_central is null)
-            return;
-        try
-        {
-            KillTween(ref _pulseTween);
-            _pulseTween = CreateTween();
-            _pulseTween.TweenProperty(_central, "modulate:a", 0f, 0.18f);
-            await AwaitTweenAsync(_pulseTween);
-        }
-        catch (Exception ex)
-        {
-            MainFile.Logger.Warn($"Libra final assembly exit failed open: {ex.Message}");
-        }
-        finally
-        {
-            if (_central is not null)
-                _central.Visible = false;
-        }
+        await Wait(LibraVisualLayout.PanFallSeconds + 0.3f);
+        // The tween is the dial's own: the end of the combat stops those of this controller.
+        _dial?.CreateTween().TweenProperty(_dial, "modulate:a", 0f, 0.4f);
+        _scale?.Call("vanish");
     }
 
     private void AbortPendingPresentation()

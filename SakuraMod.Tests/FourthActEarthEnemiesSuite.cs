@@ -46,21 +46,35 @@ public sealed class FourthActEarthEnemiesSuite
         Assert.Equal(expected, EarthEnemyRules.EarthyTremorDamage(sediment, deadly));
 
     [Fact]
-    public void EarthyUsesSeparateRockfallAndGuardClipsAndKeepsTargetEffects()
+    public void EarthyUsesSeparateRockfallAndGuardClipsAndStrikesFromTheRig()
     {
         var earthy = new EarthyMonster();
         Assert.Contains(earthy.RigScene, earthy.AssetPaths);
         var tremor = earthy.Presentation("TREMOR");
         Assert.Equal("Tremor", tremor.RigClip);
-        Assert.Equal(FourthActFxId.FissureLarge, tremor.ImpactFor(EarthyMonster.FissureTier(6), 0));
+        Assert.Equal(FourthActFxId.Fissure, tremor.ImpactFx);
+        Assert.Equal(FourthActFxAnchor.Feet, tremor.ImpactAnchor);
         var fall = earthy.Presentation("ROCKFALL");
         Assert.Equal("Rockfall", fall.RigClip);
-        Assert.Equal(FourthActFxId.RockDropA, fall.ImpactFor(0, 0));
-        Assert.Equal(FourthActFxId.RockDropB, fall.ImpactFor(0, 1));
+        Assert.Equal(FourthActFxId.RockShatter, fall.ImpactFx);
         Assert.Equal("RockfallCharge", earthy.Presentation("ROCKFALL_CHARGE").RigClip);
         var slide = earthy.Presentation("LANDSLIDE");
         Assert.Equal("Landslide", slide.RigClip);
-        Assert.Equal(FourthActFxId.LandslideWave, slide.TravelFx);
+        Assert.Equal(FourthActFxId.LandslideCrush, slide.ImpactFx);
+        Assert.Equal(FourthActFxAnchor.Feet, slide.ImpactAnchor);
+        // The rig carries every strike to its target; a cast or travel scene would show it twice.
+        Assert.All(earthy.Moves, move =>
+        {
+            Assert.Null(earthy.Presentation(move.Id).CastFx);
+            Assert.Null(earthy.Presentation(move.Id).TravelFx);
+        });
+        // Every Tremor the monster can ask for has its crystals.
+        var fissure = File.ReadAllText(RegressionTestHarness.FindRepoFile("SakuraMod/scenes/vfx/fourth_act/earth/earthy/fissure.gd"));
+        foreach (var table in new[] { "COUNT", "HEIGHT", "REACH", "WIDTH" })
+        {
+            var row = fissure.Split('\n').Single(line => line.StartsWith($"const {table} := [", StringComparison.Ordinal));
+            Assert.Equal(EarthyMonster.FissureTier(int.MaxValue) + 1, row.Split(',').Length);
+        }
 
         var folder = Path.GetDirectoryName(RegressionTestHarness.FindRepoFile(earthy.RigScene["res://".Length..]))!;
         using var curves = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(folder, "curves.json")));
@@ -101,6 +115,19 @@ public sealed class FourthActEarthEnemiesSuite
         Assert.Equal("ShadowBite", shadow.Presentation("SHADOW_BITE").RigClip);
         Assert.Equal("ShadowVeil", shadow.Presentation("SHADOW_VEIL").RigClip);
         Assert.Equal("ShadowSurge", shadow.Presentation("SHADOW_SURGE").RigClip);
+        // Both strikes are drawn from the floor up, and the rig owns everything before them.
+        foreach (var (move, impact) in new[] { ("SHADOW_CLAWS", FourthActFxId.ShadowClaw), ("SHADOW_BITE", FourthActFxId.ShadowMaw) })
+        {
+            Assert.Equal(impact, shadow.Presentation(move).ImpactFx);
+            Assert.Equal(FourthActFxAnchor.Feet, shadow.Presentation(move).ImpactAnchor);
+            Assert.Null(shadow.Presentation(move).CastFx);
+        }
+        // The rig paints these on its own cloak: a scene here would show them twice.
+        Assert.Null(shadow.Presentation("SHADOW_VEIL").ImpactFx);
+        Assert.Null(shadow.Presentation("SHADOW_SURGE").ImpactFx);
+        // Claws come from one side, the other, then both: one entry per hit.
+        var claws = File.ReadAllText(RegressionTestHarness.FindRepoFile("SakuraMod/scenes/vfx/fourth_act/earth/shadow/claw_hit.gd"));
+        Assert.Contains($"const LAST := {EarthEnemyRules.ShadowClawsHits - 1}", claws);
 
         var folder = Path.GetDirectoryName(RegressionTestHarness.FindRepoFile(shadow.RigScene["res://".Length..]))!;
         using var model = GlbContractHelper.ReadGlbHeader(Path.Combine(folder, "Shadow.glb"));
@@ -197,6 +224,30 @@ public sealed class FourthActEarthEnemiesSuite
 
         Assert.Equal(1, intent.Repeats);
         Assert.Equal(28, intent.GetTotalDamage([], player));
+    }
+
+    [Fact]
+    public void WoodGrowsHerMovesFromTheRigAndOnlyTheSnareIsAScene()
+    {
+        var wood = new WoodMonster();
+        var strike = wood.Presentation("TWINING_STRIKE");
+        Assert.Equal("TwiningStrike", strike.RigClip);
+        Assert.Equal(FourthActFxId.RootSnare, strike.ImpactFx);
+        Assert.Equal(FourthActFxAnchor.Feet, strike.ImpactAnchor);
+        // A cast scene would wait on its own clock instead of her fist.
+        Assert.Null(strike.CastFx);
+        var sprout = wood.Presentation("VITAL_SPROUT");
+        Assert.Equal("VitalSprout", sprout.RigClip);
+        Assert.Null(sprout.CastFx);
+        Assert.Null(sprout.ImpactFx);
+
+        // Every grip the monster can ask for has its roots.
+        var snare = File.ReadAllText(RegressionTestHarness.FindRepoFile("SakuraMod/scenes/vfx/fourth_act/earth/wood/root_snare.gd"));
+        foreach (var table in new[] { "COUNT", "HEIGHT", "THICK" })
+        {
+            var row = snare.Split('\n').Single(line => line.StartsWith($"const {table} := [", StringComparison.Ordinal));
+            Assert.Equal(WoodMonster.SnareTier(int.MaxValue) + 1, row.Split(',').Length);
+        }
     }
 
     [Fact]

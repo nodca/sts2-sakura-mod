@@ -24,19 +24,17 @@ namespace SakuraMod.SakuraModCode.FourthAct.Dark.Models;
 public sealed class DarkMonster : FourthActMonsterTemplate
 {
     private static readonly FourthActMove ConfinementMove = new("CONFINEMENT", new(FourthActElement.Dark, Cue.DarkBind,
-        Cue.BluntHit, Fx.ChainRing, Fx.ShadowChains, RigClip: "Envelop"));
+        Cue.BluntHit, ImpactFx: Fx.ShadowChains, RigClip: "Envelop"));
     private static readonly FourthActMove NonConfinementMove = new("NON_CONFINEMENT", new(FourthActElement.Dark,
-        Cue.DarkAttack, Cue.SlashHit, Fx.NightBladeGather, Fx.NightCrescent, RigClip: "Nightfall"));
+        Cue.DarkAttack, Cue.SlashHit, ImpactFx: Fx.NightCrescent, RigClip: "Nightfall"));
     private static readonly FourthActMove UltimateMove = new("ULTIMATE", new(FourthActElement.Dark, Cue.DarkEclipse,
-        Cue.HeavyHit, Fx.EclipseOrb, Fx.EclipseCollapse, CastAnchor: FourthActFxAnchor.Head,
-        Shake: ShakeStrength.Strong, HitStop: true, RigClip: "EternalNight"));
+        Cue.HeavyHit, ImpactFx: Fx.Totality, Shake: ShakeStrength.Strong, HitStop: true,
+        RigClip: "EternalNight"));
     private static readonly FourthActMove DarkTransitionMove = new("DARK_TRANSITION", new(FourthActElement.Dark,
-        Cue.DarkTransition, ImpactFx: Fx.VeilReform, RigClip: "VeilReform"));
+        Cue.DarkTransition, RigClip: "VeilReform"));
 
     internal override FourthActElement Element => FourthActElement.Dark;
-    internal override FourthActFxId? Ambient => FourthActFxId.DarkVeil;
-    internal override IReadOnlyList<FourthActFxId> PowerFx => [FourthActFxId.MicroLightMote, FourthActFxId.VeilPierce,
-        FourthActFxId.DarkCorona];
+    internal override IReadOnlyList<FourthActFxId> PowerFx => [FourthActFxId.MicroLightMote];
     internal override IReadOnlyList<FourthActMove> Moves => [ConfinementMove, NonConfinementMove, UltimateMove,
         DarkTransitionMove];
 
@@ -53,8 +51,7 @@ public sealed class DarkMonster : FourthActMonsterTemplate
     internal override string RigScene => "res://SakuraMod/scenes/vfx/fourth_act/dark/nocturne/actor.tscn";
     internal override float DissolveDuration => 72 / 24f;
     public override string? HurtSfx => "event:/sfx/enemy/enemy_attacks/magi_knight/magi_knight_hurt";
-    // The veil thickens and the rim brightens with each layer of Darkness.
-    internal override float AmbientLevel => 0.3f + 0.7f * (DarkEnemyRules.ClampDarkness(Darkness) - 1) / (DarkEnemyRules.DarknessMaximum - 1f);
+    // The rim brightens with each layer of Darkness.
     internal override float StandeeStateGlow => DarkEnemyRules.ClampDarkness(Darkness) / (float)DarkEnemyRules.DarknessMaximum;
 
     protected override IEnumerable<string> MonsterAssetPaths => DeclaredIntents().SelectMany(static intent => intent.AssetPaths)

@@ -58,15 +58,24 @@ public sealed class SwordBlockFeedingPower : SakuraPowerModel
         {
             _bonuses[creature] = _bonuses.GetValueOrDefault(creature) + FireEnemyRules.SwordBlockBonus;
             InvokeDisplayAmountChanged();
-            if (Owner.Monster is not SwordMonster sword || FourthActRigActor.Cast(sword, "Charge") is null)
-                FourthActFxPlayer.SpawnAt(FourthActFxId.SwordGlint, Owner);
+            // The rig bursts one of its chains, even when a pending blow keeps it from the gesture.
+            if (Owner.Monster is SwordMonster sword)
+            {
+                FourthActRigActor.Cast(sword, "Charge");
+                sword.Rig?.Send("unchain", LargestBonus / FireEnemyRules.SwordBlockBonus);
+            }
         }
         return Task.CompletedTask;
     }
     internal int LargestBonus => _bonuses.Count == 0 ? 0 : _bonuses.Values.Max();
     public override decimal ModifyDamageAdditive(Creature? target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource, CardPlay? cardPlay) =>
         dealer == Owner && target is not null ? _bonuses.GetValueOrDefault(target) : 0;
-    internal void Reset() { _bonuses.Clear(); InvokeDisplayAmountChanged(); }
+    internal void Reset()
+    {
+        _bonuses.Clear();
+        InvokeDisplayAmountChanged();
+        (Owner.Monster as SwordMonster)?.Rig?.Send("rebind");
+    }
 }
 
 // 火势: every Burn a player owns burns at the current level, including Burns generated later.
@@ -83,6 +92,8 @@ public sealed class FireyBlazePower : SakuraPowerModel
     public override Task AfterCardGeneratedForCombat(CardModel card, Player? creator) { Kindle(card); return Task.CompletedTask; }
     private Task KindleAll()
     {
+        // Her own fire stands as high as the stacks.
+        (Owner.Monster as FireyMonster)?.Rig?.Send("stoke", Amount);
         foreach (var player in Owner.CombatState?.Players ?? [])
             foreach (var card in player.PlayerCombatState?.AllCards ?? [])
                 Kindle(card);

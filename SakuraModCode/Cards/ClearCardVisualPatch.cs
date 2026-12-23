@@ -4,6 +4,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.addons.mega_text;
 using SakuraMod.SakuraModCode.Character;
+using SakuraMod.SakuraModCode.FourthAct.Fire.Cards;
 
 namespace SakuraMod.SakuraModCode.Cards;
 
@@ -61,7 +62,7 @@ internal sealed class ClearCardLayout : ISakuraCardLayoutAdapter
             label,
             EnglishNameBox,
             ClearCardVisualAssets.EnglishName(model),
-            visible: true,
+            visible: model is not Balance, // Balance uses a lettered Clow banner.
             EnglishNameFontSize,
             model);
 

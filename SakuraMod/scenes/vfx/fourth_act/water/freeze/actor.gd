@@ -1,10 +1,15 @@
 extends "res://SakuraMod/scenes/vfx/fourth_act/common/rig.gd"
 
+const Crystal := preload("res://SakuraMod/scenes/vfx/fourth_act/water/freeze/crystal.gd")
+const LanceHit := preload("res://SakuraMod/scenes/vfx/fourth_act/water/freeze/lance_hit.gd")
+const Brush := preload("res://SakuraMod/scenes/vfx/fourth_act/wind/brush.gd")
 const FOOT := Vector2(0, 292)
+# The effects are laid out in room units, in which her feet are here.
+const FEET := Vector2(0, 234)
 const SPAN = 28.625
 const RES = 768
 const START = {
-	"Idle": 0, "HeavyStrike": 15, "ColdBlow": 14, "IceFormation": 6, "Hit": 4, "Death": 6
+	"Idle": 0, "HeavyStrike": 8, "ColdBlow": 8, "IceFormation": 6, "Hit": 4, "Death": 6
 }
 const SWEEP = {
 	"ColdBlow": Vector2(7, 38),
@@ -20,7 +25,16 @@ var fracture: SubViewport
 var pieces: Node3D
 var crumble: AnimationPlayer
 var rime := ShaderMaterial.new()
-var target := Vector2.ZERO
+var skeleton: Skeleton3D = model.get_node("Skeleton3D")
+var tail := skeleton.find_bone("30_Caudal peduncle")
+# Where the target's body is, in the rig's own space and in room units.
+var target := Vector2(-750, 0)
+var prey := target * FEET.y / FOOT.y
+var stage := Node2D.new()
+var wall := Crystal.new()
+var ready_ice := Crystal.new()
+var ice_air := Crystal.new()
+var breath := Brush.new()
 var front := Node2D.new()
 var shown := -1
 var shattered = false
@@ -52,6 +66,19 @@ func _ready():
 	scale = Vector2.ONE * (234.0 / FOOT.y) / standee.scale
 	add_child(body)
 	add_child(front)
+	stage.scale = Vector2.ONE * FOOT.y / FEET.y
+	# The lances wait behind her back.
+	ready_ice.scale = stage.scale
+	add_child(ready_ice)
+	move_child(ready_ice, 0)
+	add_child(stage)
+	breath.tint = COLD
+	breath.samples = 40
+	# What crosses the room passes before whoever stands there; her wall stays under her UI.
+	breath.z_index = 1
+	ice_air.z_index = 1
+	for layer in [wall, breath, ice_air]:
+		stage.add_child(layer)
 	# The live camera spans the same 816 stage units as the authored FX coordinates.
 	body.scale = Vector2.ONE * 816.0 / RES
 	make_view(view, model)
@@ -143,6 +170,7 @@ func pose(frame: float):
 		var window: Vector2 = SWEEP[clip]
 		progress = clampf((f - window.x) / window.y, 0., 1.)
 	ice.set_shader_parameter("sweep", -14. + 36. * progress)
+	paint(frame)
 	if int(frame) != shown:
 		shown = int(frame)
 		display_fx(shown)
@@ -151,7 +179,9 @@ func pose(frame: float):
 func begin(action: String, aim := Vector2.ZERO) -> bool:
 	if not super.begin(action, aim):
 		return false
-	target = to_local(aim)
+	if aim != Vector2.ZERO:
+		target = to_local(aim)
+		prey = stage.to_local(aim)
 	shown = -1
 	pose(START[action])
 	return true
@@ -160,30 +190,173 @@ func begin(action: String, aim := Vector2.ZERO) -> bool:
 func display_fx(frame: int):
 	for child in front.get_children():
 		child.free()
+	if clip == "Death" and frame >= 18:
+		scatter(front, Vector2.ZERO, frame - 24)
+
+
+# Seconds an attack waits: up to the held frame, less the native pre-hit wait.
+func cast_contact() -> float:
+	return maxf(0.0, (limit - START[clip]) / FPS - 0.05) if clip in ["HeavyStrike", "ColdBlow"] else -1.0
+
+
+func paint(frame: float):
+	wall.wipe()
+	ready_ice.wipe()
+	ice_air.wipe()
+	breath.wipe(frame / FPS)
 	match clip:
-		"HeavyStrike":
-			for j in 4:
-				var d := frame - (24 + 12 * j)
-				if d >= -3 and d <= 3:
-					var goal := target + (Vector2(260, -330) if j % 2 == 0 else Vector2(120, -380))
-					trace(front, ANCHORS[j], goal, (d + 3) / 3.0, j == 3, j)
-		"ColdBlow":
-			if frame >= 14 and frame < 44:
-				gust(front, MOUTH[frame - 14], target, frame)
-		"IceFormation":
-			if frame >= 35:
-				rampart(front, FOOT + Vector2(-240, -12), frame - 35)
-		"Death":
-			if frame >= 18:
-				scatter(front, Vector2.ZERO, frame - 24)
+		"HeavyStrike": lances(frame)
+		"ColdBlow": cold(frame)
+		"IceFormation": rampart(frame)
+	wall.done()
+	ready_ice.done()
+	ice_air.done()
+	breath.done()
 
 
-const ANCHORS := [
-	Vector2(-42.87, -241.39),
-	Vector2(-109.67, -204.45),
-	Vector2(-98.71, -159.33),
-	Vector2(-30.22, -245.64),
+# Four lances break out of the fan of her tail, wheel round to face the target and go one by
+# one, each with a toss of her head. LanceHit plants them where these end.
+const FLIGHT := 5.0
+const FAN := [-0.62, -0.18, 0.26, -1.06]
+
+
+func lances(frame: float):
+	var at := skeleton.get_bone_global_pose(tail).origin
+	var root := Vector2(at.x, -at.y) * 816.0 / SPAN * FEET.y / FOOT.y
+	var last := LanceHit.LAST
+	for i in LanceHit.PLANTS.size():
+		var contact: float = contacts["HeavyStrike"][i]
+		if frame >= contact:
+			continue
+		var plant: Vector4 = LanceHit.PLANTS[i]
+		var axis := Crystal.up(plant.y)
+		var full := plant.z + LanceHit.BURIED * (0.0 if i == last else 1.0)
+		var grown := smoothstep(8.0 + 1.5 * i, 15.0 + 1.5 * i, frame)
+		var out := Vector2.from_angle(FAN[i])
+		var hang := root + out * (135.0 + 60.0 * grown) + Vector2(0, 7.0 * sin(frame * 0.3 + i * 1.7))
+		var goal := Vector2(prey.x + plant.x, FEET.y) - axis * LanceHit.BURIED
+		if i == last:
+			goal = Vector2(prey.x, FEET.y) + LanceHit.CHEST - axis * LanceHit.BURIED
+		var aim := hang.direction_to(goal)
+		var turned := smoothstep(14.0 + i, 20.0 + i, frame)
+		var heading := Vector2.from_angle(lerp_angle(out.angle(), aim.angle(), turned))
+		var u := pow(clampf((frame - contact + FLIGHT) / FLIGHT, 0.0, 1.0), 1.3)
+		# It hangs by its middle, at a share of its size, and is whole once it flies.
+		var size := lerpf(0.62, 1.0, u) * grown
+		var tip := hang + heading * full * size * 0.5
+		if u > 0.0:
+			# Up over her head, then down along its own length.
+			var over := root + Vector2(70, -400)
+			var down := goal + axis * hang.distance_to(goal) * 0.4
+			var path := PackedVector2Array()
+			for j in 33:
+				path.append(tip.bezier_interpolate(over, down, goal, j / 32.0))
+			heading = heading.slerp(path[mini(floori(u * 32.0), 31)].direction_to(path[mini(floori(u * 32.0), 31) + 1]), smoothstep(0.0, 0.3, u))
+			tip = tip.bezier_interpolate(over, down, goal, u)
+			breath.stroke(path, maxf(0.12, u - 0.5), u * 0.94, 9.0 + 0.35 * plant.w, 0.9, 0.7, 0.7)
+		var ice_layer := ice_air if u > 0.0 else ready_ice
+		ice_layer.flash = 0.7 * (1.0 - smoothstep(0.75, 1.0, grown))
+		ice_layer.lance(tip, heading, full * size, plant.w * lerpf(0.72, 1.0, u) * grown)
+
+
+# She draws the cold in, then breathes it out along the floor, which freezes under it. The
+# head of it reaches the target on the contact, where frost_bloom.gd takes over.
+const COLD: Dictionary[StringName, Color] = {
+	&"ice": Color(0.84, 0.98, 1.0), &"cyan": Color(0.42, 0.80, 1.0), &"deep": Color(0.14, 0.42, 0.88)
+}
+const TRAIL := 12
+
+
+func cold(frame: float):
+	var k := clampf(frame - 14.0, 0.0, MOUTH.size() - 1.0)
+	var mouth: Vector2 = MOUTH[floori(k)].lerp(MOUTH[ceili(k)], k - floorf(k)) * FEET.y / FOOT.y
+	# In.
+	for i in 5:
+		var t := (frame - 8.0 - i * 1.1) / 7.0
+		if t > 0.0 and t < 1.0:
+			var way := Vector2.from_angle(PI + (i - 2) * 0.42)
+			var path := Brush.curve(mouth + way * (190.0 + 24.0 * (i % 2)), mouth + way.rotated(0.55) * 110.0, mouth)
+			breath.stroke(path, t * t, minf(1.0, 0.25 + t * 1.1), 13.0 - i % 2 * 4.0, 1.0, 0.5, 0.6)
+	# Out.
+	var reach := pow(clampf((frame - 17.0) / 7.0, 0.0, 1.0), 1.2)
+	var spent := smoothstep(29.0, 40.0, frame)
+	var end := Vector2(prey.x + 60.0, FEET.y - 26.0)
+	if reach > 0.0 and spent < 1.0:
+		for i in 6:
+			var lift := 25.0 * (i - 2.5)
+			var wave := sin(frame * 0.55 + i * 1.9)
+			var knee := Vector2(lerpf(mouth.x, end.x, 0.30), FEET.y - 30.0 + lift * 0.6)
+			var path := PackedVector2Array()
+			for j in 41:
+				var s := j / 40.0
+				var p := mouth.lerp(knee, s).lerp(knee.lerp(end + Vector2(0, lift * 1.5 - 24.0), s), s)
+				path.append(p + Vector2(0, sin(s * 9.0 - frame * 0.8 + i * 2.1) * 13.0 * s))
+			var lead := reach * (1.0 - 0.05 * (i % 3))
+			# Each ribbon is a run of gusts, so the breath moves even while it is held.
+			breath.stroke(path, maxf(spent, 0.10 * (i % 3) * reach), lead, (23.0 - 3.5 * absf(i - 2.5) + 3.0 * wave) * (1.0 - 0.6 * spent), 1.0, 0.72, 0.6, 0.35, 1.0 if i < 3 else -1.0)
+		# Splinters ride on it.
+		for i in 9:
+			var s := fposmod(i * 0.381 + frame * 0.085, 1.0)
+			if s > reach or s < spent:
+				continue
+			var at := mouth.lerp(Vector2(lerpf(mouth.x, end.x, 0.30), FEET.y - 30.0), s).lerp(Vector2(lerpf(mouth.x, end.x, 0.30), FEET.y - 30.0).lerp(end, s), s)
+			ice_air.shard(at + Vector2(0, (70.0 * sin(i * 2.7) - 20.0) * s), 9.0 + 9.0 * s * absf(sin(i * 1.3)), i + frame * 0.5, i)
+	# The floor behind the head of it.
+	var from := -120.0
+	var to := prey.x + 215.0
+	for i in TRAIL:
+		var s := i / (TRAIL - 1.0)
+		var born := frame - lerpf(18.5, 23.6, s)
+		if born <= 0.0:
+			continue
+		var gone := smoothstep(0.0, 1.0, (frame - 42.0 - 9.0 * s) / 9.0)
+		var foot := Vector2(lerpf(from, to, s), FEET.y + (10.0 if i % 2 else -5.0))
+		wall.fade = 1.0 - gone
+		wall.hoar(foot, 74.0, smoothstep(0.0, 3.0, born), 7, i, 0.7)
+		var grow := smoothstep(0.0, 2.2, born) * (1.0 - gone)
+		for twin in 2:
+			var length := lerpf(52.0, 128.0, s) * (1.0 - 0.42 * twin) * (0.78 + 0.22 * sin(i * 2.4))
+			wall.flash = 0.8 * (1.0 - smoothstep(1.0, 5.0, born))
+			wall.prism(foot + Vector2(-20.0 * twin, 6.0 * twin), -0.42 - 0.25 * twin + 0.2 * sin(i * 1.7), length * grow, lerpf(10.0, 17.0, s) * (1.0 - 0.25 * twin))
+			wall.flash = 0.0
+
+
+# Her tail scoops the ice out of the floor as she turns over, and on the contact it shoots to
+# its full height. Low enough that she shows above it: x, y, lean, length, half width.
+const RAMPART := [
+	[118, -4, 0.42, 112, 21], [-128, -6, 0.10, 158, 29], [-262, -4, -0.34, 196, 31], [-196, 0, -0.12, 262, 40],
+	[-312, 6, -0.62, 118, 23], [92, 8, 0.16, 70, 17], [-156, 10, 0.20, 92, 23], [-236, 12, -0.20, 116, 26], [-284, 16, -0.44, 66, 17]
 ]
+
+
+func rampart(frame: float):
+	var sunk := smoothstep(57.0, 70.0, frame)
+	var spread := smoothstep(14.0, 24.0, frame)
+	wall.fade = 1.0 - sunk
+	wall.hoar(FEET + Vector2(-190, 6), 215.0, spread, 13, 4)
+	wall.hoar(FEET + Vector2(100, 4), 110.0, smoothstep(17.0, 26.0, frame), 8, 1)
+	var struck := frame - 34.0
+	for i in RAMPART.size():
+		var it: Array = RAMPART[i]
+		# Nearest the sweep of the tail first.
+		var start := 17.0 + 0.9 * ((i * 4) % RAMPART.size())
+		var bud := 0.45 * (1.0 - pow(1.0 - clampf((frame - start) / 6.0, 0.0, 1.0), 2.0))
+		var shot := clampf((struck - 0.25 * (i % 4)) / 3.2, 0.0, 1.0)
+		var full := 1.0 + 2.4 * pow(shot - 1.0, 3.0) + 1.4 * pow(shot - 1.0, 2.0)
+		var share := maxf(bud, full if struck > 0.0 else 0.0) * (1.0 - 0.75 * sunk)
+		wall.flash = 0.85 * (1.0 - smoothstep(1.0, 7.0, struck)) if struck > 0.0 else 0.0
+		wall.prism(FEET + Vector2(it[0], it[1]), it[2], it[3] * share, it[4] * (0.5 + 0.5 * minf(share * 1.6, 1.0)), 0.3 if i % 2 else -0.3)
+		wall.flash = 0.0
+	if struck > 0.0:
+		wall.debris(FEET + Vector2(-200, -60), struck / FPS, 13, 330.0, 22.0, -PI, 0.0, FEET.y + 14.0, 0.7, 11)
+		# One gleam runs along the edges once it stands.
+		for i in 3:
+			var it: Array = RAMPART[[2, 3, 1][i]]
+			var t := (struck - 9.0 - 4.0 * i) / 7.0
+			if t > 0.0 and t < 1.0:
+				wall.gleam(FEET + Vector2(it[0], it[1]) + Crystal.up(it[2]) * it[3] * 0.94, 46.0 * sin(PI * t))
+
+
 const MOUTH := [
 	Vector2(-41.51, -220.28),
 	Vector2(-29.60, -231.70),
@@ -293,31 +466,6 @@ func flake(layer, p, r, a, ang):
 	dot(layer, "glow", p, r * 2., ICE, a * .52)
 
 
-func gust(layer, start: Vector2, goal: Vector2, t: float):
-	var strength := window(t, 16, 21, 35, 43)
-	var head := clampf((t - 19.) / 5., 0., 1.05)
-	var tail := smoothstep(35., 43., t)
-	var axis := start.direction_to(goal)
-	var normal := axis.orthogonal()
-	dot(layer, "smoke", start, 104, PALE, .27 * strength)
-	# A single soft plume. Its leading edge reaches the actual target on frame 24.
-	for j in 27:
-		var u := (j + fposmod(t * 2.33, 1.)) / 26.
-		if u > head or u < tail:
-			continue
-		var p := start.lerp(goal, u) + normal * (5. + 24. * u) * sin(u * 8. - t * .36)
-		var width := 109. + 182. * u
-		dot(layer, "smoke", p, width, ICE, .18 * strength, axis.angle(), .36 + .30 * u)
-		dot(layer, "smoke", p, width * .76, PALE, .12 * strength, axis.angle(), .22)
-	for j in 14:
-		var u := fposmod(t * .114 + j * .383, 1.12)
-		if u > head or u < tail:
-			continue
-		var p := start.lerp(goal, u) + normal * (11. + 61. * u) * sin(j * 5.1 + t * .25)
-		line(layer, [p, p - axis * (23. + 6. * (j % 5))], 2.6, PALE, .67 * strength)
-		dot(layer, "dot", p, 11., PALE, .73 * strength)
-
-
 func scatter(layer, p: Vector2, t: float):
 	var a := window(t, -2, 0, .3, 5)
 	dot(layer, "glow", p, 640, ICE, a * .63)
@@ -345,92 +493,6 @@ func scatter(layer, p: Vector2, t: float):
 			flake(layer, pt, 19. * w, w * .71, t * .042 + j)
 
 
-func trace(layer, start: Vector2, end: Vector2, t: float, finale: bool, j: int):
-	var a = start + Vector2(-180, -210 if j % 2 == 0 else -300)
-	var b = end + Vector2(130, -150)
-	var flow = CanvasItemMaterial.new()
-	flow.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	var head := clampf(t, 0, 1)
-	var tail := clampf(t - .92, 0, 1)
-	var alpha := 1. - smoothstep(.94, 1.66, t)
-	if alpha == 0:
-		return
-	var end_point := start.bezier_interpolate(a, b, end, head)
-	var factor := 1.45 if finale else 1.
-	for k in 4:
-		var l := Line2D.new()
-		l.material = flow
-		l.width = [30., 10., 4., 2.0][k] * factor
-		l.default_color = Color(.36, .75, 1., [.12, .41, .98, .8][k] * alpha)
-		l.width_curve = Curve.new()
-		l.width_curve.add_point(Vector2(0, 0))
-		l.width_curve.add_point(Vector2(.74, .95))
-		l.width_curve.add_point(Vector2(1, 0))
-		for q in 32:
-			var u := lerpf(tail, head, q / 31.)
-			var p := start.bezier_interpolate(a, b, end, u)
-			if k == 3:
-				p.y += sin(u * PI) * 18.
-			l.add_point(p)
-		layer.add_child(l)
-	for key in ["glow", "star"]:
-		var tex = load("res://SakuraMod/images/vfx/fourth_act/common/" + key + ".png")
-		var node = sprite(
-			layer, tex, end_point, (160. if key == "glow" else 76.) / tex.get_width() * factor
-		)
-		node.modulate = Color(.61, .9, 1., alpha * (.8 if key == "star" else .53))
-		node.material = flow
-		node.rotation = t * .58
-
-
-func facet(layer, points, colors, alpha):
-	var poly := Polygon2D.new()
-	poly.polygon = PackedVector2Array(points)
-	poly.vertex_colors = PackedColorArray(colors)
-	poly.modulate.a = alpha
-	layer.add_child(poly)
-
-
-func rampart(layer, origin: Vector2, t: float):
-	var ice_dark = Color("214998")
-	var mid = Color("348bd9")
-	var rim = Color("bbfaff")
-	var low = Color("63cfff")
-	for spec in [
-		[-24, 0, -111, 346, 45, 0],
-		[39, -3, 75, 446, 48, 2],
-		[-4, 8, -21, 541, 60, 4],
-		[56, 9, 125, 278, 45, 6],
-		[-48, 12, -151, 211, 39, 7]
-	]:
-		var u := t - float(spec[5])
-		if u <= 0:
-			continue
-		var a := window(u, 0., 1.5, 22. - spec[5] * .4, 33. - spec[5] * .4)
-		if a < .001:
-			continue
-		var up := (1. - pow(maxf(0., 1. - u / 6.), 3.)) * (1. - .07 * smoothstep(19., 31., u))
-		var base := origin + Vector2(spec[0], spec[1])
-		var h := Vector2(spec[2], -spec[3]) * up * .8
-		var r := h.normalized().orthogonal() * float(spec[4])
-		var cap := base + h
-		var a1 := base + h * .68 + r * .95
-		var a2 := base + h * .76 - r * .88
-		var core := base + h * .55 - r * .16
-		var floor_l := base + r * .59
-		var floor_r := base - r * .63
-		var cut := base + h * .26 + r * .78
-		facet(layer, [floor_l, cut, core, base], [ice_dark, mid, low, ice_dark], a)
-		facet(layer, [cut, a1, core], [mid, rim, low], a)
-		facet(layer, [core, base, floor_r, a2], [mid, low, ice_dark, mid], a)
-		facet(layer, [a1, cap, core], [low, Color.WHITE, rim], a)
-		facet(layer, [core, cap, a2], [low, rim, mid], a)
-		line(layer, [floor_l, cut, a1, cap, a2, floor_r], 2.2, ICE, a * .8, false)
-		line(layer, [base, core, cap], 3.8, PALE, a * .66)
-		line(layer, [a1, cap, a2], 5., PALE, a * .83)
-		dot(layer, "smoke", base, 222., ICE, a * .19, 0, .36)
-
-
 func owns_cues() -> bool:
 	return true
 
@@ -443,10 +505,5 @@ func cue_resource(action: String, contact_index: int) -> String:
 
 
 func style_impact(effect: Node2D):
-	if clip != "ColdBlow":
-		return
-	for part in ["Ring", "RingB", "Glints", "Flash"]:
-		var item := effect.get_node_or_null(part) as CanvasItem
-		if item:
-			item.hide()
-	effect.modulate = Color(1.0, 1.0, 1.0, 0.65)
+	if effect is LanceHit:
+		effect.hit = next_hit

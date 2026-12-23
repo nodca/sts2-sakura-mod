@@ -42,7 +42,7 @@ internal static class FourthActElements
             new Color(0.32f, 0.68f, 1f), new Color(0.82f, 0.93f, 1f), new Color(0.4f, 0.78f, 1f)),
         FourthActElement.Ice => new(FourthActFxId.IceImpact, DamageSfxType.Stone, FourthActAudioCue.IceDeath,
             new Color(0.7f, 0.92f, 1f), new Color(0.94f, 0.99f, 1f), new Color(0.78f, 0.96f, 1f)),
-        FourthActElement.Fire => new(FourthActFxId.FireImpact, DamageSfxType.Magic, FourthActAudioCue.FireDeath,
+        FourthActElement.Fire => new(FourthActFxId.BreathLash, DamageSfxType.Magic, FourthActAudioCue.FireDeath,
             new Color(1f, 0.5f, 0.16f), new Color(1f, 0.86f, 0.62f), new Color(1f, 0.42f, 0.1f)),
         FourthActElement.Light => new(FourthActFxId.LightImpact, DamageSfxType.Magic, FourthActAudioCue.LightDeath,
             new Color(1f, 0.86f, 0.46f), new Color(1f, 0.97f, 0.84f), new Color(1f, 0.9f, 0.55f)),

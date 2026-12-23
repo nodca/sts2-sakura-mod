@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Texture2D" path="res://SakuraMod/scenes/charui/clear_dress/art/death/seated.png" id="body"]
 [ext_resource type="Texture2D" path="res://SakuraMod/scenes/charui/clear_dress/art/death/staff.png" id="staff"]
+[ext_resource type="Texture2D" path="res://SakuraMod/scenes/charui/clear_dress/art/death/hat.png" id="hat"]
 
 [node name="Death" type="Node2D"]
 texture_filter = 4
@@ -11,6 +12,11 @@ position = Vector2(-16, 568)
 scale = Vector2(0.74, 0.74)
 centered = false
 texture = ExtResource("body")
+
+[node name="Hat" type="Sprite2D" parent="Seated"]
+position = Vector2(660, -80)
+centered = false
+texture = ExtResource("hat")
 
 [node name="DreamStaff" type="Sprite2D" parent="."]
 position = Vector2(-8, 1330)

@@ -30,6 +30,10 @@ internal static class SwordRigScenario
         Task Recover() => CombatScenarioContext.WaitUntilAsync(() => Clip() == "Idle", "Sword recovery");
         assertions.True("sword_live_rig", FourthActRigActor.Find(node) is not null && sprite.SelfModulate.A == 0);
         assertions.Equal("sword_rest", "Idle", Clip());
+        var chain = rig.Get("chain").As<Node2D>();
+        string Chains() => string.Join(",", Enumerable.Range(0, 4).Select(band => chain.Call("is_tied", band).AsBool() ? 1 : 0));
+        assertions.Equal("sword_bound", "1,1,1,1", Chains());
+        assertions.True("sword_chained_to_the_scene", chain.Get("painting").As<Control>() is { Name: var name } && name == "FireTokyoTowerPainting");
         node.SetAnimationTrigger("Hit");
         assertions.Equal("sword_recoil", "Hit", Clip());
         await Recover();
@@ -59,6 +63,9 @@ internal static class SwordRigScenario
             await CreatureCmd.GainBlock(player, 1, ValueProp.Unpowered, null, false);
             assertions.Equal("sword_feeds", "Charge", Clip());
             assertions.True("sword_edge_lit", sword.StandeeStateGlow > 0);
+            assertions.Equal("sword_bursts_one_chain", "0,1,1,1", Chains());
+            await CreatureCmd.GainBlock(player, 1, ValueProp.Unpowered, null, false);
+            assertions.Equal("sword_bursts_next_chain", "0,0,1,1", Chains());
             foreach (var speed in new[] { FastModeType.Normal, FastModeType.Fast, FastModeType.Instant })
             {
                 preferences.FastMode = speed;
@@ -69,6 +76,7 @@ internal static class SwordRigScenario
                     await Recover();
                     assertions.Equal($"sword_home_{id}_{speed}", Vector2.Zero, body.Position);
                     assertions.Equal($"sword_spent_{id}_{speed}", 0f, sword.StandeeStateGlow);
+                    await CombatScenarioContext.WaitUntilAsync(() => Chains() == "1,1,1,1", "Sword bound again");
                 }
             }
             var origin = rig.GlobalPosition;

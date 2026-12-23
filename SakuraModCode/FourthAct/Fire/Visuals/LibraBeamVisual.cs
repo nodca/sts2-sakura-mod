@@ -2,7 +2,7 @@ using Godot;
 
 namespace SakuraMod.SakuraModCode.FourthAct.Fire.Visuals;
 
-// The Blender beam is centered on the ruby. Keep point labels and line anchors live.
+// The points and the line anchors at the tips of the beam, which libra/scale.gd draws. Origin: the ruby.
 internal sealed partial class LibraBeamVisual : Node2D
 {
     private readonly LibraPendantVisual _left;
@@ -11,11 +11,6 @@ internal sealed partial class LibraBeamVisual : Node2D
     public LibraBeamVisual()
     {
         Name = "WingBeam";
-        AddChild(new Sprite2D
-        {
-            Texture = ResourceLoader.Load<Texture2D>(LibraEnemyAssets.Beam),
-            Scale = new Vector2(0.5f, LibraVisualLayout.BeamScaleY)
-        });
         _left = new LibraPendantVisual(moon: true) { Position = new Vector2(-621f, -372f * LibraVisualLayout.BeamScaleY) };
         _right = new LibraPendantVisual(moon: false) { Position = new Vector2(595f, -372f * LibraVisualLayout.BeamScaleY) };
         AddChild(_left);
@@ -38,11 +33,11 @@ internal sealed partial class LibraBeamVisual : Node2D
 
     internal void Sway(float time)
     {
-        _left.Rotation = Mathf.DegToRad(2.5f) * Mathf.Sin(time * 1.3f);
-        _right.Rotation = Mathf.DegToRad(2.5f) * Mathf.Sin(time * 1.3f + 1.7f);
+        _left.Sway(Mathf.DegToRad(2.5f) * Mathf.Sin(time * 1.3f));
+        _right.Sway(Mathf.DegToRad(2.5f) * Mathf.Sin(time * 1.3f + 1.7f));
     }
 
-    internal void SetPendantVisible(bool left, bool visible) => (left ? _left : _right).Visible = visible;
+    internal void DropPendant(bool left) => (left ? _left : _right).Drop();
 }
 
 // A pendant hung from a beam tip: a gold medallion framed by a crescent or sun rays, showing
@@ -59,6 +54,7 @@ internal sealed partial class LibraPendantVisual : Node2D
     private readonly bool _moon;
     private readonly Label _label;
     private float _tension;
+    private bool _dropped;
 
     public LibraPendantVisual(bool moon)
     {
@@ -81,6 +77,26 @@ internal sealed partial class LibraPendantVisual : Node2D
     }
 
     internal Vector2 LineAnchorGlobal => ToGlobal(new Vector2(0f, Radius + 2f));
+
+    internal void Sway(float angle)
+    {
+        if (!_dropped)
+            Rotation = angle;
+    }
+
+    // Its Pan is gone: it comes off the beam and is lost in the dark. The tween is its own, so it also
+    // ends when the combat does.
+    internal void Drop()
+    {
+        if (_dropped)
+            return;
+        _dropped = true;
+        var tween = CreateTween().SetParallel();
+        tween.TweenProperty(this, "position:y", Position.Y + 330f, 0.62f)
+            .SetEase(Tween.EaseType.In).SetTrans(Tween.TransitionType.Quad).SetDelay(0.1f);
+        tween.TweenProperty(this, "rotation", _moon ? -1.9f : 1.9f, 0.62f).SetDelay(0.1f);
+        tween.TweenProperty(this, "modulate:a", 0f, 0.3f).SetDelay(0.42f);
+    }
 
     internal void SetPoints(int points) => _label.Text = points.ToString();
 

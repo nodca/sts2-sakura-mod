@@ -8,6 +8,7 @@ const WAIST := Vector2(552, 661)
 @onready var player: AnimationPlayer = $AnimationPlayer
 @onready var canvas: Node2D = $Canvas
 @onready var body: ShaderMaterial = $Canvas/Body.material
+@onready var hat: ShaderMaterial = $Canvas/Hat.material
 @onready var collar: ShaderMaterial = $Canvas/Collar.material
 @onready var legs: ShaderMaterial = $Canvas/Legs.material
 @onready var staff: Node2D = $Canvas/Staff
@@ -104,7 +105,7 @@ func _pose(attack: float,hit: float,repeat: float) -> void:
 	var chin := deg_to_rad(pose[4])+clampf(.56*gaze_angle,-.096,.166)*idle_weight
 	var shift := Vector2(1.65*sin(2*q-.96)*relax,-4.*breath)
 	var shrug := pose[10]
-	for layer: ShaderMaterial in [body,collar,legs]:
+	for layer: ShaderMaterial in [body,hat,collar,legs]:
 		layer.set_shader_parameter("hip",hip)
 		layer.set_shader_parameter("shift",shift)
 		layer.set_shader_parameter("turn",Vector2(lean,chin))

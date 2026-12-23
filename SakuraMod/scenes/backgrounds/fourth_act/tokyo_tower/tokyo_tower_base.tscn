@@ -6,7 +6,7 @@
 [node name="FireTokyoTowerBase" type="Control"]
 mouse_filter = 2
 
-[node name="FireTokyoTowerPainting" type="TextureRect" parent="."]
+[node name="FireTokyoTowerPainting" type="TextureRect" parent="." groups=["tokyo_tower"]]
 offset_left = -1360.0
 offset_top = -680.0
 offset_right = 1360.0

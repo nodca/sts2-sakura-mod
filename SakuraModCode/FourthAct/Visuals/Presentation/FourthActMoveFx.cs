@@ -22,11 +22,12 @@ internal static class FourthActMoveFx
     private const float WindupStandard = 0.2f;
 
     // `variant` picks the first ImpactCycle entry (see FourthActMovePresentation); `aim` is
-    // the creature a TravelFx flies at when the command's targets are not known up front.
+    // the creature a rig or a TravelFx goes for when the command's targets are not known up front.
     internal static Task AttackAsync(FourthActMonsterTemplate monster, string id, AttackCommand command, int variant = 0, Creature? aim = null, Action? onContact = null)
     {
         var presentation = monster.Presentation(id);
-        var rig = FourthActRigActor.Cast(monster, presentation.RigClip);
+        var rig = FourthActRigActor.Cast(monster, presentation.RigClip, aim);
+        rig?.Send("vary", variant);
         Dress(monster, presentation, command, variant, rig, onContact);
         return PerformCoreAsync(monster, presentation, () => command.Execute(null), aim is null ? [] : [aim], attack: true, rig);
     }

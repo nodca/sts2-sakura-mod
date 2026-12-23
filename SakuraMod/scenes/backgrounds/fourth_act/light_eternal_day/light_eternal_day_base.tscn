@@ -18,6 +18,7 @@ shader_parameter/empowered = 0.0
 resource_local_to_scene = true
 shader = ExtResource("6_sun_shader")
 shader_parameter/foreground_mask = ExtResource("3_mask")
+shader_parameter/sun_center = Vector2(0.543199, 0.274632)
 shader_parameter/ambient_time = 0.0
 shader_parameter/empowered = 0.0
 shader_parameter/judgment_charge = 0.0
@@ -26,7 +27,7 @@ shader_parameter/judgment_release = -1.0
 [node name="LightEternalDayBase" type="Control"]
 mouse_filter = 2
 
-[node name="LightEternalDayPainting" type="TextureRect" parent="."]
+[node name="LightEternalDayPainting" type="TextureRect" parent="." groups=["eternal_day"]]
 material = SubResource("ShaderMaterial_plate")
 offset_left = -1360.0
 offset_top = -680.0

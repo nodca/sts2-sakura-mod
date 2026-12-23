@@ -1,8 +1,8 @@
 shader_type canvas_item;
 render_mode unshaded;
 
-// All three pieces deform in the original 941 x 1672 illustration coordinates.
-uniform int piece; // 0 body, 1 shoulder petals, 2 legs
+// All pieces deform in the original 941 x 1672 illustration coordinates.
+uniform int piece; // 0 body, 1 shoulder petals, 2 legs, 3 Santa hat
 uniform sampler2D blink : source_color, filter_linear_mipmap;
 uniform vec2 hip;
 uniform vec2 shift;
@@ -109,12 +109,27 @@ vec2 dress(vec2 p,float flex){
 	return a;
 }
 
+// The band sits still on her head. Past the fold the cloth hangs free, and the pompom trails it.
+vec2 cap(vec2 p){
+	vec2 a=p+hip+swing(p,vec2(552.,661.),turn.x)+shift+swing(p,vec2(488.,399.),turn.y-turn.x);
+	float band=ease(392.,400.,p.x)*ease(526.,538.,p.y+.8*p.x);
+	float loose=ease(442.,398.,p.x)*(1.-band);
+	float sway=2.6*breeze(phase-.25)+10.*snap(48.)-9.*lag(38.);
+	float trail=2.2*breeze(phase-.7)+8.*snap(92.)-8.*lag(78.);
+	// Her own head stops it swinging far forward.
+	sway=max(sway,.2*sway);
+	trail=max(trail,.2*trail);
+	return a+swing(p,vec2(430.,142.),radians(sway))*loose
+		+swing(p,vec2(384.,196.),radians(trail))*loose*ease(186.,222.,p.y);
+}
+
 void vertex(){
 	tint=COLOR;
 	pixel=piece==0 ? UV*vec2(800.,1280.)+vec2(0.,96.) :
-		(piece==1 ? UV*vec2(160.,112.)+vec2(392.) : UV*vec2(320.,672.)+vec2(336.,872.));
+		(piece==1 ? UV*vec2(160.,112.)+vec2(392.) :
+		(piece==2 ? UV*vec2(320.,672.)+vec2(336.,872.) : UV*vec2(256.,160.)+vec2(336.,108.)));
 	float flex=recoil.y/56.;
-	VERTEX=piece==2 ? shins(pixel,flex) : dress(pixel,flex);
+	VERTEX=piece==2 ? shins(pixel,flex) : (piece==3 ? cap(pixel) : dress(pixel,flex));
 }
 
 void fragment(){
